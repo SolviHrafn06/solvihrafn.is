@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { API, loadSong, todayKey, isCorrect, hintSteps, maskTitle, suggest, duration, cleanTitle, normalize, compareGuess, resolveGuess, MAX_GUESS_LENGTH, MAX_TRIES } from './song-game.mjs';
+import { API, loadSong, todayKey, isCorrect, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, maskTitle, suggest, duration, cleanTitle, normalize, compareGuess, resolveGuess, MAX_GUESS_LENGTH, MAX_TRIES } from './song-game.mjs';
 
 const empty = { guesses: [], shown: 0, solved: false, gaveUp: false };
 const storageKey = date => `lag-dagsins:${date}`;
@@ -53,7 +53,7 @@ function GuessRow({ entry }) {
 }
 
 // `endless` rounds use a random seed date and keep no saved progress.
-function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
+function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint }) {
   const [song, setSong] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -69,7 +69,8 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
   const audioRef = useRef(null);
   const stopAt = useRef(Infinity);
   const wrong = progress.guesses.filter(g => !g.correct).length;
-  const triesLeft = MAX_TRIES - wrong - progress.shown;
+  const maxTries = endless ? ENDLESS_TRIES : MAX_TRIES;
+  const triesLeft = maxTries - wrong - (endless ? 0 : progress.shown); // daily hints cost a try; endless hints come from the run's budget
   const lost = !progress.solved && !progress.gaveUp && triesLeft <= 0;
   const done = progress.solved || progress.gaveUp || lost;
 
@@ -125,7 +126,8 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
   }
 
   const suggestions = open && !done ? suggest(guess, pool.concat(remote)) : [];
-  const steps = song ? hintSteps(song) : [];
+  const groups = song ? hintGroups(song, Boolean(endless)) : [];
+  const hintLocked = progress.shown >= groups.length || (endless ? endless.hintsLeft <= 0 : triesLeft <= 1);
 
   function closeList() { setOpen(false); setNavigated(false); setActive(0); }
 
@@ -166,10 +168,12 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
   }
 
   function nextHint() {
-    const step = steps[progress.shown];
-    if (!step || triesLeft <= 1) return; // the last try is kept for a guess
+    const group = groups[progress.shown];
+    if (!group || hintLocked) return; // daily keeps the last try for a guess; endless needs budget left
     save(p => ({ ...p, shown: p.shown + 1 }));
-    if (step.kind === 'audio') play(step.seconds);
+    if (endless) onHint?.();
+    const clip = group.items.find(i => i.kind === 'audio');
+    if (clip) play(clip.seconds);
   }
 
   function giveUp() { finishedHere.current = true; save(p => ({ ...p, gaveUp: true })); closeList(); play(); }
@@ -178,7 +182,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
     <button type="button" className="song-button" onClick={() => setAttempt(n => n + 1)}>Reyna aftur</button></div>;
   if (!song) return <div className="song-panel" aria-busy="true"><p className="song-status" role="status">Sæki lag dagsins…</p></div>;
 
-  const revealed = steps.slice(0, progress.shown);
+  const revealed = groups.slice(0, progress.shown).flatMap(g => g.items);
   const lastBoard = revealed.findLastIndex(s => s.kind === 'board');
   const coverStep = revealed.findLast(s => s.kind === 'cover');
   const coverBlur = done ? 0 : coverStep?.blur;
@@ -187,7 +191,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
   const listOpen = suggestions.length > 0;
 
   return <div className="song-layout"><div className="song-panel">
-    <p className="song-date">{endless ? `Endalaus spilun · lag ${endless.round}${endless.finished ? ` · ${endless.solved} af ${endless.finished} rétt` : ''}` : formatDate(song.date)}</p>
+    <p className="song-date">{endless ? `Endalaus spilun · lag ${endless.round} · ${endless.solved} stig · besta ${endless.best}` : formatDate(song.date)}</p>
     <dl className="song-clues">
       <div><dt>Útgáfuár</dt><dd>{song.year}</dd></div>
       <div><dt>Lengd</dt><dd>{duration(song.seconds)}</dd></div>
@@ -211,10 +215,11 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
     {done ? <section className="song-result" aria-labelledby="song-answer">
       <p className="song-label">{progress.solved
         ? `Rétt eftir ${plural(progress.guesses.length, 'gisk', 'giskanir')}${progress.shown ? ` og ${plural(progress.shown, 'vísbendingu', 'vísbendingar')}` : ', án vísbendinga'}`
+        : endless ? `Leik lokið með ${endless.solved} stig. Svarið var`
         : lost ? 'Tilraunirnar kláruðust. Svarið var' : 'Svarið var'}</p>
       <h2 id="song-answer" tabIndex={-1}>{cleanTitle(song.title)}</h2>
       <p className="song-artist">{song.artist}</p>
-      <button type="button" className="song-button song-continue" onClick={onContinue}>{endless ? 'Næsta lag' : 'Spila áfram'} <span aria-hidden="true">→</span></button>
+      <button type="button" className="song-button song-continue" onClick={onContinue}>{!endless ? 'Spila áfram' : progress.solved ? 'Næsta lag' : 'Nýr leikur'} <span aria-hidden="true">→</span></button>
       {!song.preview && <p className="song-status">Ekkert hljóðbrot til fyrir þetta lag.</p>}
       {blocked && <p className="song-status" role="status">Vafrinn leyfði ekki sjálfvirka spilun. Ýttu á spila.</p>}
       <p className="song-links"><a href={song.link} target="_blank" rel="noopener noreferrer">Hlusta á allt lagið á Deezer <span aria-hidden="true">↗</span></a>
@@ -242,14 +247,17 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
       <p id="song-combo-help" className="song-sr-only">Tillögur birtast þegar þú skrifar. Tab fyllir inn valda tillögu og örvar færa á milli.</p>
       <p id="song-feedback" className="song-feedback" aria-live="polite">{feedback}</p>
       <div className="song-actions">
-        <button type="button" className="song-secondary" aria-disabled={progress.shown >= steps.length || triesLeft <= 1} onClick={nextHint}>
-          {progress.shown >= steps.length ? 'Allar vísbendingar notaðar'
+        <button type="button" className="song-secondary" aria-disabled={hintLocked} onClick={nextHint}>
+          {progress.shown >= groups.length ? 'Allar vísbendingar notaðar'
+            : endless ? (endless.hintsLeft <= 0 ? 'Engar vísbendingar eftir í leiknum' : `Vísbending: ${groups[progress.shown].label}`)
             : triesLeft <= 1 ? 'Síðasta tilraunin er fyrir giskun'
-            : `Vísbending (kostar tilraun): ${steps[progress.shown].label}`}
+            : `Vísbending (kostar tilraun): ${groups[progress.shown].label}`}
         </button>
         <button type="button" className="song-secondary" onClick={giveUp}>Sýna svar</button>
       </div>
-      <p className="song-hint-count"><strong>{plural(triesLeft, 'tilraun', 'tilraunir')} eftir</strong> af {MAX_TRIES}. Röng giskun og vísbending kosta eina tilraun hvor.</p>
+      {endless
+        ? <p className="song-hint-count"><strong>{plural(triesLeft, 'giskun', 'giskanir')} eftir</strong> í þessu lagi. <strong>{endless.hintsLeft} af {ENDLESS_HINTS} vísbendingum</strong> eftir í leiknum. Leiknum lýkur þegar lag næst ekki.</p>
+        : <p className="song-hint-count"><strong>{plural(triesLeft, 'tilraun', 'tilraunir')} eftir</strong> af {MAX_TRIES}. Röng giskun og vísbending kosta eina tilraun hvor.</p>}
     </form>}
 
     {wrong > 0 && <ol className="song-guesses" aria-label="Rangar giskanir">{progress.guesses.filter(g => !g.correct).map((g, i) => <GuessRow key={i} entry={g} />).reverse()}</ol>}
@@ -274,6 +282,11 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
 }
 
 const FIRST_DATE = '2026-01-01';
+const BEST_KEY = 'lag-dagsins:endalaust-besta';
+const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } };
+const num = (value, fallback) => Number.isFinite(value) ? value : fallback;
+// Fills anything missing from a run (e.g. state kept across a code reload) so counts never show NaN.
+const fixRun = e => e && { ...e, round: num(e.round, 1), solved: num(e.solved, 0), hintsLeft: num(e.hintsLeft, ENDLESS_HINTS), best: num(e.best, readBest()), over: Boolean(e.over) };
 const shiftDate = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 
 export default function SongGame() {
@@ -296,8 +309,18 @@ export default function SongGame() {
   // Future dates stay locked so nobody can look ahead.
   const pick = value => { if (/^\d{4}-\d{2}-\d{2}$/.test(value) && value >= FIRST_DATE && value <= today) { setEndless(null); setDate(value); } };
   // Any date from 1900 to 2199 hashes to a random chart song; nothing ties it to the calendar.
-  const nextRound = () => setEndless(e => ({ seed: shiftDate('1900-01-01', Math.floor(Math.random() * 109572)), round: (e?.round || 0) + 1, solved: e?.solved || 0, finished: e?.finished || 0 }));
-  const finishRound = solved => setEndless(e => e && { ...e, solved: e.solved + (solved ? 1 : 0), finished: e.finished + 1 });
+  const randomSeed = () => shiftDate('1900-01-01', Math.floor(Math.random() * 109572));
+  const newRun = () => setEndless({ seed: randomSeed(), round: 1, solved: 0, hintsLeft: ENDLESS_HINTS, over: false, best: readBest() });
+  const nextRound = () => setEndless(e => { const run = fixRun(e); return { ...run, seed: randomSeed(), round: run.round + 1 }; });
+  // A missed song ends the run.
+  const finishRound = solved => setEndless(old => {
+    const e = fixRun(old);
+    if (!e) return e;
+    const score = e.solved + (solved ? 1 : 0);
+    if (score > e.best) try { localStorage.setItem(BEST_KEY, String(score)); } catch { /* best just isn't kept */ }
+    return { ...e, solved: score, over: !solved, best: Math.max(e.best, score) };
+  });
+  const spendHint = () => setEndless(old => { const e = fixRun(old); return e && { ...e, hintsLeft: Math.max(0, e.hintsLeft - 1) }; });
 
   return <>
     <div className="song-dates" role="group" aria-label="Dagsetning">
@@ -310,7 +333,7 @@ export default function SongGame() {
       {(date !== today || endless) && <button type="button" className="song-secondary" onClick={() => pick(today)}>{endless ? 'Aftur í lag dagsins' : 'Í dag'}</button>}
     </div>
     {endless
-      ? <DayGame key={endless.seed} date={endless.seed} pool={pool} endless={endless} onContinue={nextRound} onFinish={finishRound} />
-      : <DayGame key={date} date={date} pool={pool} onContinue={nextRound} />}
+      ? <DayGame key={endless.seed} date={endless.seed} pool={pool} endless={fixRun(endless)} onContinue={endless.over ? newRun : nextRound} onFinish={finishRound} onHint={spendHint} />
+      : <DayGame key={date} date={date} pool={pool} onContinue={newRun} />}
   </>;
 }

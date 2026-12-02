@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickForDate, todayKey, normalize, isCorrect, cleanTitle, hintSteps, maskTitle, suggest, duration, compareGuess, resolveGuess, MAX_TRIES, loadSong, charts, TOP_PER_LIST, MAX_GUESS_LENGTH } from './song-game.mjs';
+import { pickForDate, todayKey, normalize, isCorrect, cleanTitle, hintSteps, maskTitle, suggest, duration, compareGuess, resolveGuess, MAX_TRIES, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, loadSong, charts, TOP_PER_LIST, MAX_GUESS_LENGTH } from './song-game.mjs';
 
 test('daily pick is stable, varies by day and stays in range', () => {
   assert.deepEqual(pickForDate('2026-12-03'), pickForDate('2026-12-03'));
@@ -150,4 +150,16 @@ test('resolveGuess prefers the picked suggestion, then the chart pool, then Deez
 
   const d = fixture({ '/search?': { data: [] } });
   assert.equal(await resolveGuess('nothing at all', null, [], { fetchImpl: d.fetchImpl, mbFetch: offline }), null);
+});
+
+test('hint groups: daily is one step per press, endless is three strong groups', () => {
+  const song = { title: 'SexyBack', artist: 'Justin Timberlake', preview: 'x.mp3', cover: 'c.jpg' };
+  assert.equal(hintGroups(song).length, hintSteps(song).length);
+  const groups = hintGroups(song, true);
+  assert.equal(groups.length, 3);
+  assert.deepEqual(groups.map(g => g.items.map(i => i.kind)), [['text', 'audio'], ['board', 'cover'], ['board', 'audio']]);
+  assert.equal(groups[0].items[0].value, 'Justin Timberlake');
+  assert.deepEqual(hintGroups({ ...song, preview: null, cover: null }, true).map(g => g.items.map(i => i.kind)), [['text'], ['board'], ['board']]);
+  assert.equal(ENDLESS_HINTS, 10);
+  assert.equal(ENDLESS_TRIES, 6);
 });

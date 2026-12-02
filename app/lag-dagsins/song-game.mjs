@@ -85,6 +85,21 @@ export function hintSteps(song) {
   ];
 }
 
+export const ENDLESS_HINTS = 10; // per endless run, not per song
+export const ENDLESS_TRIES = 6; // guesses per song in endless play; hints there cost no guesses
+
+// Hints come in groups revealed by one press. Daily: the long ladder, one step per press.
+// Endless: three strong groups that together should be enough without giving the title away.
+export function hintGroups(song, endless = false) {
+  if (!endless) return hintSteps(song).map(step => ({ label: step.label, items: [step] }));
+  const keep = items => items.filter(i => (i.kind !== 'audio' || song.preview) && (i.kind !== 'cover' || song.cover));
+  return [
+    { label: 'Flytjandi og 5 sekúndur', items: keep([{ kind: 'text', label: 'Flytjandi', value: song.artist }, { kind: 'audio', seconds: 5, label: 'Hljóðbrot, 5 sekúndur' }]) },
+    { label: 'Upphafsstafir og plötuumslag', items: keep([{ kind: 'board', level: 1, label: 'Fyrsti stafur hvers orðs' }, { kind: 'cover', blur: 8, label: 'Plötuumslag, óskýrt' }]) },
+    { label: 'Fleiri stafir og 10 sekúndur', items: keep([{ kind: 'board', level: 2, label: 'Fleiri stafir' }, { kind: 'audio', seconds: 10, label: 'Hljóðbrot, 10 sekúndur' }]) },
+  ];
+}
+
 // Ranks [title, artist, year?, seconds?, albumId?] entries for the guess box: title prefix, then artist, then any word in the title.
 export function suggest(query, songs, limit = 8) {
   const q = normalize(query);
