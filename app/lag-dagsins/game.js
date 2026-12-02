@@ -201,6 +201,7 @@ function DayGame({ date, pool }) {
     })}</ol>}
 
 
+
     {done ? <section className="song-result" aria-labelledby="song-answer">
       <p className="song-label">{progress.solved
         ? `Rétt eftir ${plural(progress.guesses.length, 'gisk', 'giskanir')}${progress.shown ? ` og ${plural(progress.shown, 'vísbendingu', 'vísbendingar')}` : ', án vísbendinga'}`
