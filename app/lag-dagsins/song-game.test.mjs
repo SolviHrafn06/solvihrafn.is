@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pickForDate, todayKey, normalize, isCorrect, cleanTitle, hintSteps, maskTitle, suggest, duration, compareGuess, resolveGuess, MAX_TRIES, loadSong, charts, TOP_PER_LIST, MAX_GUESS_LENGTH } from './song-game.mjs';
+
+test('daily pick is stable, varies by day and stays in range', () => {
+  assert.deepEqual(pickForDate('2026-12-03'), pickForDate('2026-12-03'));
+  const picks = new Set();
+  for (let d = 1; d <= 60; d++) {
+    const key = new Date(Date.UTC(2027, 0, d)).toISOString().slice(0, 10);
+    const p = pickForDate(key);
+    assert.equal(charts[p.year], p.playlist);
+    assert.ok(p.index >= 0 && p.index < TOP_PER_LIST);
+    picks.add(`${p.playlist}:${p.index}`);
+  }
+  assert.ok(picks.size > 50, 'two months should rarely repeat');
+});
+
+test('2026-12-02 is SexyBack', () => assert.deepEqual(pickForDate('2026-12-02'), { track: 565127, year: 2006 }));
+
+test('bad dates are rejected', () => {
+  for (const bad of ['', '2026-13-01', '2026-1-1', 'tomorrow', '2026-12-02T00:00']) assert.throws(() => pickForDate(bad));
+});
+
+test('date rolls over at UTC (Icelandic) midnight', () => {
+  assert.equal(todayKey(new Date('2026-12-02T23:59:59Z')), '2026-12-02');
+  assert.equal(todayKey(new Date('2026-12-03T00:00:00Z')), '2026-12-03');
+});
+
+test('guess normalization: case, accents, punctuation, Icelandic letters', () => {
+  assert.equal(normalize("  Don't  Stop—Believin'! "), 'dont stop believin');
+  assert.equal(normalize('Hoppípolla'), 'hoppipolla');
+  assert.equal(normalize('Þú og ég'), 'thu og eg');
+  assert.equal(normalize('x'.repeat(500)).length, MAX_GUESS_LENGTH);
+});
+
+test('right and wrong guesses', () => {
+  const song = { title: 'SexyBack (feat. Timbaland)', artist: 'Justin Timberlake' };
+  assert.ok(isCorrect('sexyback', song));
+  assert.ok(isCorrect('SexyBack!', song));
+  assert.ok(!isCorrect('sexy back', song));
+  assert.ok(!isCorrect('', song));
+  assert.ok(!isCorrect('   ', song));
+  assert.ok(!isCorrect('Justin Timberlake', song));
+  const brackets = { title: "Don't You (Forget About Me)" };
+  assert.ok(isCorrect("don't you (forget about me)", brackets));
+  assert.ok(isCorrect('dont you', brackets));
+  assert.equal(cleanTitle('Live Is Life (Digitally Remastered) - Single Version'), 'Live Is Life (Digitally Remastered)');
+});
+
+test('hint ladder goes from vague to specific and skips audio without a preview', () => {
+  const song = { title: 'SexyBack (feat. Timbaland)', artist: 'Justin Timberlake', preview: 'x.mp3', cover: 'c.jpg' };
+  const steps = hintSteps(song);
+  assert.deepEqual(steps.map(s => s.kind), ['audio', 'board', 'cover', 'text', 'audio', 'board', 'cover', 'text', 'audio', 'board']);
+  assert.deepEqual(steps.filter(s => s.kind === 'audio').map(s => s.seconds), [2, 5, 10]);
+  assert.deepEqual(steps.filter(s => s.kind === 'cover').map(s => s.blur), [28, 10]);
+  assert.equal(steps[3].value, 'J. T.');
+  assert.equal(steps[7].value, 'Justin Timberlake');
+  assert.ok(!hintSteps({ ...song, preview: null }).some(s => s.kind === 'audio'));
+  assert.ok(!hintSteps({ ...song, cover: null }).some(s => s.kind === 'cover'));
+});
+
+test('title board hides letters progressively, keeps punctuation', () => {
+  assert.equal(maskTitle('SexyBack (feat. Timbaland)', 0), '________');
+  assert.equal(maskTitle('SexyBack (feat. Timbaland)', 1), 'S_______');
+  assert.equal(maskTitle('SexyBack (feat. Timbaland)', 2), 'S_x_B_c_');
+  assert.equal(maskTitle("Don't You (Forget About Me)", 0), "___'_ ___ (______ _____ __)");
+  assert.equal(maskTitle("Don't You (Forget About Me)", 1), "D__'_ Y__ (F_____ A____ M_)");
+});
+
+test('suggestions: title prefix first, then artist, popularity order kept, deduped', () => {
+  const pool = [['Starboy', 'The Weeknd'], ['Love Yourself', 'Justin Bieber'], ['Sorry', 'Justin Bieber'], ['Sorry', 'Justin Bieber'], ['Mr. Brightside', 'The Killers'], ['Stay', 'The Kid LAROI']];
+  assert.deepEqual(suggest('s', pool).map(s => s.title), ['Starboy', 'Sorry', 'Stay']);
+  assert.deepEqual(suggest('justin bieber', pool).map(s => s.title), ['Love Yourself', 'Sorry']);
+  assert.deepEqual(suggest('bright', pool).map(s => s.title), ['Mr. Brightside']);
+  assert.deepEqual(suggest('', pool), []);
+  assert.equal(suggest('s', Array.from({ length: 20 }, (_, i) => ['S' + i, 'x'])).length, 8);
+});
+
+test('duration', () => { assert.equal(duration(242), '4:02'); assert.equal(duration(65), '1:05'); });
+
+const respond = data => ({ ok: true, json: async () => data });
+function fixture(routes) {
+  const calls = [];
+  const fetchImpl = async url => { calls.push(url); const hit = Object.entries(routes).find(([k]) => url.includes(k)); if (!hit) throw new Error(`unexpected ${url}`); return respond(hit[1]); };
+  return { fetchImpl, calls };
+}
+const track = { id: 565127, title: 'SexyBack (feat. Timbaland)', title_short: 'SexyBack (feat. Timbaland)', artist: { name: 'Justin Timberlake' }, duration: 242, release_date: '2006-09-08', album: { id: 73561, title: 'FutureSex/LoveSounds', cover_xl: 'https://cdn.example/cover.jpg' }, link: 'https://www.deezer.com/track/565127', readable: true };
+
+test('loadSong builds the puzzle from Deezer data', async () => {
+  const { fetchImpl } = fixture({ '/track/565127': track, '/album/73561': { release_date: '2006-09-08', genres: { data: [{ name: 'Pop' }] } } });
+  const song = await loadSong('2026-12-02', { fetchImpl });
+  assert.deepEqual(song, { date: '2026-12-02', id: 565127, title: 'SexyBack (feat. Timbaland)', artist: 'Justin Timberlake', seconds: 242, year: 2006, genre: 'Pop', link: 'https://www.deezer.com/track/565127', preview: null, cover: 'https://cdn.example/cover.jpg', album: 'FutureSex/LoveSounds', playable: true });
+});
+
+test('loadSong: compilation date does not override chart year, missing album is tolerated', async () => {
+  const { fetchImpl } = fixture({ '/track/565127': { ...track, release_date: '2016-01-01' }, '/album/': { error: { message: 'no data' } } });
+  const song = await loadSong('2026-12-02', { fetchImpl });
+  assert.equal(song.year, 2006);
+  assert.equal(song.genre, null);
+});
+
+test('loadSong swaps an unplayable release for a playable one of the same song', async () => {
+  const { fetchImpl, calls } = fixture({ '/track/565127': { ...track, readable: false }, '/search?': { data: [{ id: 1, readable: false }, { id: 2, readable: true }] }, '/album/': {} });
+  const song = await loadSong('2026-12-02', { fetchImpl });
+  assert.equal(song.id, 2);
+  assert.ok(song.playable);
+  assert.match(decodeURIComponent(calls.find(c => c.includes('/search?'))), /track:"SexyBack"/);
+});
+
+test('loadSong reads a drawn playlist slot and surfaces HTTP errors', async () => {
+  const key = '2027-01-05';
+  const { playlist, index } = pickForDate(key);
+  const { fetchImpl, calls } = fixture({ [`/playlist/${playlist}/tracks?index=${index}&limit=1`]: { data: [{ id: 565127 }] }, '/track/565127': track, '/album/': {} });
+  await loadSong(key, { fetchImpl });
+  assert.ok(calls[0].includes(`/playlist/${playlist}/`));
+  await assert.rejects(loadSong(key, { fetchImpl: async () => ({ ok: false, status: 503 }) }), /HTTP 503/);
+});
+
+test('guess comparison: artist, year, length and genre with direction', () => {
+  const answer = { artist: 'Justin Timberlake', year: 2006, seconds: 242, genre: 'Pop' };
+  assert.deepEqual(compareGuess({ artist: 'Justin Timberlake', year: 2006, seconds: 245, genre: 'Pop' }, answer),
+    { artist: 'match', year: { state: 'match' }, seconds: { state: 'match' }, genre: 'match' });
+  assert.deepEqual(compareGuess({ artist: 'Nirvana', year: 1991, seconds: 301, genre: 'Rock' }, answer),
+    { artist: 'miss', year: { state: 'miss', dir: 'up' }, seconds: { state: 'miss', dir: 'down' }, genre: 'miss' });
+  assert.deepEqual(compareGuess({ artist: 'Justin Timberlake & Timbaland', year: 2008, seconds: 230, genre: null }, answer),
+    { artist: 'match', year: { state: 'close', dir: 'down' }, seconds: { state: 'close', dir: 'up' }, genre: 'unknown' });
+  assert.equal(compareGuess({ artist: '', year: null, seconds: null }, answer).year.state, 'unknown');
+  assert.equal(MAX_TRIES, 10);
+});
+
+test('resolveGuess prefers the picked suggestion, then the chart pool, then Deezer search', async () => {
+  const album = { release_date: '1991-09-24', genres: { data: [{ name: 'Rock' }] } };
+  const pool = [['Smells Like Teen Spirit', 'Nirvana', 1992, 301, 77]];
+  const a = fixture({ '/album/77': album });
+  assert.deepEqual(await resolveGuess('smells like teen spirit', null, pool, { fetchImpl: a.fetchImpl, mbFetch: async () => { throw new Error('should not be called for chart songs'); } }),
+    { title: 'Smells Like Teen Spirit', artist: 'Nirvana', year: 1991, seconds: 301, genre: 'Rock' });
+  assert.equal(a.calls.length, 1, 'pool hit needs only the album lookup');
+
+  const pick = { title: 'Smells Like Teen Spirit', artist: 'Cover Band', year: null, seconds: 200, albumId: 9 };
+  const b = fixture({ '/album/9': {} });
+  assert.equal((await resolveGuess('Smells like teen spirit', pick, pool, { fetchImpl: b.fetchImpl, mbFetch: async () => ({ ok: false }) })).artist, 'Cover Band');
+
+  const c = fixture({ '/search?': { data: [{ title_short: 'Other', artist: { name: 'X' }, duration: 1, album: { id: 1 } }, { title_short: 'Obscure Song (feat. Y)', artist: { name: 'Z' }, duration: 180, album: { id: 5 } }] }, '/album/5': { release_date: '2019-01-01', genres: { data: [] } } });
+  const mb = fixture({ 'musicbrainz.org': { 'release-groups': [{ score: 100, title: 'Obscure Song', 'first-release-date': '1994-03-01' }, { score: 100, title: 'Obscure Song (live)', 'first-release-date': '1990' }, { score: 50, title: 'Obscure Song', 'first-release-date': '1980' }] } });
+  assert.deepEqual(await resolveGuess('obscure song', null, pool, { fetchImpl: c.fetchImpl, mbFetch: mb.fetchImpl }),
+    { title: 'Obscure Song', artist: 'Z', year: 1994, seconds: 180, genre: null }, 'remaster year is beaten by the earlier single');
+  const offline = async () => { throw new Error('offline'); };
+  assert.equal((await resolveGuess('obscure song', null, pool, { fetchImpl: c.fetchImpl, mbFetch: offline })).year, 2019);
+  assert.equal(mb.calls.length, 1);
+
+  const d = fixture({ '/search?': { data: [] } });
+  assert.equal(await resolveGuess('nothing at all', null, [], { fetchImpl: d.fetchImpl, mbFetch: offline }), null);
+});
