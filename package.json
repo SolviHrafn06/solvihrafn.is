@@ -6,7 +6,9 @@
     "dev": "next dev",
     "prebuild": "node scripts/prepare-vendor.mjs",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "games:api": "node server/game-api.mjs",
+    "test:games": "node --test server/game-api.test.mjs"
   },
   "dependencies": {
     "marked": "^18.1.3",

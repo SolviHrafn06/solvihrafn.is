@@ -5,3 +5,5 @@ out/
 !.env.example
 *.log
 public/vendor/
+AGENTS.md
+HANDOFF.md
