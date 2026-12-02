@@ -2,6 +2,7 @@
 .song-intro{padding:45px 0 30px}.song-intro h1{font-size:clamp(36px,4vw,52px);letter-spacing:-.04em;line-height:1.08;margin:0 0 12px}.song-intro p{color:var(--muted);line-height:1.8;margin:0}
 .song-layout{display:grid;grid-template-columns:minmax(0,720px) minmax(0,1fr);gap:40px;align-items:start}
 .song-panel{border:1px solid var(--line);border-radius:12px;padding:32px;min-width:0}
+.song-cover-inline{display:none}.song-cover-inline figure{margin:0}.song-cover-inline figcaption{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
 .song-cover{position:sticky;top:130px;max-width:420px}.song-cover figure{margin:0}
 .song-cover-frame{overflow:hidden;border-radius:12px;border:1px solid var(--line);aspect-ratio:1;background:var(--panel)}
 .song-cover-frame img{display:block;width:100%;height:100%;object-fit:cover;transition:filter .6s ease,transform .6s ease}
@@ -9,7 +10,7 @@
 .song-cover figcaption{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6;overflow-wrap:anywhere}
 .song-cover-empty{aspect-ratio:1;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;font-family:var(--display);font-size:64px;color:var(--line)}
 @media(prefers-reduced-motion:reduce){.song-cover-frame img{transition:none}}
-@media(max-width:900px){.song-layout{grid-template-columns:1fr;gap:20px}.song-cover{position:static;order:-1;width:min(260px,100%)}.song-cover:not(.is-shown){display:none}}
+@media(max-width:900px){.song-layout{grid-template-columns:1fr;gap:20px}.song-cover{display:none}.song-cover-inline{display:block;width:min(220px,100%);margin:16px 0 24px}}
 .song-date,.song-label{font-size:12px;color:var(--muted);margin:0 0 18px}
 .song-clues{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0;padding-bottom:26px;border-bottom:1px solid var(--line)}.song-clues dt{font-size:13px;font-weight:600;margin-bottom:6px}.song-clues dd{margin:0;font-family:var(--display);font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .song-hints{margin:22px 0 0;padding:6px 16px 6px 36px;background:var(--panel);border:1px solid var(--line);border-radius:6px;line-height:1.8;font-size:14px}

@@ -188,6 +188,13 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint }) {
   const coverStep = revealed.findLast(s => s.kind === 'cover');
   const coverBlur = done ? 0 : coverStep?.blur;
   const coverShown = song.cover && coverBlur !== undefined;
+  const cover = coverShown && <figure>
+    <div className="song-cover-frame">
+      {/* Blur sits on the image inside a clipped frame so soft edges don't spill out. */}
+      <img src={song.cover} width="500" height="500" className={coverBlur ? "is-blurred" : undefined} alt={done ? `Plötuumslag: ${song.album || cleanTitle(song.title)}` : 'Óskýrt plötuumslag'} style={{ filter: coverBlur ? `blur(${coverBlur}px)` : 'none' }} />
+    </div>
+    <figcaption>{done ? (song.album || '') : coverStep.label}</figcaption>
+  </figure>;
   const youtube = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${song.artist} ${cleanTitle(song.title)}`)}`;
   const listOpen = suggestions.length > 0;
 
@@ -216,7 +223,8 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint }) {
       </li>;
     })}</ol>}
 
-
+    {/* Narrow screens show the cover here, right above the guess field; wide screens use the side column. */}
+    {cover && <div className="song-cover-inline">{cover}</div>}
 
     {done ? <section className="song-result" aria-labelledby="song-answer">
       <p className="song-label">{progress.solved
@@ -314,13 +322,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint }) {
   </div>
     <aside className={`song-cover${coverShown ? ' is-shown' : ''}`} aria-label="Plötuumslag">
       {coverShown
-        ? <figure>
-          <div className="song-cover-frame">
-            {/* Blur sits on the image inside a clipped frame so soft edges don't spill out. */}
-            <img src={song.cover} width="500" height="500" className={coverBlur ? "is-blurred" : undefined} alt={done ? `Plötuumslag: ${song.album || cleanTitle(song.title)}` : 'Óskýrt plötuumslag'} style={{ filter: coverBlur ? `blur(${coverBlur}px)` : 'none' }} />
-          </div>
-          <figcaption>{done ? (song.album || '') : coverStep.label}</figcaption>
-        </figure>
+        ? cover
         : <div className="song-cover-empty" aria-hidden="true">?</div>}
     </aside>
   </div>;
