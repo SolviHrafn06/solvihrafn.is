@@ -7,3 +7,33 @@ html{scroll-padding-top:140px}
 html[data-motion=off]{scroll-behavior:auto}html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}.art-stage:has(.art:hover) .floating-note{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.title-line{opacity:1!important;transform:none!important;filter:none!important}}
 @media print{.reading-progress,.motion-toggle,.marquee,.floating-note{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}.cv-section,.cv-intro,.cv-main{opacity:1!important;transform:none!important;filter:none!important}.cv-job:hover{background:none;transform:none}.cv-page .header{display:none}}
+.nav-group{position:relative;display:flex}
+.nav-group-toggle{position:relative;display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.nav-group-toggle::after{content:'';position:absolute;left:0;right:0;bottom:-7px;height:1px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+.nav-group-toggle:hover::after,.nav-group-toggle.is-current::after{transform:scaleX(1)}
+.nav-group-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.nav-caret{flex-shrink:0;transition:transform .2s}.nav-group-toggle[aria-expanded=true] .nav-caret{transform:rotate(180deg)}
+.nav-submenu{display:none;position:absolute;top:calc(100% + 22px);left:-14px;z-index:30;min-width:210px;flex-direction:column;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 16px 34px -18px rgba(36,39,32,.35)}
+.nav-submenu.is-open{display:flex}
+.header nav .nav-submenu a{padding:11px 12px;border-radius:5px;white-space:nowrap}.header nav .nav-submenu a::after{display:none}
+.header nav .nav-submenu a:hover{background:var(--panel)}.header nav .nav-submenu a[aria-current=page]{font-weight:600;text-decoration:none;box-shadow:inset 3px 0 var(--accent)}
+@media(prefers-reduced-motion:reduce){.nav-caret,.nav-group-toggle::after{transition:none}}
+.menu-toggle{display:none}
+@media(max-width:760px){
+.header{height:72px;min-height:0;padding-block:0;flex-wrap:nowrap}
+.menu-toggle{display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--line);border-radius:6px;width:44px;height:44px;padding:0;color:var(--ink);cursor:pointer}
+.menu-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.menu-icon{display:grid;gap:4px;width:18px}.menu-icon span{display:block;height:1.5px;background:currentColor;border-radius:1px;transition:transform .2s,opacity .2s}
+.menu-toggle[aria-expanded=true] .menu-icon span:nth-child(1){transform:translateY(5.5px) rotate(45deg)}.menu-toggle[aria-expanded=true] .menu-icon span:nth-child(2){opacity:0}.menu-toggle[aria-expanded=true] .menu-icon span:nth-child(3){transform:translateY(-5.5px) rotate(-45deg)}
+.header nav.site-nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;padding:6px 0 14px;font-size:16px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 18px 30px -24px rgba(36,39,32,.35)}
+.header nav.site-nav.is-open{display:flex}
+.header nav.site-nav a{padding:14px 0;min-height:48px;border-bottom:1px solid var(--line)}.header nav.site-nav a:last-child{border-bottom:0}
+.header nav.site-nav a::after{display:none}
+.header nav.site-nav .nav-group{flex-direction:column}
+.nav-group-toggle{justify-content:space-between;width:100%;min-height:48px;padding:14px 0;border-bottom:1px solid var(--line);text-align:left}
+.nav-group-toggle::after{display:none}.nav-group-toggle.is-current{font-weight:600}
+.nav-submenu{position:static;min-width:0;padding:0 0 0 16px;border:0;border-radius:0;box-shadow:none;background:none}
+.header nav .nav-submenu a{padding:14px 0;border-radius:0;border-bottom:1px solid var(--line)}
+.header nav .nav-submenu a[aria-current=page]{padding-left:12px}.header nav.site-nav .nav-submenu a:last-child{border-bottom:1px solid var(--line)}.header nav.site-nav a[aria-current=page]{font-weight:600;text-decoration:none;box-shadow:inset 3px 0 var(--accent);padding-left:12px}
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){.menu-icon span{transition:none}}

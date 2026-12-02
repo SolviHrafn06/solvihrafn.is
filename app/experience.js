@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { motion, MotionConfig, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 
 const Experience = createContext({});
@@ -48,13 +48,47 @@ export function SiteExperience({ children }) {
 
 export function SiteHeader() {
   const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [gamesOpen, setGamesOpen] = useState(false);
+  const toggle = useRef(null);
+  const gamesToggle = useRef(null);
+  const inGames = path.startsWith('/leikjasvor') || path.startsWith('/lag-dagsins');
+  useEffect(() => { setOpen(false); setGamesOpen(false); }, [path]);
+  useEffect(() => {
+    if (!open && !gamesOpen) return;
+    // Escape closes the innermost open part first and puts focus back on its button.
+    const onKey = e => {
+      if (e.key !== 'Escape') return;
+      if (gamesOpen) { setGamesOpen(false); gamesToggle.current?.focus(); }
+      else { setOpen(false); toggle.current?.focus(); }
+    };
+    const onClick = e => {
+      if (!e.target.closest('.header')) { setOpen(false); setGamesOpen(false); }
+      else if (!e.target.closest('.nav-group')) setGamesOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onClick);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); };
+  }, [open, gamesOpen]);
+  const closeAll = e => { if (e.target.closest('a')) { setOpen(false); setGamesOpen(false); } };
   return <><a className="skip" href="#main">Fara í efni</a><header className="header wrap">
     <Link href="/" className="brand" aria-label="Sölvi Hrafn, forsíða">sölvi hrafn<span className="brand-dot">.</span></Link>
-    <nav aria-label="Aðalvalmynd">
+    {/* Only shown on narrow screens; the links are a plain row on wider ones. */}
+    <button ref={toggle} type="button" className="menu-toggle" aria-expanded={open} aria-controls="site-nav" aria-label={open ? 'Loka valmynd' : 'Opna valmynd'} onClick={() => setOpen(v => !v)}>
+      <span className="menu-icon" aria-hidden="true"><span /><span /><span /></span>
+    </button>
+    <nav id="site-nav" className={`site-nav${open ? ' is-open' : ''}`} aria-label="Aðalvalmynd" onClick={closeAll}>
       <Link href={path === '/' ? '/#profustofa' : '/'}>{path === '/' ? 'Prófanir' : 'Forsíða'}</Link>
-      <Link href="/#leikir">Leikir</Link>
-      <Link href="/leikjasvor/" aria-current={path.startsWith('/leikjasvor') ? 'page' : undefined}>Leikjasvör</Link>
-      <Link href="/lag-dagsins/" aria-current={path.startsWith('/lag-dagsins') ? 'page' : undefined}>Lag dagsins</Link>
+      <div className="nav-group">
+        <button ref={gamesToggle} type="button" className={`nav-group-toggle${inGames ? ' is-current' : ''}`} aria-expanded={gamesOpen} aria-controls="nav-games" onClick={() => setGamesOpen(v => !v)}>
+          Leikir <svg className="nav-caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+        <div id="nav-games" className={`nav-submenu${gamesOpen ? ' is-open' : ''}`}>
+          <Link href="/#leikir">Leikirnir mínir</Link>
+          <Link href="/leikjasvor/" aria-current={path.startsWith('/leikjasvor') ? 'page' : undefined}>Leikjasvör</Link>
+          <Link href="/lag-dagsins/" aria-current={path.startsWith('/lag-dagsins') ? 'page' : undefined}>Lag dagsins</Link>
+        </div>
+      </div>
       <Link href="/ferilskra/" aria-current={path.startsWith('/ferilskra') ? 'page' : undefined}>Ferilskrá</Link>
       <a href="http://flakkari.solvihrafn.is:6893/web/#/home" target="_blank" rel="noopener noreferrer">Flakkari <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/SolviHrafn06" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
