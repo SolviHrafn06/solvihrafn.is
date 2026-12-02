@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import catalog from './catalog.json';
+import connection from './connection.json';
 
 const labels = { is: 'Íslenska', en: 'Enska' };
 function displayName(game) { return game.name.replace(/ — (English|Icelandic)( \(Wordle Global\))?$/, ''); }
@@ -13,7 +14,7 @@ export default function GameAnswers() {
   const [date, setDate] = useState('');
   const [archived, setArchived] = useState(false);
   const [today, setToday] = useState('');
-  const [api, setApi] = useState(process.env.NEXT_PUBLIC_GAME_API_URL || '');
+  const api = process.env.NEXT_PUBLIC_GAME_API_URL || (process.env.NODE_ENV === 'development' ? '/api/games/' : connection.api);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,9 +29,6 @@ export default function GameAnswers() {
 
   useEffect(() => {
     setToday(new Intl.DateTimeFormat('en-CA', { timeZone: 'Atlantic/Reykjavik' }).format(new Date()));
-    if (!process.env.NEXT_PUBLIC_GAME_API_URL && ['localhost', '127.0.0.1'].includes(location.hostname)) {
-      setApi(`http://${location.hostname}:8787/api/games`);
-    }
     return () => { request.current?.abort(); clearTimeout(copyTimer.current); };
   }, []);
 
@@ -113,7 +111,6 @@ export default function GameAnswers() {
           <div className="answers-fetch-row"><button className="answers-fetch" type="submit" disabled={!api || unsupportedDate || needsDate || busy}>
             {busy ? 'Sæki svör…' : 'Sækja svör'}<span aria-hidden="true">↗</span></button></div>
         </form>
-        {!api && <p className="answers-message" role="status">Svör í beinni eru ekki tengd á þessari síðu enn. Tölvuútgáfan getur sótt þau beint frá leikjunum.</p>}
         <div className="answers-status" role="status" aria-live="polite">{busy ? 'Sæki svör frá leiknum. Þetta getur tekið smástund.' : copied ? 'Svör afrituð.' : ''}</div>
         {error && <p className="answers-error" role="alert">{error}</p>}
         {result ? <div className="answers-result" aria-label="Svör við leiknum">
@@ -123,13 +120,5 @@ export default function GameAnswers() {
         </div> : !busy && <p className="answers-no-result">Engin svör sótt.</p>}
       </section>
     </div>
-    <div className="answers-notes"><div><h2>Dagsetningar</h2><p>{catalog.games.filter(item => item.dates).length} leikir styðja eldri dagsetningar. Sumar útgáfur sýna aðeins nýjustu þrautina. Waffle sýnir lausnina, en reiknar ekki fæstu færslurnar.</p></div>
-      <div><h3>Tölvuútgáfa</h3><p>Þarf Node.js 18 eða nýrra.</p><a className="answers-download" href="/leikjasvor/downloads/daily-game-menu.zip" download>Sækja ZIP-skrá <span aria-hidden="true">↗</span></a></div>
-    </div>
-    <details className="answers-requested"><summary>Leikir á óskalistanum · {catalog.requested.filter(item => item.solver).length} af {catalog.requested.length} tengdir</summary>
-      <p>Þessir leikir voru sérstaklega óskaðir. Útgáfa frá Wordle Global telst ekki stuðningur við samnefndan leik á öðrum vef.</p>
-      <ul>{catalog.requested.map(item => <li key={item.name}><span>{item.name}</span><span>{item.solver ? 'Tengdur' : 'Ótengdur enn'}</span></li>)}</ul>
-    </details>
-    <p className="answers-footnote">Tólið fyllir ekki sjálfkrafa út leiki eða sendir inn stig.</p>
   </>;
 }
