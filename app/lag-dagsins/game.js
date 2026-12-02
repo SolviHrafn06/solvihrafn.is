@@ -52,7 +52,8 @@ function GuessRow({ entry }) {
   </li>;
 }
 
-function DayGame({ date, pool }) {
+// `endless` rounds use a random seed date and keep no saved progress.
+function DayGame({ date, pool, endless = null, onContinue, onFinish }) {
   const [song, setSong] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -77,6 +78,7 @@ function DayGame({ date, pool }) {
     setError('');
     loadSong(date, { fetchImpl: jsonp, signal: controller.signal }).then(loaded => {
       setSong(loaded);
+      if (endless) { setProgress(empty); return; }
       try {
         const saved = { ...empty, ...JSON.parse(localStorage.getItem(storageKey(date)) || '{}') };
         // Older saves kept plain strings; a lookup cut off by a reload is shown without comparison.
@@ -98,13 +100,17 @@ function DayGame({ date, pool }) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [guess, done]);
 
-  useEffect(() => { if (finishedHere.current) document.getElementById('song-answer')?.focus(); }, [done]);
+  useEffect(() => {
+    if (!finishedHere.current) return;
+    document.getElementById('song-answer')?.focus();
+    onFinish?.(progress.solved);
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per finished round
 
   // Takes a new state or an updater, so late guess lookups don't overwrite newer progress.
   function save(update) {
     setProgress(prev => {
       const next = typeof update === 'function' ? update(prev) : update;
-      try { localStorage.setItem(storageKey(date), JSON.stringify(next)); } catch { /* private mode: progress just isn't kept */ }
+      if (!endless) try { localStorage.setItem(storageKey(date), JSON.stringify(next)); } catch { /* private mode: progress just isn't kept */ }
       return next;
     });
   }
@@ -181,7 +187,7 @@ function DayGame({ date, pool }) {
   const listOpen = suggestions.length > 0;
 
   return <div className="song-layout"><div className="song-panel">
-    <p className="song-date">{formatDate(song.date)}</p>
+    <p className="song-date">{endless ? `Endalaus spilun · lag ${endless.round}${endless.finished ? ` · ${endless.solved} af ${endless.finished} rétt` : ''}` : formatDate(song.date)}</p>
     <dl className="song-clues">
       <div><dt>Útgáfuár</dt><dd>{song.year}</dd></div>
       <div><dt>Lengd</dt><dd>{duration(song.seconds)}</dd></div>
@@ -208,6 +214,7 @@ function DayGame({ date, pool }) {
         : lost ? 'Tilraunirnar kláruðust. Svarið var' : 'Svarið var'}</p>
       <h2 id="song-answer" tabIndex={-1}>{cleanTitle(song.title)}</h2>
       <p className="song-artist">{song.artist}</p>
+      <button type="button" className="song-button song-continue" onClick={onContinue}>{endless ? 'Næsta lag' : 'Spila áfram'} <span aria-hidden="true">→</span></button>
       {!song.preview && <p className="song-status">Ekkert hljóðbrot til fyrir þetta lag.</p>}
       {blocked && <p className="song-status" role="status">Vafrinn leyfði ekki sjálfvirka spilun. Ýttu á spila.</p>}
       <p className="song-links"><a href={song.link} target="_blank" rel="noopener noreferrer">Hlusta á allt lagið á Deezer <span aria-hidden="true">↗</span></a>
@@ -216,7 +223,7 @@ function DayGame({ date, pool }) {
       <label htmlFor="song-guess">Heiti lags</label>
       <div className="song-row">
         <div className="song-combo">
-          <input id="song-guess" value={guess} maxLength={MAX_GUESS_LENGTH} autoComplete="off" spellCheck="false"
+          <input id="song-guess" value={guess} autoFocus={Boolean(endless)} maxLength={MAX_GUESS_LENGTH} autoComplete="off" spellCheck="false"
             role="combobox" aria-expanded={listOpen} aria-controls="song-suggestions" aria-autocomplete="list"
             aria-activedescendant={listOpen && navigated ? `song-option-${active}` : undefined} aria-describedby="song-feedback song-combo-help"
             onChange={e => { setGuess(e.target.value); setOpen(true); setActive(0); setNavigated(false); }}
@@ -273,6 +280,7 @@ export default function SongGame() {
   const [today, setToday] = useState('');
   const [date, setDate] = useState('');
   const [pool, setPool] = useState([]);
+  const [endless, setEndless] = useState(null);
 
   useEffect(() => {
     // Date is read in the browser: the page is prerendered once at build time.
@@ -286,7 +294,10 @@ export default function SongGame() {
   if (!date) return <div className="song-panel" aria-busy="true"><p className="song-status" role="status">Sæki lag dagsins…</p></div>;
 
   // Future dates stay locked so nobody can look ahead.
-  const pick = value => { if (/^\d{4}-\d{2}-\d{2}$/.test(value) && value >= FIRST_DATE && value <= today) setDate(value); };
+  const pick = value => { if (/^\d{4}-\d{2}-\d{2}$/.test(value) && value >= FIRST_DATE && value <= today) { setEndless(null); setDate(value); } };
+  // Any date from 1900 to 2199 hashes to a random chart song; nothing ties it to the calendar.
+  const nextRound = () => setEndless(e => ({ seed: shiftDate('1900-01-01', Math.floor(Math.random() * 109572)), round: (e?.round || 0) + 1, solved: e?.solved || 0, finished: e?.finished || 0 }));
+  const finishRound = solved => setEndless(e => e && { ...e, solved: e.solved + (solved ? 1 : 0), finished: e.finished + 1 });
 
   return <>
     <div className="song-dates" role="group" aria-label="Dagsetning">
@@ -296,8 +307,10 @@ export default function SongGame() {
       <input id="song-date" type="date" value={date} min={FIRST_DATE} max={today} onChange={e => pick(e.target.value)} />
       <button type="button" className="song-secondary" onClick={() => pick(shiftDate(date, 1))} aria-disabled={date >= today}>
         Næsti dagur <span aria-hidden="true">›</span></button>
-      {date !== today && <button type="button" className="song-secondary" onClick={() => setDate(today)}>Í dag</button>}
+      {(date !== today || endless) && <button type="button" className="song-secondary" onClick={() => pick(today)}>{endless ? 'Aftur í lag dagsins' : 'Í dag'}</button>}
     </div>
-    <DayGame key={date} date={date} pool={pool} />
+    {endless
+      ? <DayGame key={endless.seed} date={endless.seed} pool={pool} endless={endless} onContinue={nextRound} onFinish={finishRound} />
+      : <DayGame key={date} date={date} pool={pool} onContinue={nextRound} />}
   </>;
 }
