@@ -1,7 +1,7 @@
 // Songs come from Deezer's public API (no key; browsers call it via JSONP) and its official "Deezer Best Of" yearly
 // "Top Hits" playlists, so every pick is a chart hit. Checked 2026-12-02.
 export const API = 'https://api.deezer.com';
-export const TOP_PER_LIST = 30; // shortcut: only the 30 highest places per year, to keep picks well known; widen if repeats show up.
+export const TOP_PER_LIST = 50; // shortcut: only the 50 highest places per year, to keep picks well known; widen if repeats show up.
 export const charts = {
   1971: 10780135542, 1972: 10778757682, 1973: 10775127922, 1974: 10764131542, 1975: 10761516262, 1976: 10757717782,
   1977: 10749728262, 1978: 10745975822, 1979: 10743157762, 1980: 10727755642, 1981: 10704004302, 1982: 10702272842,
@@ -11,7 +11,7 @@ export const charts = {
   2002: 11837088801, 2003: 11837087601, 2004: 11837085661, 2005: 11837082861, 2006: 11837078821, 2007: 11837077721,
   2008: 4091244662, 2009: 5361722742, 2010: 5339620562, 2011: 5313710582, 2012: 5311155022, 2013: 5310925582,
   2014: 5310662982, 2015: 5310238702, 2016: 5310088722, 2017: 3453772742, 2018: 5132762464, 2019: 1283499335,
-  2020: 3185085222, 2021: 12345421311, 2022: 12345460211, 2023: 12345467671,
+  2020: 3185085222, 2021: 12345421311, 2022: 12345460211, 2023: 12345467671, 2024: 13693726841, 2025: 4461060364, 2026: 2255104706,
 };
 // Days with a chosen song instead of a drawn one: Deezer track ID and chart year.
 export const fixed = { '2026-12-02': { track: 565127, year: 2006 } };
