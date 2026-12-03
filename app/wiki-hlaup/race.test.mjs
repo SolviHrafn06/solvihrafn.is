@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pairs from './pairs.mjs';
-import { dailyRace, linkedTitle, loadArticle, isBetter, formatTime, raceShare } from './race.mjs';
+import { dailyRace, linkedTitle, loadArticle, isBetter, formatTime, raceShare, activeTime, filterLinks, nextEndlessRace } from './race.mjs';
 
 test('daily game changes at Icelandic midnight and does not repeat within a cycle', () => {
   const day = dailyRace(new Date('2026-12-03T00:00:00Z'));
@@ -32,4 +32,37 @@ test('fewest clicks win and time breaks ties', () => {
   assert.ok(!isBetter({clicks:3,ms:300},{clicks:2,ms:4000}));
   assert.equal(formatTime(65000),'1:05');
   assert.match(raceShare(dailyRace(new Date('2026-12-03')),{clicks:2,ms:65000}),/2 smellir · 1:05/);
+});
+
+test('the link filter puts exact matches first and otherwise sorts alphabetically', () => {
+  const links = ['Sony Pictures', 'Beyonc\u00e9 discography', 'Sony', 'A History of Sony', 'Beyonc\u00e9'];
+  assert.deepEqual(filterLinks(links, ' sony '), ['Sony', 'A History of Sony', 'Sony Pictures']);
+  assert.deepEqual(filterLinks(links, 'beyonce'), ['Beyonc\u00e9', 'Beyonc\u00e9 discography']);
+  assert.equal(filterLinks(links, '')[0], 'A History of Sony');
+  assert.deepEqual(filterLinks(links, 'Nintendo'), []);
+});
+
+test('the race clock counts active segments, not time spent loading between them', () => {
+  const beforeRequest = activeTime({ ms: 0, started: 100 }, 900);
+  const afterRequest = activeTime({ ms: beforeRequest, started: 5000 }, 5200);
+  assert.equal(beforeRequest, 800);
+  assert.equal(afterRequest, 1000);
+});
+
+test('endless draws every other verified route before reshuffling without a back-to-back repeat', () => {
+  const today = dailyRace(new Date('2026-12-03'));
+  let previous;
+  const visited = new Set();
+  for (let i = 0; i < pairs.length - 1; i++) {
+    previous = nextEndlessRace(today, previous, () => 0);
+    const {from, to} = previous.race;
+    assert.ok(from !== today.from || to !== today.to);
+    assert.ok(pairs.some(pair => pair[0] === from && pair[1] === to));
+    visited.add(JSON.stringify(previous.race));
+  }
+  assert.equal(visited.size, pairs.length - 1);
+  const next = nextEndlessRace(today, previous, () => 0);
+  assert.notDeepEqual(next.race, previous.race);
+  assert.equal(next.seen.length, 1);
+  assert.match(raceShare(next.race,{clicks:2,ms:1600}), /^Wiki-hlaup \u00b7 \u00d3endanlegt\n/);
 });

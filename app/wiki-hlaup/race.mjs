@@ -20,9 +20,33 @@ export function dailyRace(now = new Date()) {
   return { from, to, day: day + 1, date: new Date(FIRST_DAY + day * DAY).toISOString().slice(0, 10) };
 }
 
+export function nextEndlessRace(today, previous, random = Math.random) {
+  const pool = PAIRS.filter(([from, to]) => from !== today.from || to !== today.to);
+  let seen = previous?.seen ?? [];
+  let remaining = pool.filter(pair => !seen.includes(pair));
+  if (!remaining.length) {
+    seen = [];
+    remaining = pool.filter(([from, to]) => from !== previous.race.from || to !== previous.race.to);
+  }
+  const pair = remaining[Math.floor(random() * remaining.length)];
+  return { race: { from: pair[0], to: pair[1] }, seen: [...seen, pair] };
+}
+
 export const titleKey = name => name.replace(/[_\s]+/g, ' ').trim().normalize('NFC').toLowerCase();
 export const articleUrl = title => WIKI_ORIGIN + '/wiki/' + encodeURIComponent(title.replaceAll(' ', '_'));
 export const searchKey = name => titleKey(name).normalize('NFD').replace(/\p{M}/gu, '');
+
+const alphabet = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+export function filterLinks(titles, query) {
+  const q = searchKey(query);
+  return Array.from(titles, title => ({ title, key: searchKey(title) }))
+    .filter(({ key }) => !q || key.includes(q))
+    .sort((a, b) => (q ? Number(b.key === q) - Number(a.key === q) : 0) || alphabet.compare(a.title, b.title))
+    .map(({ title }) => title);
+}
+
+export const activeTime = ({ ms, started }, now) => ms + Math.max(0, now - started);
 
 export function linkedTitle(href) {
   if (!href) return null;
@@ -61,7 +85,7 @@ export const isBetter = (result, best) => !best || result.clicks < best.clicks |
 
 export function raceShare(race, result) {
   return [
-    'Wiki-hlaup #' + race.day,
+    race.date ? 'Wiki-hlaup #' + race.day : 'Wiki-hlaup \u00b7 \u00d3endanlegt',
     race.from + ' → ' + race.to,
     result.clicks + (result.clicks === 1 ? ' smellur' : ' smellir') + ' · ' + formatTime(result.ms),
     'https://solvihrafn.is/wiki-hlaup/',

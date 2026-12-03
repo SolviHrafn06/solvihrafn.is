@@ -44,3 +44,20 @@
 .wiki-dialog::backdrop{background:rgb(32 34 26 / 48%)}.wiki-dialog h2{margin-bottom:12px}.wiki-dialog textarea{margin-bottom:12px}.wiki-dialog p:empty{margin:0}
 @media(max-width:720px){.wiki-article{grid-template-columns:minmax(0,1fr);gap:12px}.wiki-link-section{border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--line);padding-top:12px}}
 @media(prefers-reduced-motion:reduce){.wiki-main{scroll-behavior:auto}}
+
+.wiki-article-copy :is(ul,ol,dl){margin-block:0 14px;padding-inline-start:24px}
+.wiki-article-copy :is(li,dd) > :is(ul,ol,dl){margin-block:4px 0}
+.wiki-article-copy dd{margin-inline-start:18px}
+.wiki-table{max-width:100%;overflow:auto;margin:0 0 16px;border:1px solid var(--line);border-radius:6px}
+.wiki-table:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wiki-table table{border-collapse:collapse;width:100%;font-size:14px}
+.wiki-table caption{padding:8px 10px;font-weight:650;text-align:start}
+.wiki-table :is(th,td){padding:6px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:normal}
+.wiki-table th{background:var(--panel)}
+.wiki-table :is(th,td) > p:last-child{margin-bottom:0}
+.wiki-read-more{margin-top:4px}
+
+.wiki-modes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.wiki-modes [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.wiki-live .wiki-btn+.wiki-btn{margin-inline-start:0}
+.wiki-day[tabindex]{scroll-margin-block-start:110px}

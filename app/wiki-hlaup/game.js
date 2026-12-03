@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, raceShare, searchKey, titleKey, WIKI_ORIGIN } from './race.mjs';
+import { createElement, useEffect, useMemo, useRef, useState } from 'react';
+import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, nextEndlessRace, raceShare, activeTime, filterLinks, titleKey, WIKI_ORIGIN } from './race.mjs';
 
 const bestKey = date => 'wiki-hlaup:' + date;
 const PAGE_SIZE = 40;
+const ARTICLE_SIZE = 22;
 
 function readBest(date) {
   try {
@@ -14,31 +15,49 @@ function readBest(date) {
   return null;
 }
 
+const articleTags = new Set('p h2 h3 h4 h5 h6 ul ol li dl dt dd table caption thead tbody tfoot tr th td blockquote br em i strong b'.split(' '));
+const blockTags = new Set('p h2 h3 h4 h5 h6 ul ol dl table blockquote'.split(' '));
+const ignored = 'style, script, sup, aside, [hidden], .mw-editsection, .reference, .sortkey, .navbox, .reflist, .references, .hatnote, .metadata, .sidebar, .infobox, .ambox, .mw-empty-elt, .mw-hidden-catlinks';
+
 function articleBlocks(article) {
-  // Keep only text and verified article links; never insert Wikipedia HTML into the page.
+  // Parse into an inert template, then rebuild only known elements and verified wiki links.
   const template = document.createElement('template');
   template.innerHTML = article.html;
-  const ignore = 'style, script, sup, .mw-editsection, .reference, .sortkey';
-  const read = (node, tokens) => {
-    if (node.nodeType === 3) { tokens.push({ text: node.nodeValue }); return; }
-    if (node.nodeType !== 1 || node.matches(ignore)) return;
-    if (node.matches('a')) {
-      const text = node.textContent;
+  const read = (node, blocksOnly = false) => {
+    if (node.nodeType === 3) return blocksOnly ? [] : [node.nodeValue];
+    if (node.nodeType !== 1 || node.matches(ignored)) return [];
+    const tag = node.localName;
+    if (!blocksOnly && tag === 'a') {
       const slug = linkedTitle(node.getAttribute('href'));
-      const title = slug ? article.links.get(titleKey(slug)) : null;
-      if (text.trim()) tokens.push({ text, title });
-      return;
+      const title = slug && article.links.get(titleKey(slug));
+      const text = node.textContent;
+      return title && text.trim() ? [{ title, text }] : [text];
     }
-    node.childNodes.forEach(child => read(child, tokens));
+    if (!(blocksOnly ? blockTags : articleTags).has(tag)) {
+      return Array.from(node.childNodes).flatMap(child => read(child, blocksOnly));
+    }
+    if (blocksOnly && !node.textContent.trim()) return [];
+    const props = {};
+    if (tag === 'td' || tag === 'th') {
+      if (node.colSpan > 1) props.colSpan = node.colSpan;
+      if (node.rowSpan !== 1) props.rowSpan = node.rowSpan;
+      if (tag === 'th' && ['row','col','rowgroup','colgroup'].includes(node.scope)) props.scope = node.scope;
+    }
+    let children = Array.from(node.childNodes).flatMap(child => read(child));
+    if (['table','thead','tbody','tfoot','tr'].includes(tag)) {
+      children = children.filter(child => typeof child !== 'string');
+    }
+    return [{ tag: /^h[2-5]$/.test(tag) ? 'h' + (Number(tag[1]) + 1) : tag, props, children }];
   };
-  return [...template.content.querySelectorAll('p, h2, h3')]
-    .filter(node => !node.closest('table, aside, .navbox, .reflist, .hatnote, .metadata, .sidebar, .mw-empty-elt') && node.textContent.trim())
-    .slice(0, 22)
-    .map(node => {
-      const tokens = [];
-      read(node, tokens);
-      return { heading: /^H[23]$/.test(node.tagName), tokens };
-    }).filter(row => row.tokens.some(token => token.text.trim()));
+  return Array.from(template.content.childNodes).flatMap(node => read(node, true));
+}
+
+function renderBlock(node, key, follow, pending) {
+  if (typeof node === 'string') return node;
+  if (node.title) return <button key={key} type="button" className="wiki-inline" disabled={pending} title={node.title} onClick={() => follow(node.title)}>{node.text}</button>;
+  const children = node.children.map((child, i) => renderBlock(child, i, follow, pending));
+  const element = createElement(node.tag, { ...node.props, key }, ...children);
+  return node.tag === 'table' ? <div className="wiki-table" key={key} role="region" aria-label="Wikipedia table" tabIndex={0}>{element}</div> : element;
 }
 
 function Share({ value }) {
@@ -64,7 +83,10 @@ function Share({ value }) {
 }
 
 export default function WikiRace() {
-  const [race, setRace] = useState(null);
+  const [today, setToday] = useState(null);
+  const [endless, setEndless] = useState(null);
+  const [practice, setPractice] = useState(false);
+  const race = practice ? endless?.race : today;
   const [run, setRun] = useState(null);
   const [best, setBest] = useState(null);
   const [elapsed, setElapsed] = useState(0);
@@ -72,28 +94,30 @@ export default function WikiRace() {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [articleLimit, setArticleLimit] = useState(ARTICLE_SIZE);
   const controller = useRef(null);
   const cache = useRef(new Map());
   const articleTop = useRef(null);
   const resultsTop = useRef(null);
   const restart = useRef(null);
+  const switchMode = useRef(null);
+  const raceTop = useRef(null);
 
   useEffect(() => {
     const today = dailyRace();
-    setRace(today);
+    setToday(today);
     setBest(readBest(today.date));
     return () => controller.current?.abort();
   }, []);
 
-  const started = run?.started;
   const won = run?.result;
   useEffect(() => {
-    if (started == null || won) return;
-    const update = () => setElapsed(Date.now() - started);
+    if (!run || won || pending) return;
+    const update = () => { if (!controller.current) setElapsed(activeTime(run, performance.now())); };
     update();
     const timer = setInterval(update, 200);
     return () => clearInterval(timer);
-  }, [started, won]);
+  }, [run, won, pending]);
 
   const actualTitle = run?.article.title;
   useEffect(() => {
@@ -105,38 +129,39 @@ export default function WikiRace() {
 
   const article = run?.article;
   const blocks = useMemo(() => article && !won ? articleBlocks(article) : [], [article, won]);
-  const visibleLinks = useMemo(() => {
-    const q = searchKey(filter);
-    return article ? [...article.links.values()].filter(title => !q || searchKey(title).includes(q)) : [];
-  }, [article, filter]);
+  const visibleLinks = useMemo(() => article ? filterLinks(article.links.values(), filter) : [], [article, filter]);
 
   async function travel(title, starting = false) {
     if (!race || controller.current || (!starting && (!run || won || !run.article.links.has(titleKey(title))))) return;
     const request = new AbortController();
     controller.current = request;
+    const previousMs = run && !won ? activeTime(run, performance.now()) : 0;
+    if (run && !won) setElapsed(previousMs);
     setPending(title);
     setError('');
     const deadline = setTimeout(() => request.abort(), 11000);
     try {
       const key = titleKey(title);
       const next = cache.current.get(key) || await loadArticle(title, { signal: request.signal });
+      if (request.signal.aborted) throw new Error('Article load timed out');
       cache.current.set(key, next);
       cache.current.set(titleKey(next.title), next);
-      if (request.signal.aborted) return;
-      const now = Date.now();
+      while (cache.current.size > 32) cache.current.delete(cache.current.keys().next().value);
       const path = starting ? [next.title] : [...run.path, next.title];
-      const startedAt = starting ? now : run.started;
+      const ms = starting ? 0 : previousMs;
       const result = titleKey(next.title) === titleKey(race.to)
-        ? { clicks: path.length - 1, ms: Math.max(0, now - startedAt) } : null;
-      setRun({ article: next, path, started: startedAt, result });
-      setElapsed(starting ? 0 : now - startedAt);
+        ? { clicks: path.length - 1, ms } : null;
+      setRun({ article: next, path, ms, started: performance.now(), result });
+      setElapsed(ms);
       setFilter('');
       setLimit(PAGE_SIZE);
-      if (result && isBetter(result, best)) {
+      setArticleLimit(ARTICLE_SIZE);
+      if (!practice && result && isBetter(result, best)) {
         setBest(result);
         try { localStorage.setItem(bestKey(race.date), JSON.stringify(result)); } catch {}
       }
     } catch {
+      if (run && !won) setRun({ ...run, ms: previousMs, started: performance.now() });
       setError('Náði ekki að sækja greinina „' + title + '“.');
     } finally {
       clearTimeout(deadline);
@@ -147,14 +172,43 @@ export default function WikiRace() {
     }
   }
 
+  function resetRun() {
+    setRun(null);
+    setElapsed(0);
+    setError('');
+  }
+
+  function changeMode() {
+    if (controller.current) return;
+    if (run && !won && !switchMode.current?.open) {
+      switchMode.current?.showModal();
+      return;
+    }
+    switchMode.current?.close();
+    if (!practice && !endless) setEndless(nextEndlessRace(today));
+    resetRun();
+    setPractice(!practice);
+  }
+
+  function newRoute() {
+    if (controller.current) return;
+    setEndless(nextEndlessRace(today, endless));
+    resetRun();
+    raceTop.current?.focus();
+  }
+
   function start() { travel(race.from, true); }
   function follow(title) { if (!pending) travel(title); }
 
   return <>
     <header className="wiki-intro"><h1>Wiki-hlaup</h1><p>Frá einni Wikipedia-grein í aðra. Fæstir smellir vinna.</p></header>
     {!race ? <p role="status">Sæki hlaup dagsins…</p> : <>
-      <section className="wiki-race" aria-label="Hlaup dagsins">
-        <p className="wiki-day">Hlaup #{race.day}</p>
+      <div className="wiki-modes" role="group" aria-label="Veldu leik">
+        <button type="button" className="wiki-btn" aria-pressed={!practice} disabled={Boolean(pending)} onClick={() => { if (practice) changeMode(); }}>Wiki-hlaup dagsins</button>
+        <button type="button" className="wiki-btn" aria-pressed={practice} disabled={Boolean(pending)} onClick={() => { if (!practice) changeMode(); }}>Endalaust spil</button>
+      </div>
+      <section className="wiki-race" aria-label={practice ? 'Endalaust spil' : 'Hlaup dagsins'}>
+        <p className="wiki-day" tabIndex={-1} ref={raceTop}>{practice ? 'Endalaust spil' : 'Hlaup #' + race.day}</p>
         <dl className="wiki-ends">
           <div><dt>Byrjun</dt><dd>{race.from}</dd></div>
           <div><dt>Mark</dt><dd>{race.to}</dd></div>
@@ -163,11 +217,12 @@ export default function WikiRace() {
           <span>{run.path.length - 1} smellir</span>
           <time aria-label="Tími">{formatTime(elapsed)}</time>
           <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => restart.current?.showModal()}>Byrja aftur</button>
+          {practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>Sleppa leið</button>}
         </div> : !run && <>
           <p className="wiki-note">Smelltu á hlekki í greininni til að komast í mark. Ef smellirnir eru jafn margir ræður tíminn.</p>
           <div className="wiki-actions"><button className="wiki-btn wiki-primary" type="button" disabled={Boolean(pending)} onClick={start}>
             {pending ? 'Sæki greinina…' : 'Byrja'}
-          </button>{best && <span className="wiki-note">Met: {best.clicks} smellir · {formatTime(best.ms)}</span>}</div>
+          </button>{practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>Ný leið</button>}{!practice && best && <span className="wiki-note">Met: {best.clicks} smellir · {formatTime(best.ms)}</span>}</div>
         </>}
         {error && <p className="wiki-error" role="alert">{error} {run ? 'Veldu hlekkinn aftur eða prófaðu annan.' : 'Prófaðu aftur.'}</p>}
       </section>
@@ -179,8 +234,9 @@ export default function WikiRace() {
       {won ? <section className="wiki-result">
         <h2 tabIndex={-1} ref={resultsTop}>Komst í mark!</h2>
         <p className="wiki-score">{won.clicks} {won.clicks === 1 ? 'smellur' : 'smellir'} <span>·</span> {formatTime(won.ms)}</p>
-        {best && <p className="wiki-note">Met: {best.clicks} smellir · {formatTime(best.ms)}</p>}
+        {!practice && best && <p className="wiki-note">Met: {best.clicks} smellir · {formatTime(best.ms)}</p>}
         <div className="wiki-actions"><Share value={raceShare(race, won)} />
+          {practice && <button type="button" className="wiki-btn wiki-primary" disabled={Boolean(pending)} onClick={newRoute}>Næsta leið</button>}
           <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={start}>Spila aftur</button>
         </div>
       </section> : article && <article className="wiki-article" aria-busy={Boolean(pending)}>
@@ -190,12 +246,8 @@ export default function WikiRace() {
         </div>
         {pending && <p className="wiki-note" role="status">Sæki {pending}…</p>}
         <div className="wiki-article-copy" lang="en">
-          {blocks.map(({ heading, tokens }, i) => {
-            const Tag = heading ? 'h3' : 'p';
-            return <Tag key={i}>{tokens.map(({ text, title }, j) => title
-              ? <button key={j} type="button" className="wiki-inline" disabled={Boolean(pending)} title={title} onClick={() => follow(title)}>{text}</button>
-              : text)}</Tag>;
-          })}
+          {blocks.slice(0, articleLimit).map((block, i) => renderBlock(block, i, follow, Boolean(pending)))}
+          {blocks.length > articleLimit && <button type="button" lang="is" className="wiki-btn wiki-read-more" disabled={Boolean(pending)} onClick={() => setArticleLimit(n => n + ARTICLE_SIZE)}>Lesa meira</button>}
         </div>
         <section className="wiki-link-section" aria-labelledby="wiki-link-title">
           <h3 id="wiki-link-title">Hlekkir í greininni</h3>
@@ -209,6 +261,14 @@ export default function WikiRace() {
         <p className="wiki-source">Stytt útgáfa af <a href={article.revision ? WIKI_ORIGIN + '/w/index.php?oldid=' + article.revision : articleUrl(article.title)} target="_blank" rel="noreferrer">greininni á Wikipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
       </article>}
     </>}
+    <dialog className="wiki-dialog" ref={switchMode} aria-labelledby="wiki-mode-title">
+      <h2 id="wiki-mode-title">Skipta um leik?</h2>
+      <p>Hlaupinu sem þú ert í lýkur.</p>
+      <div className="wiki-actions">
+        <button className="wiki-btn" type="button" autoFocus onClick={() => switchMode.current?.close()}>Hætta við</button>
+        <button className="wiki-btn wiki-primary" type="button" onClick={changeMode}>Skipta</button>
+      </div>
+    </dialog>
     <dialog className="wiki-dialog" ref={restart} aria-labelledby="wiki-restart-title">
       <h2 id="wiki-restart-title">Byrja aftur?</h2>
       <p>Leiðin og tíminn í þessu hlaupi núllstillast.</p>
