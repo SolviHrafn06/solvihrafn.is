@@ -44,7 +44,14 @@ export function normalize(text) {
     .normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-export function isCorrect(guess, song) {
+function sameArtist(guess, song) {
+  if (guess.artistId != null && song.artistId != null) return String(guess.artistId) === String(song.artistId);
+  const artist = normalize(guess.artist || '');
+  return Boolean(artist) && artist === normalize(song.artist || '');
+}
+
+export function isCorrect(guess, song, selection = null) {
+  if (selection && !sameArtist(selection, song)) return false;
   const g = normalize(guess);
   return g !== '' && (g === normalize(cleanTitle(song.title)) || g === normalize(bareTitle(song.title)));
 }
@@ -69,16 +76,16 @@ export function maskTitle(title, level) {
 
 // Vague to specific. Audio and cover steps are dropped when Deezer has no preview or cover.
 export function hintSteps(song) {
-  const audio = seconds => song.preview ? [{ kind: 'audio', seconds, label: `Hljóðbrot, ${seconds} sekúndur` }] : [];
+  const audio = seconds => song.preview ? [{ kind: 'audio', seconds, label: `Hlusta á ${seconds} sekúndur` }] : [];
   const cover = (blur, label) => song.cover ? [{ kind: 'cover', blur, label }] : [];
   return [
     ...audio(2),
-    { kind: 'board', level: 0, label: 'Lögun titils' },
-    ...cover(28, 'Plötuumslag, mjög óskýrt'),
-    { kind: 'text', label: 'Upphafsstafir flytjanda', value: initials(song.artist).join('. ') + '.' },
+    { kind: 'board', level: 0, label: 'Sjá hvað titillinn er langur' },
+    ...cover(28, 'Sjá plötuumslagið'),
+    { kind: 'text', label: 'Upphafsstafir flytjandans', value: initials(song.artist).join('. ') + '.' },
     ...audio(5),
-    { kind: 'board', level: 1, label: 'Fyrsti stafur hvers orðs' },
-    ...cover(10, 'Plötuumslag, minna óskýrt'),
+    { kind: 'board', level: 1, label: 'Fyrstu stafir í titlinum' },
+    ...cover(10, 'Skýrari mynd'),
     { kind: 'text', label: 'Flytjandi', value: song.artist },
     ...audio(10),
     { kind: 'board', level: 2, label: 'Fleiri stafir' },
@@ -94,27 +101,58 @@ export function hintGroups(song, endless = false) {
   if (!endless) return hintSteps(song).map(step => ({ label: step.label, items: [step] }));
   const keep = items => items.filter(i => (i.kind !== 'audio' || song.preview) && (i.kind !== 'cover' || song.cover));
   return [
-    { label: 'Flytjandi og 5 sekúndur', items: keep([{ kind: 'text', label: 'Flytjandi', value: song.artist }, { kind: 'audio', seconds: 5, label: 'Hljóðbrot, 5 sekúndur' }]) },
-    { label: 'Upphafsstafir og plötuumslag', items: keep([{ kind: 'board', level: 1, label: 'Fyrsti stafur hvers orðs' }, { kind: 'cover', blur: 8, label: 'Plötuumslag, óskýrt' }]) },
-    { label: 'Fleiri stafir og 10 sekúndur', items: keep([{ kind: 'board', level: 2, label: 'Fleiri stafir' }, { kind: 'audio', seconds: 10, label: 'Hljóðbrot, 10 sekúndur' }]) },
+    { label: song.preview ? 'Flytjandi og hljóðbrot' : 'Sjá flytjanda', items: keep([{ kind: 'text', label: 'Flytjandi', value: song.artist }, { kind: 'audio', seconds: 5, label: 'Hlusta á 5 sekúndur' }]) },
+    { label: song.cover ? 'Stafir í titlinum og plötuumslag' : 'Sjá fyrstu stafi', items: keep([{ kind: 'board', level: 1, label: 'Fyrstu stafir í titlinum' }, { kind: 'cover', blur: 8, label: 'Plötuumslag, óskýrt' }]) },
+    { label: song.preview ? 'Fleiri stafir og meira af laginu' : 'Sjá fleiri stafi', items: keep([{ kind: 'board', level: 2, label: 'Fleiri stafir' }, { kind: 'audio', seconds: 10, label: 'Hlusta á 10 sekúndur' }]) },
   ];
 }
 
-// Ranks [title, artist, year?, seconds?, albumId?] entries for the guess box: title prefix, then artist, then any word in the title.
+// One insertion, deletion, substitution, or adjacent transposition. Only used for suggestions.
+function oneEdit(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a.length > b.length) return oneEdit(b, a);
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.slice(i) === b.slice(i + 1);
+  return a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+const compact = text => text.replaceAll(' ', '');
+const exactSearch = (query, title, artist) => query === title ||
+  (artist && (query === `${title} ${artist}` || query === `${artist} ${title}`));
+
+function suggestionScore(q, queryWords, t, a) {
+  if (exactSearch(q, t, a)) return 0;
+  if (t.startsWith(q)) return 1;
+  if (a === q) return 2;
+  if (a.startsWith(q) || `${a} ${t}`.startsWith(q)) return 3;
+  const words = `${t} ${a}`.split(' ').filter(Boolean);
+  if (queryWords.every(token => words.some(word => word.startsWith(token)))) return 4;
+  if (q.length >= 3 && (t.includes(q) || a.includes(q) || [t, a].some(text => compact(text).includes(compact(q))))) return 5;
+  // Try one typo in a complete word, or in the typed prefix of a longer word.
+  let edits = 0;
+  for (const token of queryWords) {
+    if (words.some(word => word.startsWith(token))) continue;
+    if (token.length < 4 || ++edits > 1 ||
+        !words.some(word => oneEdit(token, word) || oneEdit(token, word.slice(0, token.length)))) return -1;
+  }
+  return edits ? 6 : -1;
+}
+
+// Rank [title, artist, year?, seconds?, albumId?, trackId?, artistId?] for autocomplete.
 export function suggest(query, songs, limit = 8) {
   const q = normalize(query);
   if (!q) return [];
+  const queryWords = q.split(' ');
   const seen = new Set(), ranked = [];
-  for (const [title, artist, year, seconds, albumId] of songs) {
+  for (const [title, artist, year, seconds, albumId, trackId, artistId] of songs) {
     const t = normalize(title), a = normalize(artist), key = `${t}|${a}`;
     if (!t || seen.has(key)) continue;
-    const score = t.startsWith(q) ? 0
-      : a.startsWith(q) || `${a} ${t}`.startsWith(q) ? 1
-      : t.split(' ').some(w => w.startsWith(q)) ? 2
-      : q.length >= 3 && (t.includes(q) || a.includes(q)) ? 3 : -1;
+    const score = suggestionScore(q, queryWords, t, a);
     if (score < 0) continue;
     seen.add(key);
-    ranked.push({ title, artist, year, seconds, albumId, score });
+    ranked.push({ title, artist, year, seconds, albumId, trackId, artistId, score });
   }
   return ranked.sort((x, y) => x.score - y.score).slice(0, limit); // stable: earlier (more popular) songs stay ahead
 }
@@ -127,7 +165,16 @@ async function getJson(fetchImpl, path, signal) {
   return data;
 }
 
-export async function loadSong(key, { fetchImpl = fetch, signal } = {}) {
+export async function loadSong(key, { fetchImpl = fetch, signal, snapshot } = {}) {
+  if (snapshot) {
+    // Metadata and answer stay fixed; the provider's preview URL can expire.
+    const track = await getJson(fetchImpl, `/track/${snapshot.id}`, signal).catch(error => {
+      if (signal?.aborted) throw error;
+      return null;
+    });
+    return { ...snapshot, date: key, preview: track?.preview || null, playable: Boolean(track?.readable),
+      artistId: snapshot.artistId ?? track?.artist?.id };
+  }
   const pick = pickForDate(key);
   let id = pick.track;
   if (!id) {
@@ -136,10 +183,16 @@ export async function loadSong(key, { fetchImpl = fetch, signal } = {}) {
     id = list.data[0].id;
   }
   let track = await getJson(fetchImpl, `/track/${id}`, signal);
-  if (!track.readable) {
+  if (!track.readable || !track.preview) {
     // Same song from another release that plays here, so everyone still gets the same title.
     const q = encodeURIComponent(`artist:"${track.artist.name}" track:"${bareTitle(track.title_short || track.title)}"`);
-    const found = (await getJson(fetchImpl, `/search?q=${q}&limit=10`, signal)).data?.find(t => t.readable);
+    const alternatives = await getJson(fetchImpl, `/search?q=${q}&limit=10`, signal).catch(error => {
+      if (signal?.aborted) throw error;
+      return null;
+    });
+    const found = alternatives?.data?.find(t => t.readable && (!track.readable || t.preview) &&
+      normalize(bareTitle(t.title_short || t.title)) === normalize(bareTitle(track.title_short || track.title)) &&
+      sameArtist({ artist: t.artist?.name, artistId: t.artist?.id }, { artist: track.artist.name, artistId: track.artist.id }));
     if (found) track = { ...track, id: found.id, readable: true, preview: found.preview };
   }
   const album = await getJson(fetchImpl, `/album/${track.album.id}`, signal).catch(() => null);
@@ -149,6 +202,7 @@ export async function loadSong(key, { fetchImpl = fetch, signal } = {}) {
     id: track.id,
     title: track.title_short || track.title,
     artist: track.artist.name,
+    ...(track.artist.id != null && { artistId: track.artist.id }),
     seconds: track.duration,
     // Compilations carry later dates than the original release, so take the earlier of album and chart year.
     year: Math.min(released, pick.year),
@@ -172,22 +226,36 @@ export function isPlayableDate(date, today) {
     new Date(`${date}T00:00:00Z`).toJSON()?.slice(0, 10) === date;
 }
 
-export function formatShareResult({ date, guesses, shown, endlessRound }) {
+export function shareRows({ guesses, shown, actions }) {
+  // Legacy saves only kept totals, so the earlier placement of those hints is unknown.
+  const order = actions ?? [
+    ...guesses.map(() => 'guess'),
+  ];
+  let index = 0;
+  return order.map(action => {
+    if (action === 'hint') return '💡';
+    if (action.startsWith('legacy:')) return `💡 ×${action.slice(7)}`;
+    const guess = guesses[index++];
+    if (guess?.correct) return SHARE_SQUARES.match.repeat(4);
+    if (guess?.pending) return '⏳';
+    const result = guess?.result;
+    return [result?.artist, result?.year?.state, result?.seconds?.state, result?.genre]
+      .map(state => SHARE_SQUARES[state] ?? SHARE_SQUARES.unknown).join('');
+  }).concat(actions == null && shown ? [`💡 ×${shown}`] : []);
+}
+
+export function formatShareResult({ date, guesses, shown, actions, solved = true, endlessRound }) {
   const endless = endlessRound != null;
-  const label = endless
-    ? `Lag dagsins · Endalaus spilun · Lag ${endlessRound}`
-    : `Lag dagsins #${1 + (Date.parse(date) - Date.parse(FIRST_DATE)) / DAY_MS}`;
-  const used = guesses.length + (endless ? 0 : shown);
-  const grid = guesses.map(({ correct, result }) => correct ? SHARE_SQUARES.match.repeat(4)
-    : [result?.artist, result?.year?.state, result?.seconds?.state, result?.genre]
-      .map(state => SHARE_SQUARES[state] ?? SHARE_SQUARES.unknown).join(''));
-  return [
-    `${label} ${used}/${endless ? ENDLESS_TRIES : MAX_TRIES}`,
-    ...grid,
-    ...(shown ? [`💡 ${shown} ${shown === 1 ? 'vísbending' : 'vísbendingar'}`] : []),
-    '',
-    endless ? SHARE_URL : `${SHARE_URL}?date=${date}`,
-  ].join('\n');
+  const grid = shareRows({ guesses, shown, actions });
+  if (endless) {
+    // Reaching the next song means every previous song in this run was solved.
+    const score = endlessRound - (solved ? 0 : 1);
+    const label = `Lag dagsins · Endalaust · ${score} ${score === 1 ? 'lag' : 'lög'} rétt`;
+    return [label, ...(grid.length ? [`Lag ${endlessRound} · ${solved ? guesses.length : 'X'}/${ENDLESS_TRIES}`, ...grid] : []), '', SHARE_URL].join('\n');
+  }
+  const label = `Lag dagsins #${1 + (Date.parse(date) - Date.parse(FIRST_DATE)) / DAY_MS} · ${date.split('-').reverse().join('.')}`;
+  const used = guesses.length + shown;
+  return [`${label} · ${solved ? used : 'X'}/${MAX_TRIES}`, ...grid, '', `${SHARE_URL}?date=${date}`].join('\n');
 }
 
 // How a guessed song relates to the answer. 'up' means the answer is newer/longer than the guess.
@@ -195,9 +263,8 @@ export function compareGuess(guess, song) {
   const near = (a, b, same, close) => a == null || b == null ? { state: 'unknown' }
     : Math.abs(a - b) <= same ? { state: 'match' }
     : { state: Math.abs(a - b) <= close ? 'close' : 'miss', dir: b > a ? 'up' : 'down' };
-  const ga = normalize(guess.artist || ''), sa = normalize(song.artist);
   return {
-    artist: ga && (ga === sa || ga.includes(sa) || sa.includes(ga)) ? 'match' : 'miss',
+    artist: !guess.artist || !song.artist ? 'unknown' : sameArtist(guess, song) ? 'match' : 'miss',
     year: near(guess.year, song.year, 0, 3),
     seconds: near(guess.seconds, song.seconds, 5, 20),
     genre: !guess.genre || !song.genre ? 'unknown' : normalize(guess.genre) === normalize(song.genre) ? 'match' : 'miss',
@@ -217,21 +284,24 @@ export async function singleYear(title, artist, fetchImpl = fetch) {
   } catch { return null; }
 }
 
-// Works out which real song a guess means: the suggestion picked, the most popular chart song
-// with that title, or Deezer's best search hit. Then reads year and genre from its album.
-export async function resolveGuess(text, pick, pool, { fetchImpl = fetch, mbFetch = fetch, signal } = {}) {
+export function trackSuggestion(track) {
+  return [cleanTitle(track.title_short || track.title), track.artist.name, null, track.duration, track.album?.id, track.id, track.artist.id];
+}
+
+export async function lookupGuess(text, pool, { fetchImpl = fetch, signal } = {}) {
   const n = normalize(text);
-  let c = pick && normalize(pick.title) === n ? pick : null;
-  if (!c) {
-    const hit = pool.find(([title]) => normalize(title) === n);
-    if (hit) c = { title: hit[0], artist: hit[1], year: hit[2], seconds: hit[3], albumId: hit[4] };
-  }
-  if (!c) {
-    const found = (await getJson(fetchImpl, `/search?q=${encodeURIComponent(text.slice(0, MAX_GUESS_LENGTH))}&limit=5`, signal)).data || [];
-    const t = found.find(x => normalize(cleanTitle(x.title_short || x.title)) === n) || found[0];
-    if (!t) return null;
-    c = { title: cleanTitle(t.title_short || t.title), artist: t.artist.name, seconds: t.duration, albumId: t.album?.id };
-  }
+  if (!n) return { candidate: null, options: [] };
+  const exact = songs => suggest(text, songs, Infinity).filter(s => exactSearch(n, normalize(s.title), normalize(s.artist)));
+  const local = exact(pool);
+  if (local.length) return { candidate: local.length === 1 ? local[0] : null, options: local };
+  const remote = (await getJson(fetchImpl, `/search?q=${encodeURIComponent(text.slice(0, MAX_GUESS_LENGTH))}&limit=12`, signal)).data || [];
+  const options = exact(remote.map(trackSuggestion));
+  return { candidate: options.length === 1 ? options[0] : null, options };
+}
+
+export async function resolveGuess(text, pick, pool, { fetchImpl = fetch, mbFetch = fetch, signal } = {}) {
+  const c = pick && normalize(pick.title) === normalize(text) ? pick : (await lookupGuess(text, pool, { fetchImpl, signal })).candidate;
+  if (!c) return null;
   const [album, single] = await Promise.all([
     c.albumId ? getJson(fetchImpl, `/album/${c.albumId}`, signal).catch(() => null) : null,
     // Off-chart songs often only exist on Deezer as remasters, so also ask MusicBrainz when the single came out.
@@ -241,6 +311,8 @@ export async function resolveGuess(text, pick, pool, { fetchImpl = fetch, mbFetc
   return {
     title: c.title,
     artist: c.artist,
+    ...(c.artistId != null && { artistId: c.artistId }),
+    ...(c.trackId != null && { trackId: c.trackId }),
     year: years.length ? Math.min(...years) : null,
     seconds: c.seconds ?? null,
     genre: album?.genres?.data?.[0]?.name || null,

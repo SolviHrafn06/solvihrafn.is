@@ -52,7 +52,7 @@ export function SiteHeader() {
   const [gamesOpen, setGamesOpen] = useState(false);
   const toggle = useRef(null);
   const gamesToggle = useRef(null);
-  const inGames = path.startsWith('/leikjasvor') || path.startsWith('/lag-dagsins');
+  const inGames = path.startsWith('/leikjasvor') || path.startsWith('/lag-dagsins') || path.startsWith('/wiki-hlaup');
   useEffect(() => { setOpen(false); setGamesOpen(false); }, [path]);
   useEffect(() => {
     if (!open && !gamesOpen) return;
@@ -87,6 +87,7 @@ export function SiteHeader() {
           <Link href="/#leikir">Leikirnir mínir</Link>
           <Link href="/leikjasvor/" aria-current={path.startsWith('/leikjasvor') ? 'page' : undefined}>Leikjasvör</Link>
           <Link href="/lag-dagsins/" aria-current={path.startsWith('/lag-dagsins') ? 'page' : undefined}>Lag dagsins</Link>
+          <Link href="/wiki-hlaup/" aria-current={path.startsWith('/wiki-hlaup') ? 'page' : undefined}>Wiki-hlaup</Link>
         </div>
       </div>
       <Link href="/ferilskra/" aria-current={path.startsWith('/ferilskra') ? 'page' : undefined}>Ferilskrá</Link>

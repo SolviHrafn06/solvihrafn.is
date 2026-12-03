@@ -14,12 +14,12 @@ for (const [year, id] of Object.entries(charts)) {
     const key = `${normalize(title)}|${normalize(artist)}`;
     const old = seen.get(key);
     // Keep the earliest chart year and the most popular release's length and album.
-    if (!old || old.rank < t.rank) seen.set(key, { title, artist, rank: t.rank, year: Math.min(Number(year), old?.year ?? Infinity), seconds: t.duration, albumId: t.album.id });
+    if (!old || old.rank < t.rank) seen.set(key, { title, artist, rank: t.rank, year: Math.min(Number(year), old?.year ?? Infinity), seconds: t.duration, albumId: t.album.id, trackId: t.id, artistId: t.artist.id });
     else old.year = Math.min(old.year, Number(year));
   }
   await new Promise(r => setTimeout(r, 150)); // stay well under Deezer's rate limit
 }
-const pool = [...seen.values()].sort((a, b) => b.rank - a.rank).map(s => [s.title, s.artist, s.year, s.seconds, s.albumId]);
+const pool = [...seen.values()].sort((a, b) => b.rank - a.rank).map(s => [s.title, s.artist, s.year, s.seconds, s.albumId, s.trackId, s.artistId]);
 await mkdir('public/lag-dagsins', { recursive: true });
 await writeFile('public/lag-dagsins/song-pool.json', JSON.stringify(pool));
 console.log(`Wrote ${pool.length} songs.`);

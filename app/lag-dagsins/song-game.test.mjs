@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickForDate, todayKey, normalize, isCorrect, cleanTitle, hintSteps, maskTitle, suggest, duration, compareGuess, resolveGuess, MAX_TRIES, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, loadSong, charts, TOP_PER_LIST, MAX_GUESS_LENGTH, formatShareResult, isPlayableDate } from './song-game.mjs';
+import { pickForDate, todayKey, normalize, isCorrect, cleanTitle, hintSteps, maskTitle, suggest, duration, compareGuess, resolveGuess, MAX_TRIES, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, loadSong, charts, TOP_PER_LIST, MAX_GUESS_LENGTH, formatShareResult, isPlayableDate, lookupGuess } from './song-game.mjs';
 
 test('share result uses comparison squares and counts hints without revealing songs', () => {
   const result = formatShareResult({ date: '2026-01-02', shown: 2, guesses: [
@@ -8,12 +8,35 @@ test('share result uses comparison squares and counts hints without revealing so
     { text: 'Unknown guess' },
     { text: 'Hidden answer', correct: true },
   ] });
-  assert.equal(result, 'Lag dagsins #2 5/10\n🟩🟨⬛⬜\n⬜⬜⬜⬜\n🟩🟩🟩🟩\n💡 2 vísbendingar\n\nhttps://solvihrafn.is/lag-dagsins/?date=2026-01-02');
+  assert.equal(result, 'Lag dagsins #2 · 02.01.2026 · 5/10\n🟩🟨⬛⬜\n⬜⬜⬜⬜\n🟩🟩🟩🟩\n💡 ×2\n\nhttps://solvihrafn.is/lag-dagsins/?date=2026-01-02');
 });
 
 test('endless sharing reports the round without treating hints as guesses or leaking its seed', () => {
   assert.equal(formatShareResult({ date: '2078-10-19', shown: 1, endlessRound: 3, guesses: [{ correct: true }] }),
-    'Lag dagsins · Endalaus spilun · Lag 3 1/6\n🟩🟩🟩🟩\n💡 1 vísbending\n\nhttps://solvihrafn.is/lag-dagsins/');
+    'Lag dagsins · Endalaust · 3 lög rétt\nLag 3 · 1/6\n🟩🟩🟩🟩\n💡 ×1\n\nhttps://solvihrafn.is/lag-dagsins/');
+});
+
+test('share grid keeps paid actions in order, distinguishes pending and marks losses', () => {
+  const text = formatShareResult({ date: '2026-12-03', guesses: [{ pending: true }, {}], shown: 1,
+    actions: ['guess', 'hint', 'guess'], solved: false });
+  assert.match(text, /X\/10\n⏳\n💡\n⬜⬜⬜⬜/);
+});
+
+test('Endless sharing leads with the run score even when the last round has no guesses', () => {
+  assert.equal(formatShareResult({ date: '2078-10-19', shown: 0, endlessRound: 2, solved: false, guesses: [] }),
+    'Lag dagsins · Endalaust · 1 lag rétt\n\nhttps://solvihrafn.is/lag-dagsins/');
+  assert.match(formatShareResult({ date: '2078-10-19', shown: 0, endlessRound: 1, solved: false, guesses: [] }), /0 lög rétt/);
+});
+
+test('Endless hint labels reflect missing media', () => {
+  const song = { title: 'A Song', artist: 'An Artist' };
+  assert.deepEqual(hintGroups(song, true).map(h => h.label), ['Sjá flytjanda', 'Sjá fyrstu stafi', 'Sjá fleiri stafi']);
+  const withCover = hintGroups({ ...song, cover: 'cover.jpg' }, true);
+  assert.match(withCover[1].label, /plötuumslag/);
+  assert.doesNotMatch(withCover[0].label, /hljóð/);
+  const withAudio = hintGroups({ ...song, preview: 'clip.mp3' }, true);
+  assert.match(withAudio[0].label, /hljóðbrot/);
+  assert.doesNotMatch(withAudio[1].label, /plötuumslag/);
 });
 
 test('shared dates accept only playable calendar days', () => {
@@ -97,6 +120,30 @@ test('suggestions: title prefix first, then artist, popularity order kept, dedup
   assert.equal(suggest('s', Array.from({ length: 20 }, (_, i) => ['S' + i, 'x'])).length, 8);
 });
 
+test('autocomplete ranks exact titles first and finds combined title/artist, accents and typos', () => {
+  const songs = [
+    ['All the Small Things (Live)', 'blink-182'],
+    ['All the Small Things', 'blink-182'],
+    ['Hoppípolla', 'Sigur Rós'],
+    ['First Date', 'blink-182'],
+    ['Small World', 'Nas'],
+  ];
+  assert.equal(suggest('all the small things', songs)[0].title, 'All the Small Things');
+  assert.equal(suggest('blink 182 all the small things', songs)[0].title, 'All the Small Things');
+  assert.equal(suggest('small things blink', songs)[0].title, 'All the Small Things (Live)');
+  assert.equal(suggest('hoppipolla sigur ros', songs)[0].title, 'Hoppípolla');
+  assert.equal(suggest('saml thigns', songs).length, 0, 'only one typo is tolerated');
+  assert.ok(suggest('small thigns', songs).some(s => s.title === 'All the Small Things'));
+  assert.equal(suggest('blink182', songs)[0].artist, 'blink-182');
+});
+
+test('only exact combined searches can resolve without selecting a suggestion', async () => {
+  const songs = [['All the Small Things', 'blink-182'], ['Small World', 'Nas']];
+  const missing = async () => ({ ok: true, json: async () => ({ data: [] }) });
+  assert.equal((await lookupGuess('All the Small Things - Blink-182', songs)).candidate.title, 'All the Small Things');
+  assert.equal((await lookupGuess('all the small thigns', songs, { fetchImpl: missing })).candidate, null);
+});
+
 test('duration', () => { assert.equal(duration(242), '4:02'); assert.equal(duration(65), '1:05'); });
 
 const respond = data => ({ ok: true, json: async () => data });
@@ -121,7 +168,7 @@ test('loadSong: compilation date does not override chart year, missing album is 
 });
 
 test('loadSong swaps an unplayable release for a playable one of the same song', async () => {
-  const { fetchImpl, calls } = fixture({ '/track/565127': { ...track, readable: false }, '/search?': { data: [{ id: 1, readable: false }, { id: 2, readable: true }] }, '/album/': {} });
+  const { fetchImpl, calls } = fixture({ '/track/565127': { ...track, readable: false }, '/search?': { data: [{ id: 1, readable: true, title: 'Unrelated', artist: track.artist }, { ...track, id: 2, readable: true, preview: 'alt.mp3' }] }, '/album/': {} });
   const song = await loadSong('2026-12-02', { fetchImpl });
   assert.equal(song.id, 2);
   assert.ok(song.playable);
@@ -144,7 +191,7 @@ test('guess comparison: artist, year, length and genre with direction', () => {
   assert.deepEqual(compareGuess({ artist: 'Nirvana', year: 1991, seconds: 301, genre: 'Rock' }, answer),
     { artist: 'miss', year: { state: 'miss', dir: 'up' }, seconds: { state: 'miss', dir: 'down' }, genre: 'miss' });
   assert.deepEqual(compareGuess({ artist: 'Justin Timberlake & Timbaland', year: 2008, seconds: 230, genre: null }, answer),
-    { artist: 'match', year: { state: 'close', dir: 'down' }, seconds: { state: 'close', dir: 'up' }, genre: 'unknown' });
+    { artist: 'miss', year: { state: 'close', dir: 'down' }, seconds: { state: 'close', dir: 'up' }, genre: 'unknown' });
   assert.equal(compareGuess({ artist: '', year: null, seconds: null }, answer).year.state, 'unknown');
   assert.equal(MAX_TRIES, 10);
 });
@@ -171,6 +218,36 @@ test('resolveGuess prefers the picked suggestion, then the chart pool, then Deez
 
   const d = fixture({ '/search?': { data: [] } });
   assert.equal(await resolveGuess('nothing at all', null, [], { fetchImpl: d.fetchImpl, mbFetch: offline }), null);
+});
+
+test('artist comparison rejects substring matches and prefers artist IDs', () => {
+  const song = { artist: 'Queen', artistId: 2, title: 'Song' };
+  assert.equal(compareGuess({ artist: 'Queens of the Stone Age' }, song).artist, 'miss');
+  assert.equal(compareGuess({ artist: 'Different display name', artistId: 2 }, song).artist, 'match');
+  assert.ok(!isCorrect('Song', song, { artist: 'Queen', artistId: 3 }));
+  assert.ok(isCorrect('Song', song));
+});
+
+test('lookup rejects unrelated search hits and asks players to disambiguate same-title tracks', async () => {
+  const stub = fixture({ '/search?': { data: [{ title: 'Close enough', artist: { name: 'Artist' } }] } });
+  assert.equal((await lookupGuess('Definitely another song', [], { fetchImpl: stub.fetchImpl })).candidate, null);
+  const ambiguous = await lookupGuess('One', [['One', 'U2'], ['One', 'Metallica']]);
+  assert.equal(ambiguous.candidate, null);
+  assert.deepEqual(ambiguous.options.map(x => x.artist), ['U2', 'Metallica']);
+});
+
+test('pinned answer keeps its metadata if Deezer is down', async () => {
+  const cached = { id: 321, artist: 'Artist', title: 'Old choice', year: 2002 };
+  const fail = async () => { throw new Error('offline'); };
+  const result = await loadSong('2026-12-03', { snapshot: cached, fetchImpl: fail });
+  assert.equal(result.title, 'Old choice');
+  assert.equal(result.preview, null);
+  const fresh = fixture({ '/track/321': { title: 'New title', readable: true, preview: 'new.mp3', artist: { id: 55 } } });
+  const updated = await loadSong('2026-12-03', { snapshot: cached, fetchImpl: fresh.fetchImpl });
+  assert.equal(updated.title, 'Old choice');
+  assert.equal(updated.preview, 'new.mp3');
+  assert.equal(updated.artistId, 55);
+  assert.equal(fresh.calls.length, 1);
 });
 
 test('hint groups: daily is one step per press, endless is three strong groups', () => {

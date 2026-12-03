@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function SongOfTheDayPage() {
   return <><SiteHeader /><main id="main" className="wrap song-main">
-    <div className="song-intro"><h1>Lag dagsins</h1><p>Nýtt lag á hverjum degi. Skrifaðu heiti lagsins.</p></div>
+    <div className="song-intro"><h1>Lag dagsins</h1><p>Giskaðu á lagið.</p></div>
     <SongGame />
   </main><SiteFooter /></>;
 }
