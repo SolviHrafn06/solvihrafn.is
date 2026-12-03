@@ -71,3 +71,6 @@
 .wiki-preview p{margin:0;line-height:1.55}
 .wiki-preview .wiki-note:first-child{font-size:13px}
 .wiki-info .wiki-actions{justify-content:flex-end}
+
+.wiki-solution{margin:12px 0 0;padding-inline-start:26px;line-height:1.65;overflow-wrap:anywhere}
+.wiki-result h2 + .wiki-note,.wiki-result h2 + .wiki-error{margin-top:10px}
