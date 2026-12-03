@@ -1,15 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import pairs from './pairs.mjs';
-import { dailyRace, linkedTitle, loadArticle, isBetter, formatTime, raceShare, activeTime, filterLinks, nextEndlessRace } from './race.mjs';
+import { dailyRace, linkedTitle, loadArticle, loadPreviews, isBetter, formatTime, raceShare, activeTime, filterLinks, randomRace } from './race.mjs';
 
-test('daily game changes at Icelandic midnight and does not repeat within a cycle', () => {
-  const day = dailyRace(new Date('2026-12-03T00:00:00Z'));
-  assert.deepEqual(day, {from:'Snoop Dogg',to:'PlayStation 5',day:1,date:'2026-12-03'});
-  assert.deepEqual(dailyRace(new Date('2026-12-03T23:59:59Z')), day);
-  const season = Array.from({length:pairs.length},(_,i)=>dailyRace(new Date(Date.UTC(2026,11,3+i))));
-  assert.equal(new Set(season.map(x=>[x.from,x.to].join('|'))).size,pairs.length);
-  assert.notDeepEqual(season[0],season[1]);
+test('daily samples live page IDs in the same order all UTC day, then changes at midnight', async () => {
+  const sampled = [];
+  const fetcher = async url => {
+    assert.equal(url.searchParams.get('prop'), 'info');
+    const ids = url.searchParams.get('pageids').split('|').map(Number);
+    assert.equal(new Set(ids).size, 50);
+    sampled.push(ids);
+    return { ok: true, json: async () => ({ query: { pages: [
+      { pageid: ids[4], ns: 0, title: 'Title ' + ids[4] },
+      { pageid: ids[0], ns: 0, title: 'Redirect', redirect: true },
+      { pageid: ids[1], ns: 1, title: 'Talk:Not an article' },
+      { pageid: ids[2], ns: 0, missing: true },
+      { pageid: ids[3], ns: 0, title: 'Title ' + ids[3] },
+    ] } }) };
+  };
+  const day = await dailyRace(new Date('2026-12-03T00:00:00Z'), { fetcher });
+  const sameDay = await dailyRace(new Date('2026-12-03T23:59:59Z'), { fetcher });
+  const tomorrow = await dailyRace(new Date('2026-12-04T00:00:00Z'), { fetcher });
+  assert.deepEqual(sameDay, day);
+  assert.deepEqual(sampled[1], sampled[0]);
+  assert.notDeepEqual(sampled[2], sampled[0]);
+  assert.deepEqual(day.ids, [sampled[0][3], sampled[0][4]]);
+  assert.equal(day.date, '2026-12-03');
+  assert.equal(tomorrow.day, day.day + 1);
+});
+
+test('daily carries the first article through a sparse batch and does not fall back on failure', async () => {
+  let call = 0;
+  const fetcher = async url => {
+    const id = Number(url.searchParams.get('pageids').split('|')[0]);
+    const title = ++call === 1 ? 'First' : 'Second';
+    return { ok: true, json: async () => ({ query: { pages: [{pageid:id, ns:0, title}] } }) };
+  };
+  const race = await dailyRace(new Date('2026-12-03'), { fetcher });
+  assert.deepEqual([race.from, race.to], ['First','Second']);
+  assert.equal(call, 2);
+  await assert.rejects(dailyRace(new Date('2026-12-03'), { fetcher: async () => ({ok:false,status:503}) }), /503/);
 });
 test('only wiki article paths become candidates; the loaded link map removes missing and non-article links', async () => {
   assert.equal(linkedTitle('/wiki/PlayStation_5#Games'), 'PlayStation 5');
@@ -31,7 +60,7 @@ test('fewest clicks win and time breaks ties', () => {
   assert.ok(isBetter({clicks:2,ms:3000},{clicks:2,ms:4000}));
   assert.ok(!isBetter({clicks:3,ms:300},{clicks:2,ms:4000}));
   assert.equal(formatTime(65000),'1:05');
-  assert.match(raceShare(dailyRace(new Date('2026-12-03')),{clicks:2,ms:65000}),/2 smellir · 1:05/);
+  assert.match(raceShare({date:'2026-12-03',day:1,from:'Start',to:'Finish'},{clicks:2,ms:65000}),/2 smellir · 1:05/);
 });
 
 test('the link filter puts exact matches first and otherwise sorts alphabetically', () => {
@@ -49,20 +78,48 @@ test('the race clock counts active segments, not time spent loading between them
   assert.equal(afterRequest, 1000);
 });
 
-test('endless draws every other verified route before reshuffling without a back-to-back repeat', () => {
-  const today = dailyRace(new Date('2026-12-03'));
-  let previous;
-  const visited = new Set();
-  for (let i = 0; i < pairs.length - 1; i++) {
-    previous = nextEndlessRace(today, previous, () => 0);
-    const {from, to} = previous.race;
-    assert.ok(from !== today.from || to !== today.to);
-    assert.ok(pairs.some(pair => pair[0] === from && pair[1] === to));
-    visited.add(JSON.stringify(previous.race));
-  }
-  assert.equal(visited.size, pairs.length - 1);
-  const next = nextEndlessRace(today, previous, () => 0);
-  assert.notDeepEqual(next.race, previous.race);
-  assert.equal(next.seen.length, 1);
-  assert.match(raceShare(next.race,{clicks:2,ms:1600}), /^Wiki-hlaup \u00b7 \u00d3endanlegt\n/);
+test('endless draws two separate random English Wikipedia articles without a route-length check', async () => {
+  const titles = ['Old article', 'Starting point', 'Starting_point', 'Finish'];
+  let requests = 0;
+  const fetcher = async (url, options) => {
+    assert.equal(url.origin, 'https://en.wikipedia.org');
+    assert.equal(url.searchParams.get('list'), 'random');
+    assert.equal(url.searchParams.get('rnnamespace'), '0');
+    assert.equal(url.searchParams.get('rnlimit'), '1');
+    assert.equal(url.searchParams.get('rnfilterredir'), 'nonredirects');
+    assert.equal(options.cache, 'no-store');
+    const title = titles[requests++];
+    return { ok: true, json: async () => ({ query: { random: [{ ns: 0, title }] } }) };
+  };
+  const race = await randomRace({ recent: ['Old article'], fetcher });
+  assert.deepEqual(race, { from: 'Starting point', to: 'Finish' });
+  assert.equal(requests, 4);
+  assert.match(raceShare(race, { clicks: 1, ms: 1600 }), /^Wiki-hlaup \u00b7 Endalaust spil\n/);
+});
+
+test('random draw does not fall back to hardcoded pairs when Wikipedia is unavailable', async () => {
+  let calls = 0;
+  const fetcher = async () => { calls++; return { ok: false, status: 429 }; };
+  await assert.rejects(randomRace({ fetcher }), /429/);
+  assert.equal(calls, 1);
+  const abort = new AbortController(); abort.abort();
+  await assert.rejects(randomRace({ fetcher, signal: abort.signal }), { name: 'AbortError' });
+  assert.equal(calls, 1);
+});
+
+test('article previews use one short plaintext request and keep the start and finish in order', async () => {
+  const fetcher = async url => {
+    assert.equal(url.searchParams.get('titles'), 'Lichen alias|Perry');
+    assert.equal(url.searchParams.get('exintro'), '1');
+    assert.equal(url.searchParams.get('explaintext'), '1');
+    assert.equal(url.searchParams.get('exlimit'), '2');
+    return {ok:true,json:async()=>({query:{redirects:[{from:'Lichen alias',to:'Lecanora mugambii'}],pages:[
+      {ns:0,title:'Perry',description:'Screenwriter'},
+      {ns:0,title:'Lecanora mugambii',extract:'Lichen species.\nFound in Kenya.'},
+    ]}})};
+  };
+  assert.deepEqual(await loadPreviews(['Lichen alias','Perry'],{fetcher}), ['Lichen species. Found in Kenya.','Screenwriter']);
+  const empty = async () => ({ok:true,json:async()=>({query:{pages:[]}})});
+  assert.deepEqual(await loadPreviews(['Missing'],{fetcher:empty}), ['']);
+  await assert.rejects(loadPreviews(['Perry'],{fetcher:async()=>({ok:false,status:503})}), /503/);
 });

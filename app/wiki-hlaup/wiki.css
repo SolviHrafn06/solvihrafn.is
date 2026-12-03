@@ -61,3 +61,13 @@
 .wiki-modes [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .wiki-live .wiki-btn+.wiki-btn{margin-inline-start:0}
 .wiki-day[tabindex]{scroll-margin-block-start:110px}
+
+.wiki-race-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:12px}
+.wiki-race-top .wiki-day{margin:0}
+.wiki-info{width:min(540px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+.wiki-info h2{font-size:clamp(26px,4vw,32px)}
+.wiki-preview{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.wiki-preview h3{margin:2px 0 6px;font-size:18px;line-height:1.25}
+.wiki-preview p{margin:0;line-height:1.55}
+.wiki-preview .wiki-note:first-child{font-size:13px}
+.wiki-info .wiki-actions{justify-content:flex-end}

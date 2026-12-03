@@ -1,15 +1,16 @@
 'use client';
 
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, nextEndlessRace, raceShare, activeTime, filterLinks, titleKey, WIKI_ORIGIN } from './race.mjs';
+import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, loadPreviews, randomRace, raceShare, activeTime, filterLinks, titleKey, WIKI_ORIGIN } from './race.mjs';
 
-const bestKey = date => 'wiki-hlaup:' + date;
+const bestKey = race => 'wiki-hlaup:' + race.date + ':' + race.ids.join('-');
+const endlessKey = 'wiki-hlaup:endless-history';
 const PAGE_SIZE = 40;
 const ARTICLE_SIZE = 22;
 
-function readBest(date) {
+function readBest(race) {
   try {
-    const result = JSON.parse(localStorage.getItem(bestKey(date)));
+    const result = JSON.parse(localStorage.getItem(bestKey(race)));
     if (Number.isInteger(result?.clicks) && result.clicks > 0 && Number.isFinite(result.ms) && result.ms >= 0) return result;
   } catch {}
   return null;
@@ -60,6 +61,54 @@ function renderBlock(node, key, follow, pending) {
   return node.tag === 'table' ? <div className="wiki-table" key={key} role="region" aria-label="Wikipedia table" tabIndex={0}>{element}</div> : element;
 }
 
+function RaceInfo({ from, to }) {
+  const dialog = useRef(null);
+  const request = useRef(null);
+  const [previews, setPreviews] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
+
+  async function load() {
+    if (request.current || previews) return;
+    const next = new AbortController();
+    request.current = next;
+    setLoading(true);
+    setFailed(false);
+    const deadline = setTimeout(() => next.abort(), 9000);
+    try {
+      const info = await loadPreviews([from, to], { signal: next.signal });
+      if (request.current === next) setPreviews(info);
+    } catch {
+      if (request.current === next) setFailed(true);
+    } finally {
+      clearTimeout(deadline);
+      if (request.current === next) { request.current = null; setLoading(false); }
+    }
+  }
+
+  return <>
+    <button type="button" className="wiki-btn" aria-haspopup="dialog" onClick={() => { dialog.current?.showModal(); load(); }}>Um greinarnar</button>
+    <dialog className="wiki-dialog wiki-info" ref={dialog} aria-labelledby="wiki-info-title">
+      <h2 id="wiki-info-title">Um greinarnar</h2>
+      {loading && <p className="wiki-note" role="status">Sæki lýsingar…</p>}
+      {failed && <p className="wiki-error" role="alert">Náði ekki að sækja lýsingarnar.</p>}
+      {previews && <>
+        {[from, to].map((title, i) => <section className="wiki-preview" key={title}>
+          <p className="wiki-note">{i === 0 ? 'Byrjun' : 'Mark'}</p>
+          <h3 lang="en">{title}</h3>
+          {previews[i] ? <p lang="en">{previews[i]}</p> : <p className="wiki-note">Engin stutt lýsing fannst.</p>}
+        </section>)}
+        {previews.some(Boolean) && <p className="wiki-source">Wikipedia · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>}
+      </>}
+      <div className="wiki-actions">
+        {failed && <button type="button" className="wiki-btn" onClick={load}>Reyna aftur</button>}
+        <button type="button" className="wiki-btn" autoFocus onClick={() => dialog.current?.close()}>Loka</button>
+      </div>
+    </dialog>
+  </>;
+}
+
 function Share({ value }) {
   const ref = useRef(null);
   const text = useRef(null);
@@ -84,9 +133,13 @@ function Share({ value }) {
 
 export default function WikiRace() {
   const [today, setToday] = useState(null);
+  const [dailyAttempt, setDailyAttempt] = useState(0);
+  const [dailyError, setDailyError] = useState(false);
   const [endless, setEndless] = useState(null);
   const [practice, setPractice] = useState(false);
-  const race = practice ? endless?.race : today;
+  const race = practice ? endless : today;
+  const [drawing, setDrawing] = useState(false);
+  const recentTitles = useRef([]);
   const [run, setRun] = useState(null);
   const [best, setBest] = useState(null);
   const [elapsed, setElapsed] = useState(0);
@@ -103,12 +156,20 @@ export default function WikiRace() {
   const switchMode = useRef(null);
   const raceTop = useRef(null);
 
+  useEffect(() => () => controller.current?.abort(), []);
+
   useEffect(() => {
-    const today = dailyRace();
-    setToday(today);
-    setBest(readBest(today.date));
-    return () => controller.current?.abort();
-  }, []);
+    let current = true;
+    const request = new AbortController();
+    const deadline = setTimeout(() => request.abort(), 11000);
+    setDailyError(false);
+    dailyRace(new Date(), { signal: request.signal }).then(next => {
+      if (!current) return;
+      setToday(next);
+      setBest(readBest(next));
+    }).catch(() => { if (current) setDailyError(true); }).finally(() => clearTimeout(deadline));
+    return () => { current = false; clearTimeout(deadline); request.abort(); };
+  }, [dailyAttempt]);
 
   const won = run?.result;
   useEffect(() => {
@@ -158,7 +219,7 @@ export default function WikiRace() {
       setArticleLimit(ARTICLE_SIZE);
       if (!practice && result && isBetter(result, best)) {
         setBest(result);
-        try { localStorage.setItem(bestKey(race.date), JSON.stringify(result)); } catch {}
+        try { localStorage.setItem(bestKey(race), JSON.stringify(result)); } catch {}
       }
     } catch {
       if (run && !won) setRun({ ...run, ms: previousMs, started: performance.now() });
@@ -178,6 +239,33 @@ export default function WikiRace() {
     setError('');
   }
 
+  async function drawPractice() {
+    if (controller.current) return;
+    const request = new AbortController();
+    controller.current = request;
+    setDrawing(true);
+    setEndless(null);
+    setError('');
+    let recent = recentTitles.current;
+    try {
+      const saved = JSON.parse(localStorage.getItem(endlessKey));
+      if (Array.isArray(saved)) recent = saved.slice(-10);
+    } catch {}
+    const deadline = setTimeout(() => request.abort(), 11000);
+    try {
+      const next = await randomRace({ recent, signal: request.signal });
+      request.signal.throwIfAborted();
+      recentTitles.current = [...recent, next.from, next.to].slice(-10);
+      try { localStorage.setItem(endlessKey, JSON.stringify(recentTitles.current)); } catch {}
+      setEndless(next);
+    } catch {
+      setError('Náði ekki að sækja nýjar greinar.');
+    } finally {
+      clearTimeout(deadline);
+      if (controller.current === request) { controller.current = null; setDrawing(false); }
+    }
+  }
+
   function changeMode() {
     if (controller.current) return;
     if (run && !won && !switchMode.current?.open) {
@@ -185,14 +273,14 @@ export default function WikiRace() {
       return;
     }
     switchMode.current?.close();
-    if (!practice && !endless) setEndless(nextEndlessRace(today));
+    if (!practice && !endless) drawPractice();
     resetRun();
     setPractice(!practice);
   }
 
   function newRoute() {
     if (controller.current) return;
-    setEndless(nextEndlessRace(today, endless));
+    drawPractice();
     resetRun();
     raceTop.current?.focus();
   }
@@ -202,13 +290,20 @@ export default function WikiRace() {
 
   return <>
     <header className="wiki-intro"><h1>Wiki-hlaup</h1><p>Frá einni Wikipedia-grein í aðra. Fæstir smellir vinna.</p></header>
-    {!race ? <p role="status">Sæki hlaup dagsins…</p> : <>
       <div className="wiki-modes" role="group" aria-label="Veldu leik">
-        <button type="button" className="wiki-btn" aria-pressed={!practice} disabled={Boolean(pending)} onClick={() => { if (practice) changeMode(); }}>Wiki-hlaup dagsins</button>
-        <button type="button" className="wiki-btn" aria-pressed={practice} disabled={Boolean(pending)} onClick={() => { if (!practice) changeMode(); }}>Endalaust spil</button>
+        <button type="button" className="wiki-btn" aria-pressed={!practice} disabled={Boolean(pending) || drawing} onClick={() => { if (practice) changeMode(); }}>Wiki-hlaup dagsins</button>
+        <button type="button" className="wiki-btn" aria-pressed={practice} disabled={Boolean(pending) || drawing} onClick={() => { if (!practice) changeMode(); }}>Endalaust spil</button>
       </div>
       <section className="wiki-race" aria-label={practice ? 'Endalaust spil' : 'Hlaup dagsins'}>
-        <p className="wiki-day" tabIndex={-1} ref={raceTop}>{practice ? 'Endalaust spil' : 'Hlaup #' + race.day}</p>
+        <div className="wiki-race-top">
+          <p className="wiki-day" tabIndex={-1} ref={raceTop}>{practice ? 'Endalaust spil' : race ? 'Hlaup #' + race.day : 'Hlaup dagsins'}</p>
+          {race && <RaceInfo key={JSON.stringify([race.from, race.to])} from={race.from} to={race.to} />}
+        </div>
+        {!race && !practice ? (dailyError ? <>
+          <p role="alert" className="wiki-error">Náði ekki að sækja hlaup dagsins.</p>
+          <button type="button" className="wiki-btn wiki-primary" onClick={() => setDailyAttempt(n => n + 1)}>Reyna aftur</button>
+        </> : <p role="status" className="wiki-note">Sæki hlaup dagsins…</p>) : !race ? (drawing ? <p role="status" className="wiki-note">Sæki tvær greinar…</p> :
+          <button className="wiki-btn wiki-primary" type="button" onClick={newRoute}>Reyna aftur</button>) : <>
         <dl className="wiki-ends">
           <div><dt>Byrjun</dt><dd>{race.from}</dd></div>
           <div><dt>Mark</dt><dd>{race.to}</dd></div>
@@ -224,7 +319,8 @@ export default function WikiRace() {
             {pending ? 'Sæki greinina…' : 'Byrja'}
           </button>{practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>Ný leið</button>}{!practice && best && <span className="wiki-note">Met: {best.clicks} smellir · {formatTime(best.ms)}</span>}</div>
         </>}
-        {error && <p className="wiki-error" role="alert">{error} {run ? 'Veldu hlekkinn aftur eða prófaðu annan.' : 'Prófaðu aftur.'}</p>}
+        </>}
+        {error && <p className="wiki-error" role="alert">{error} {run ? 'Veldu hlekkinn aftur eða prófaðu annan.' : race ? 'Prófaðu aftur.' : ''}</p>}
       </section>
 
       {run && <section className="wiki-progress" aria-label="Leiðin þín">
@@ -260,7 +356,6 @@ export default function WikiRace() {
         </section>
         <p className="wiki-source">Stytt útgáfa af <a href={article.revision ? WIKI_ORIGIN + '/w/index.php?oldid=' + article.revision : articleUrl(article.title)} target="_blank" rel="noreferrer">greininni á Wikipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
       </article>}
-    </>}
     <dialog className="wiki-dialog" ref={switchMode} aria-labelledby="wiki-mode-title">
       <h2 id="wiki-mode-title">Skipta um leik?</h2>
       <p>Hlaupinu sem þú ert í lýkur.</p>

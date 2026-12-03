@@ -1,35 +1,71 @@
-import PAIRS from './pairs.mjs';
-
 export const WIKI_ORIGIN = 'https://en.wikipedia.org';
 const FIRST_DAY = Date.UTC(2026, 11, 3);
 const DAY = 86400000;
 
-export function dailyRace(now = new Date()) {
+// A fixed range covers present English Wikipedia page IDs and leaves room for new pages.
+// Keeping it fixed prevents Wikipedia growth from changing the day's candidate sequence.
+const DAILY_ID_RANGE = 2 ** 27;
+
+export async function dailyRace(now = new Date(), { signal, fetcher = fetch } = {}) {
   const day = Math.max(0, Math.floor((now.getTime() - FIRST_DAY) / DAY));
-  const cycle = Math.floor(day / PAIRS.length);
-  // Seeded shuffle: the same order for everyone, no repeated pairs within a cycle.
-  const order = PAIRS.map((_, index) => index);
-  let random = (cycle + 1) >>> 0;
-  for (let i = order.length - 1; i > 0; i--) {
-    random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
-    const j = random % (i + 1);
-    [order[i], order[j]] = [order[j], order[i]];
+  const date = new Date(FIRST_DAY + day * DAY).toISOString().slice(0, 10);
+  let seed = Math.imul(day + 1, 0x85ebca6b);
+  function nextId() {
+    seed = (seed + 0x9e3779b9) | 0;
+    let n = Math.imul(seed ^ (seed >>> 16), 0x21f0aaad);
+    n = Math.imul(n ^ (n >>> 15), 0x735a2d97);
+    return ((n ^ (n >>> 15)) >>> 0) % DAILY_ID_RANGE + 1;
   }
-  if (cycle === 0) { const i = order.indexOf(0); [order[i], order[0]] = [order[0], order[i]]; }
-  const [from, to] = PAIRS[order[day % PAIRS.length]];
-  return { from, to, day: day + 1, date: new Date(FIRST_DAY + day * DAY).toISOString().slice(0, 10) };
+  const picked = [];
+  const checked = new Set();
+  for (let batch = 0; batch < 6; batch++) {
+    signal?.throwIfAborted();
+    const ids = [];
+    while (ids.length < 50) {
+      const id = nextId();
+      if (!checked.has(id)) { ids.push(id); checked.add(id); }
+    }
+    const url = new URL('/w/api.php', WIKI_ORIGIN);
+    url.search = new URLSearchParams({ action: 'query', prop: 'info', pageids: ids.join('|'),
+      format: 'json', formatversion: '2', origin: '*' });
+    const reply = await fetcher(url, { signal, credentials: 'omit' });
+    if (!reply.ok) throw new Error('Wikipedia HTTP ' + reply.status);
+    const { query } = await reply.json();
+    if (!Array.isArray(query?.pages)) throw new Error('Daily articles unavailable');
+    const eligible = new Map(query.pages.filter(page => page.ns === 0 && !page.missing && !page.redirect &&
+      typeof page.title === 'string' && page.title.trim()).map(page => [page.pageid, page.title]));
+    // MediaWiki chooses its own response order; the date-seeded order decides the pair.
+    for (const id of ids) {
+      const title = eligible.get(id);
+      if (title && !picked.some(page => titleKey(page.title) === titleKey(title))) picked.push({ id, title });
+      if (picked.length === 2) return { from: picked[0].title, to: picked[1].title, day: day + 1, date,
+        ids: [picked[0].id, picked[1].id] };
+    }
+  }
+  throw new Error('Could not draw two daily articles');
 }
 
-export function nextEndlessRace(today, previous, random = Math.random) {
-  const pool = PAIRS.filter(([from, to]) => from !== today.from || to !== today.to);
-  let seen = previous?.seen ?? [];
-  let remaining = pool.filter(pair => !seen.includes(pair));
-  if (!remaining.length) {
-    seen = [];
-    remaining = pool.filter(([from, to]) => from !== previous.race.from || to !== previous.race.to);
+export async function randomRace({ recent = [], signal, fetcher = fetch } = {}) {
+  const url = new URL('/w/api.php', WIKI_ORIGIN);
+  url.search = new URLSearchParams({ action: 'query', list: 'random', rnnamespace: '0',
+    rnfilterredir: 'nonredirects', rnlimit: '1', format: 'json', formatversion: '2', origin: '*' });
+  const excluded = new Set(recent.filter(title => typeof title === 'string').map(titleKey));
+  const titles = [];
+  // Only the first result of a MediaWiki random batch is independent. Draw each title separately.
+  for (let attempt = 0; attempt < 6 && titles.length < 2; attempt++) {
+    signal?.throwIfAborted();
+    const reply = await fetcher(url, { signal, credentials: 'omit', cache: 'no-store' });
+    if (!reply.ok) throw new Error('Wikipedia HTTP ' + reply.status);
+    const { query } = await reply.json();
+    const page = query?.random?.[0];
+    if (page?.ns !== 0 || typeof page.title !== 'string' || !page.title.trim()) throw new Error('Article unavailable');
+    const key = titleKey(page.title);
+    if (excluded.has(key)) continue;
+    excluded.add(key);
+    titles.push(page.title);
   }
-  const pair = remaining[Math.floor(random() * remaining.length)];
-  return { race: { from: pair[0], to: pair[1] }, seen: [...seen, pair] };
+  if (titles.length !== 2) throw new Error('Could not draw two different articles');
+  return { from: titles[0], to: titles[1] };
 }
 
 export const titleKey = name => name.replace(/[_\s]+/g, ' ').trim().normalize('NFC').toLowerCase();
@@ -54,6 +90,27 @@ export function linkedTitle(href) {
   const path = base.startsWith('/wiki/') ? base.slice(6) : base.startsWith('./') ? base.slice(2) : '';
   if (!path || path.includes('?')) return null;
   try { return decodeURIComponent(path).replaceAll('_', ' '); } catch { return null; }
+}
+
+export async function loadPreviews(titles, { signal, fetcher = fetch } = {}) {
+  const url = new URL('/w/api.php', WIKI_ORIGIN);
+  url.search = new URLSearchParams({ action: 'query', prop: 'extracts|description', titles: titles.join('|'),
+    exintro: '1', explaintext: '1', exchars: '260', exlimit: String(titles.length), redirects: '1',
+    format: 'json', formatversion: '2', origin: '*' });
+  const reply = await fetcher(url, { signal, credentials: 'omit' });
+  if (!reply.ok) throw new Error('Wikipedia HTTP ' + reply.status);
+  const { query } = await reply.json();
+  if (!Array.isArray(query?.pages)) throw new Error('Previews unavailable');
+  const pages = new Map(query.pages.filter(page => !page.missing && page.ns === 0).map(page => [titleKey(page.title), page]));
+  const redirects = new Map((query.redirects ?? []).map(({ from, to }) => [titleKey(from), titleKey(to)]));
+  return titles.map(title => {
+    let key = titleKey(title);
+    const seen = new Set();
+    while (redirects.has(key) && !seen.has(key)) { seen.add(key); key = redirects.get(key); }
+    const page = pages.get(key);
+    const text = [page?.extract, page?.description].find(value => typeof value === 'string' && value.trim());
+    return text?.trim().replace(/\s+/g, ' ') ?? '';
+  });
 }
 
 export async function loadArticle(title, { signal, fetcher = fetch } = {}) {
@@ -85,7 +142,7 @@ export const isBetter = (result, best) => !best || result.clicks < best.clicks |
 
 export function raceShare(race, result) {
   return [
-    race.date ? 'Wiki-hlaup #' + race.day : 'Wiki-hlaup \u00b7 \u00d3endanlegt',
+    race.date ? 'Wiki-hlaup #' + race.day : 'Wiki-hlaup \u00b7 Endalaust spil',
     race.from + ' → ' + race.to,
     result.clicks + (result.clicks === 1 ? ' smellur' : ' smellir') + ' · ' + formatTime(result.ms),
     'https://solvihrafn.is/wiki-hlaup/',
