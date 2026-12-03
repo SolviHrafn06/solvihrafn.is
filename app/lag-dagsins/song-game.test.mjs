@@ -1,6 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickForDate, todayKey, normalize, isCorrect, cleanTitle, hintSteps, maskTitle, suggest, duration, compareGuess, resolveGuess, MAX_TRIES, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, loadSong, charts, TOP_PER_LIST, MAX_GUESS_LENGTH } from './song-game.mjs';
+import { pickForDate, todayKey, normalize, isCorrect, cleanTitle, hintSteps, maskTitle, suggest, duration, compareGuess, resolveGuess, MAX_TRIES, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, loadSong, charts, TOP_PER_LIST, MAX_GUESS_LENGTH, formatShareResult, isPlayableDate } from './song-game.mjs';
+
+test('share result uses comparison squares and counts hints without revealing songs', () => {
+  const result = formatShareResult({ date: '2026-01-02', shown: 2, guesses: [
+    { text: 'Hidden wrong song', result: { artist: 'match', year: { state: 'close' }, seconds: { state: 'miss' }, genre: 'unknown' } },
+    { text: 'Unknown guess' },
+    { text: 'Hidden answer', correct: true },
+  ] });
+  assert.equal(result, 'Lag dagsins #2 5/10\n🟩🟨⬛⬜\n⬜⬜⬜⬜\n🟩🟩🟩🟩\n💡 2 vísbendingar\n\nhttps://solvihrafn.is/lag-dagsins/?date=2026-01-02');
+});
+
+test('endless sharing reports the round without treating hints as guesses or leaking its seed', () => {
+  assert.equal(formatShareResult({ date: '2078-10-19', shown: 1, endlessRound: 3, guesses: [{ correct: true }] }),
+    'Lag dagsins · Endalaus spilun · Lag 3 1/6\n🟩🟩🟩🟩\n💡 1 vísbending\n\nhttps://solvihrafn.is/lag-dagsins/');
+});
+
+test('shared dates accept only playable calendar days', () => {
+  const today = '2026-02-28';
+  for (const date of [null, '', '2025-12-31', '2026-02-29', '2026-03-01', '2026-2-01']) assert.ok(!isPlayableDate(date, today));
+  assert.ok(isPlayableDate('2026-01-01', today));
+  assert.ok(isPlayableDate(today, today));
+});
 
 test('daily pick is stable, varies by day and stays in range', () => {
   assert.deepEqual(pickForDate('2026-12-03'), pickForDate('2026-12-03'));

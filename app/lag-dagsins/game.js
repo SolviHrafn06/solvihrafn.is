@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { API, loadSong, todayKey, isCorrect, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, maskTitle, suggest, duration, cleanTitle, normalize, compareGuess, resolveGuess, MAX_GUESS_LENGTH, MAX_TRIES } from './song-game.mjs';
+import { API, loadSong, todayKey, isCorrect, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, maskTitle, suggest, duration, cleanTitle, normalize, compareGuess, resolveGuess, MAX_GUESS_LENGTH, MAX_TRIES, FIRST_DATE, isPlayableDate, formatShareResult } from './song-game.mjs';
 
 const empty = { guesses: [], shown: 0, solved: false, gaveUp: false };
 const storageKey = date => `lag-dagsins:${date}`;
@@ -50,6 +50,27 @@ function GuessRow({ entry }) {
       <Cell label="Tegund" state={result.genre}>{meta.genre ?? '?'}</Cell>
     </ul>
   </li>;
+}
+
+function ShareResult({ text }) {
+  const [status, setStatus] = useState('');
+
+  async function copyResult() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('copied');
+    } catch {
+      setStatus('manual');
+    }
+  }
+
+  return <div className="song-share">
+    <button type="button" className="song-secondary" onClick={copyResult}>Afrita niðurstöðu</button>
+    <span className="song-status" role="status">{status === 'copied' ? 'Niðurstaða afrituð.'
+      : status === 'manual' ? 'Afritaðu textann hér fyrir neðan.' : ''}</span>
+    {status === 'manual' && <textarea aria-label="Niðurstaða til að deila" readOnly value={text}
+      rows={Math.min(8, text.split('\n').length)} onFocus={e => e.currentTarget.select()} />}
+  </div>;
 }
 
 // `endless` rounds use a random seed date and keep no saved progress.
@@ -236,6 +257,9 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint }) {
       {endless && !progress.solved && <p className={endless.record ? 'song-final is-record' : 'song-final'} role="status">
         <strong>{plural(endless.solved, 'stig', 'stig')}</strong>{endless.record ? ' Nýtt met!' : ` Metið þitt er ${endless.best}.`}</p>}
       <button type="button" className="song-button song-continue" onClick={onContinue}>{!endless ? 'Spila áfram' : progress.solved ? 'Næsta lag' : 'Nýr leikur'} <span aria-hidden="true">→</span></button>
+      {progress.solved && <ShareResult text={formatShareResult({
+        date, guesses: progress.guesses, shown: progress.shown, endlessRound: endless?.round,
+      })} />}
       {!song.preview && <p className="song-status">Ekkert hljóðbrot til fyrir þetta lag.</p>}
       {blocked && <p className="song-status" role="status">Vafrinn leyfði ekki sjálfvirka spilun. Ýttu á spila.</p>}
       <p className="song-links"><a href={song.link} target="_blank" rel="noopener noreferrer">Hlusta á allt lagið á Deezer <span aria-hidden="true">↗</span></a>
@@ -328,7 +352,6 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint }) {
   </div>;
 }
 
-const FIRST_DATE = '2026-01-01';
 const BEST_KEY = 'lag-dagsins:endalaust-besta';
 const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } };
 const num = (value, fallback) => Number.isFinite(value) ? value : fallback;
@@ -346,7 +369,8 @@ export default function SongGame() {
     // Date is read in the browser: the page is prerendered once at build time.
     const now = todayKey();
     setToday(now);
-    setDate(now);
+    const sharedDate = new URLSearchParams(window.location.search).get('date');
+    setDate(isPlayableDate(sharedDate, now) ? sharedDate : now);
     // Suggestions are optional: without the list, guessing still works.
     fetch('/lag-dagsins/song-pool.json').then(r => r.ok ? r.json() : []).then(setPool).catch(() => {});
   }, []);
@@ -354,7 +378,7 @@ export default function SongGame() {
   if (!date) return <div className="song-panel" aria-busy="true"><p className="song-status" role="status">Sæki lag dagsins…</p></div>;
 
   // Future dates stay locked so nobody can look ahead.
-  const pick = value => { if (/^\d{4}-\d{2}-\d{2}$/.test(value) && value >= FIRST_DATE && value <= today) { setEndless(null); setDate(value); } };
+  const pick = value => { if (isPlayableDate(value, today)) { setEndless(null); setDate(value); } };
   // Any date from 1900 to 2199 hashes to a random chart song; nothing ties it to the calendar.
   const randomSeed = () => shiftDate('1900-01-01', Math.floor(Math.random() * 109572));
   const newRun = () => { const best = readBest(); setEndless({ seed: randomSeed(), round: 1, solved: 0, hintsLeft: ENDLESS_HINTS, over: false, best, startBest: best, record: false }); };

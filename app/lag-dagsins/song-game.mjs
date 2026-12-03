@@ -162,6 +162,33 @@ export async function loadSong(key, { fetchImpl = fetch, signal } = {}) {
 }
 
 export const MAX_TRIES = 10; // wrong guesses and hints both use a try
+export const FIRST_DATE = '2026-01-01';
+const DAY_MS = 86400000;
+const SHARE_URL = 'https://solvihrafn.is/lag-dagsins/';
+const SHARE_SQUARES = { match: '🟩', close: '🟨', miss: '⬛', unknown: '⬜' };
+
+export function isPlayableDate(date, today) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= FIRST_DATE && date <= today &&
+    new Date(`${date}T00:00:00Z`).toJSON()?.slice(0, 10) === date;
+}
+
+export function formatShareResult({ date, guesses, shown, endlessRound }) {
+  const endless = endlessRound != null;
+  const label = endless
+    ? `Lag dagsins · Endalaus spilun · Lag ${endlessRound}`
+    : `Lag dagsins #${1 + (Date.parse(date) - Date.parse(FIRST_DATE)) / DAY_MS}`;
+  const used = guesses.length + (endless ? 0 : shown);
+  const grid = guesses.map(({ correct, result }) => correct ? SHARE_SQUARES.match.repeat(4)
+    : [result?.artist, result?.year?.state, result?.seconds?.state, result?.genre]
+      .map(state => SHARE_SQUARES[state] ?? SHARE_SQUARES.unknown).join(''));
+  return [
+    `${label} ${used}/${endless ? ENDLESS_TRIES : MAX_TRIES}`,
+    ...grid,
+    ...(shown ? [`💡 ${shown} ${shown === 1 ? 'vísbending' : 'vísbendingar'}`] : []),
+    '',
+    endless ? SHARE_URL : `${SHARE_URL}?date=${date}`,
+  ].join('\n');
+}
 
 // How a guessed song relates to the answer. 'up' means the answer is newer/longer than the guess.
 export function compareGuess(guess, song) {
