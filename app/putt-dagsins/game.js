@@ -143,16 +143,31 @@ function Round({ date }) {
     <div className="golf-course">
       <svg ref={board} viewBox={'0 0 ' + WIDTH + ' ' + HEIGHT} role="img" aria-label={'Golfvöllur: ' + hole.name}>
         <defs>
+          <clipPath id="putt-hedge-bounds"><rect x="3" y="3" width={WIDTH - 6} height={HEIGHT - 6} rx="7" /></clipPath>
           <pattern id="putt-grass" width="36" height="36" patternUnits="userSpaceOnUse">
             <rect width="36" height="36" fill="#2a6948" /><rect width="18" height="36" fill="#ffffff" opacity=".05" />
           </pattern>
+          <linearGradient id="putt-hedge-top" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#578846" />
+            <stop offset="52%" stopColor="#42763e" />
+            <stop offset="100%" stopColor="#305d33" />
+          </linearGradient>
+          <pattern id="putt-hedge-leaves" width="11" height="9" patternUnits="userSpaceOnUse">
+            <path d="M1 2q1.4-1.5 3 .1M7 6q1.2-1.6 2.7-.4" fill="none" stroke="#c0d482" strokeOpacity=".23" strokeWidth=".8" strokeLinecap="round" />
+            <path d="M4 6q.8 1.5 2.3 1M8 2q1 1.2 2.3 .7" fill="none" stroke="#173e2a" strokeOpacity=".45" strokeWidth=".9" strokeLinecap="round" />
+          </pattern>
         </defs>
         <rect width={WIDTH} height={HEIGHT} fill="url(#putt-grass)" />
-        <rect x="1" y="1" width={WIDTH-2} height={HEIGHT-2} rx="9" fill="none" stroke="#163a2b" strokeWidth="4" />
+        <g clipPath="url(#putt-hedge-bounds)" aria-hidden="true">
         {hole.walls.map((w, i) => <g key={i}>
-          <rect {...w} rx="2" fill="#4a2929" />
-          <rect x={w.x} y={w.y} width={w.w} height={5} rx="2" fill="#e0a16c" />
+          <rect data-wall-body="" x={w.x} y={w.y} width={w.w} height={w.h} fill="#143b29" />
+          <rect x={w.x + 1} y={w.y + 1} width={w.w - 2} height={w.h - 2} rx="2.5" fill="url(#putt-hedge-top)" />
+          <rect x={w.x + 2} y={w.y + 2} width={w.w - 4} height={w.h - 4} rx="2" fill="url(#putt-hedge-leaves)" />
+          <path d={`M${w.x + 1.5},${w.y + w.h - 2}V${w.y + 3}Q${w.x + 1.5},${w.y + 1.5} ${w.x + 3},${w.y + 1.5}H${w.x + w.w - 2}`}
+            fill="none" stroke="#a1bd69" strokeOpacity=".62" strokeWidth=".85" />
         </g>)}
+        </g>
+        <rect data-course-rim="" x="2" y="2" width={WIDTH - 4} height={HEIGHT - 4} rx="8" fill="none" stroke="#163a2b" strokeWidth="4" />
         <circle cx={hole.tee[0]} cy={hole.tee[1]} r="8" fill="none" stroke="#c2eed0" strokeOpacity=".55" />
         <circle cx={hole.cup[0]} cy={hole.cup[1]} r={CUP} fill="#152920" stroke="#97d8a0" strokeWidth="2" />
         <path d={'M'+hole.cup[0]+','+hole.cup[1]+' v-24 l17,5 l-17,6'} fill="#f4c17f" stroke="#f4c17f" strokeWidth="1.5" strokeLinejoin="round" />
