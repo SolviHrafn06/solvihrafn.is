@@ -1,31 +1,104 @@
 import Link from 'next/link';
-import { AnimatedPage, Reveal, SiteHeader, SiteFooter, Palette, MagneticButton } from './experience';
-import { HeroConsole, Playground, LanguageRibbon } from './playground';
-import { GameLauncher } from './platformer';
+import { SiteHeader, SiteFooter } from './experience';
+import { dailyGames } from './daily-catalog.js';
+import { DailyStatus, DailyProgressProvider } from './daily-ui';
+import PortfolioLinks from './portfolio-links';
+import './daily-home.css';
+
+export const metadata = {
+  title: 'Daglegir leikir',
+  description: 'Daglegir leikir á íslensku. Orð, tölur, skák, tónlist og fleira.',
+  alternates: { canonical: '/' },
+};
+
+function GameArt({ id }) {
+  if (id === 'sudoku') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <rect x="85" y="15" width="90" height="90" rx="6" fill="#deeee1"/>
+    <path d="M115 15v90m30-90v90M85 45h90M85 75h90" stroke="#457063" strokeWidth="2"/>
+    <g fill="#194b3f" fontSize="21" fontWeight="750" textAnchor="middle">
+      <text x="100" y="38">4</text><text x="160" y="38">9</text><text x="130" y="68">6</text><text x="100" y="98">1</text><text x="160" y="98">3</text>
+    </g>
+  </svg>;
+  if (id === 'ord') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    {['#d2c5df','#c49a62','#9dc99e','#e8d9ed','#9dc99e'].map((fill,i)=>
+      <rect key={i} x={52+i*32} y={43} width="28" height="34" rx="4" fill={fill}/>)}
+    <g fontSize="21" fontWeight="750" textAnchor="middle" fill="#362646">
+      {[...'FIMM?'].map((letter,i)=><text key={i} x={66+i*32} y="68">{letter}</text>)}
+    </g>
+  </svg>;
+  if (id === 'domino') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <g transform="rotate(-14 105 60)">
+      <rect x="68" y="37" width="83" height="46" rx="7" fill="#fff2d8" stroke="#694128" strokeWidth="2"/>
+      <path d="M110 37v46" stroke="#a77e5b" strokeWidth="2"/>
+      <g fill="#6c4533"><circle cx="89" cy="60" r="4"/><circle cx="123" cy="51" r="4"/><circle cx="130" cy="60" r="4"/><circle cx="137" cy="69" r="4"/></g>
+    </g>
+    <g transform="rotate(18 164 63)">
+      <rect x="143" y="26" width="43" height="77" rx="7" fill="#fff2d8" stroke="#694128" strokeWidth="2"/>
+      <path d="M143 64h43" stroke="#a77e5b" strokeWidth="2"/>
+      <g fill="#6c4533"><circle cx="157" cy="40" r="4"/><circle cx="173" cy="50" r="4"/><circle cx="165" cy="83" r="4"/></g>
+    </g>
+  </svg>;
+  if (id === 'lag') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <circle cx="130" cy="60" r="51" fill="none" stroke="#ffe9cd" opacity=".3" />
+    <circle cx="130" cy="60" r="41" fill="none" stroke="#ffe9cd" opacity=".3" />
+    <g fill="#fff0d8">{[14, 30, 49, 29, 62, 84, 56, 27, 47, 20, 12].map((h,i) =>
+      <rect key={i} x={71+i*11} y={60-h/2} width="6" height={h} rx="3" />)}</g>
+  </svg>;
+  if (id === 'wiki') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <path d="M46 79h47V40h78v39h41m-111 0h51m19-39h41" fill="none" stroke="#d8eadd" strokeWidth="2" strokeDasharray="4 5" />
+    <path d="M46 79h47V40h78v39h41" fill="none" stroke="#ecf7ec" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <g fill="#244d3e" stroke="#ecf7ec" strokeWidth="3">
+      <circle cx="46" cy="79" r="9"/><circle cx="93" cy="40" r="7"/><circle cx="171" cy="40" r="7"/><circle cx="212" cy="79" r="9"/>
+    </g>
+    <circle cx="212" cy="79" r="3" fill="#ecf7ec"/>
+  </svg>;
+  if (id === 'tengingar') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    {[0,1,2,3].flatMap(i => [0,1,2,3].map(j => <rect key={i*4+j} x={84+j*25} y={15+i*25}
+      width="18" height="18" rx="3" fill={['#faf2d7','#db9756','#f1c477','#f5d8a2'][(j+i)%4]} />))}
+  </svg>;
+  if (id === 'tolur') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <rect x="75" y="26" width="110" height="68" rx="9" fill="#d4ebee"/>
+    <path d="M130 42v36" stroke="#99c4cd" strokeWidth="2"/>
+    <path d="M90 60h26m-13-13v26m41-25l25 24m0-24l-25 24" fill="none" stroke="#22515f" strokeWidth="4" strokeLinecap="round"/>
+  </svg>;
+  if (id === 'putt') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <path d="M66 30h128v60H66z" fill="#93b779" opacity=".46"/>
+    <path d="M85 76l48-28 30 16" fill="none" stroke="#e5f0d7" strokeDasharray="4 7" strokeWidth="3"/>
+    <ellipse cx="168" cy="67" rx="12" ry="6" fill="#213c2a"/>
+    <path d="M168 67V32l21 8-21 6" fill="#ecc178" stroke="#f6eddb" strokeWidth="2" strokeLinejoin="round"/>
+    <circle cx="83" cy="77" r="6" fill="#fff9e6"/>
+  </svg>;
+  if (id === 'fyrst') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <path d="M75 19v82" fill="none" stroke="#d7c9e5" strokeWidth="3"/>
+    {[28,60,92].map((y,i) => <g key={y}>
+      <circle cx="75" cy={y} r="6" fill="#f5eafa"/>
+      <rect x="94" y={y-6} width={[70,98,56][i]} height="12" rx="5" fill="#f5eafa" opacity={1-i*.16}/>
+    </g>)}
+  </svg>;
+  return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <path d="M66 20h128v80H66z" fill="#314e6b" />
+    <path d="M66 20h32v20H66zm64 0h32v20h-32zM98 40h32v20H98zm64 0h32v20h-32zM66 60h32v20H66zm64 0h32v20h-32zm-32 20h32v20H98zm64 0h32v20h-32z" fill="#9db4c5" opacity=".52"/>
+    <path d="M108 85c0-14 6-17 16-26l-15 5-9-5 9-12 11-8 3-9 9 8c18 4 23 25 19 47zm-4 2h48l6 10h-60z"
+      fill="#f6efe0" stroke="#1c344d" strokeWidth="3" strokeLinejoin="round"/>
+    <circle cx="120" cy="47" r="2" fill="#1c344d"/>
+  </svg>;
+}
 
 export default function Home() {
-  return <><SiteHeader /><AnimatedPage>
-    <Reveal className="hero developer-hero wrap" aria-labelledby="hero-title">
-      <div className="hero-copy">
-        <p className="eyebrow"><span className="status-dot"></span> SÖLVI HRAFN / FORRITUN & LEIKJAÞRÓUN</p>
-        <h1 id="hero-title"><span className="title-line">Minna tal.</span><span className="title-line">Meiri <em>kóði.</em></span></h1>
-        <p className="intro">Ég er Sölvi Hrafn. Ég hef áhuga á forritun og tölvuleikjaþróun. Hér geturðu fiktað í kóðanum, prófað hugmyndir og séð hvað gerist.</p>
-        <div className="hero-actions"><MagneticButton href="#profustofa">Prófa kóðann</MagneticButton><a className="text-link" href="https://solvihrafn.itch.io" target="_blank" rel="noopener noreferrer">Leikirnir mínir <span aria-hidden="true">↗</span></a></div>
-        <p className="hero-note">Ekki bara lesa um það. Prófaðu það.</p>
-      </div>
-      <HeroConsole />
-    </Reveal>
-    <LanguageRibbon />
-    <Reveal id="profustofa" className="showcase-section wrap" aria-labelledby="playground-title">
-      <div className="section-intro"><div><p className="eyebrow">01 / PRÓFUSTOFAN</p><h2 id="playground-title">Kóði sem þú<br/>getur <em>snert.</em></h2></div><p>Veldu tungumál, breyttu kóðanum eða stillingunum og prófaðu. Frá einföldum vefkortum yfir í gagnagrunnsfyrirspurnir og hreyfingar í leikjum.</p></div>
-      <Playground />
-    </Reveal>
-    <Reveal id="leikir" className="games-section wrap" aria-labelledby="games-title">
-      <div className="game-world" aria-hidden="true"><div className="game-sun"/><span className="game-cloud cloud-one"/><span className="game-cloud cloud-two"/><div className="game-mountain mountain-one"/><div className="game-mountain mountain-two"/><div className="game-platform platform-one"/><div className="game-platform platform-two"/><div className="game-avatar"/><span className="game-star star-one">✦</span><span className="game-star star-two">✦</span><span className="game-star star-three">✦</span><div className="game-ground"/><span className="game-world-label">HUGMYND → KÓÐI → LEIKUR</span></div>
-      <div className="games-copy"><p className="eyebrow">02 / LEIKJAÞRÓUN</p><h2 id="games-title">Kóðinn fær<br/>sitt eigið líf.</h2><p>Ég vinn að tölvuleikjum og set verkefnin mín á itch.io. Þar má sjá leikjahugmyndirnar mínar og það sem ég er að vinna í.</p><div className="game-links"><a className="button itch-button" href="https://solvihrafn.itch.io" target="_blank" rel="noopener noreferrer">Skoða á itch.io <span aria-hidden="true">↗</span></a><GameLauncher /></div><span className="itch-address">solvihrafn.itch.io</span></div>
-    </Reveal>
-    <Reveal id="um" className="about developer-about wrap" aria-labelledby="about-title"><p className="eyebrow section-label">03 / Á BAK VIÐ KÓÐANN</p><div><h2 id="about-title">Forvitni er<br/>drifkrafturinn.</h2><p>Ég nýti frítímann til að læra meira um tækni, forritun og leikjaþróun. Mér finnst skemmtilegast þegar hugmynd verður að einhverju sem aðrir geta prófað.</p><Link className="text-link" href="/ferilskra/">Skoða ferilskrá <span aria-hidden="true">↗</span></Link></div><span className="asterisk" aria-hidden="true">✳</span></Reveal>
-    <Reveal className="color-footer wrap" aria-labelledby="color-title"><div><p className="eyebrow">LÍTIL AUKATILRAUN</p><h2 id="color-title">Veldu þinn lit.</h2></div><Palette /></Reveal>
-    <Reveal className="closing wrap"><p>Næsta hugmynd er í þróun.</p><a href="https://github.com/SolviHrafn06" target="_blank" rel="noopener noreferrer">Skoða kóðann á GitHub <span aria-hidden="true">↗</span></a></Reveal>
-  </AnimatedPage><SiteFooter /></>;
+  return <><SiteHeader /><main id="main" className="daily-home wrap">
+    <PortfolioLinks />
+    <header className="daily-head">
+      <h1>Daglegir leikir</h1>
+      <p>Nýjar þrautir á hverjum degi.</p>
+    </header>
+    <DailyProgressProvider><ul className="daily-grid" aria-label="Daglegir leikir">
+      {dailyGames.map(game => <li key={game.id}>
+        <Link className={'daily-tile daily-tile-' + game.id} href={game.href}>
+          <div className="daily-art"><GameArt id={game.id} /></div>
+          <div className="daily-tile-copy"><div><h2>{game.name}</h2><p>{game.description}</p><DailyStatus game={game.id} /></div><span aria-hidden="true">→</span></div>
+        </Link>
+      </li>)}
+    </ul></DailyProgressProvider>
+    <div className="daily-more"><Link href="/verkefni/">Önnur verkefni eftir Sölva <span aria-hidden="true">→</span></Link></div>
+  </main><SiteFooter /></>;
 }

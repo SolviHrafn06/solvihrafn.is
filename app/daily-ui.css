@@ -1,0 +1,19 @@
+.daily-card-status { display:block; min-height:15px; margin-top:8px; font-size:12px; font-weight:650; color:var(--muted); }
+.daily-card-status[data-status="solved"] { color:#28614b; }
+.daily-card-status[data-status="started"] { color:#785021; }
+.daily-next, .daily-share, .daily-share-actions button {
+  display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 11px;
+  color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:6px;
+  font:600 14px/1.2 var(--body); text-decoration:none; cursor:pointer; touch-action:manipulation;
+}
+.daily-next:hover, .daily-share:hover, .daily-share-actions button:hover { border-color:var(--ink); }
+.daily-chess-actions, .daily-share-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.daily-share-dialog { width:min(430px,calc(100% - 32px)); padding:20px; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:10px; }
+.daily-share-dialog::backdrop { background:#22241c77; }
+.daily-share-dialog h2 { margin:0 0 10px; }
+.daily-share-dialog textarea { width:100%; color:inherit; background:var(--panel); font:inherit; }
+.daily-share-dialog p { margin:8px 0 0; }
+.daily-share-dialog p:empty { display:none; }
+.portfolio-jump { display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:10px; }
+.portfolio-jump a { display:inline-flex; align-items:center; min-height:44px; padding:5px 9px; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
+

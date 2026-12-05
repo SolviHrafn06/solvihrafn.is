@@ -2,6 +2,7 @@
 
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, loadPreviews, randomRace, raceShare, activeTime, filterLinks, titleKey, WIKI_ORIGIN } from './race.mjs';
+import { NextDaily } from '../daily-ui';
 import { findWikiRoute, RouteSearchLimit } from './route-solver.mjs';
 
 const bestKey = race => 'wiki-hlaup:' + race.date + ':' + race.ids.join('-');
@@ -195,7 +196,7 @@ export default function WikiRace() {
     if (!actualTitle) return;
     const heading = won ? resultsTop.current : articleTop.current;
     heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: 'nearest' });
+    heading?.scrollIntoView({ block: !won && window.matchMedia('(max-width: 720px)').matches ? 'start' : 'nearest' });
   }, [actualTitle, won]);
 
   const article = run?.article;
@@ -222,7 +223,10 @@ export default function WikiRace() {
       const ms = starting ? 0 : previousMs;
       const result = titleKey(next.title) === titleKey(race.to)
         ? { clicks: path.length - 1, ms } : null;
-      if (starting) setSurrender(null);
+      if (starting) {
+        setSurrender(null);
+        if (!practice && race.date) try { localStorage.setItem('wiki-hlaup:started:' + race.date, '1'); } catch {}
+      }
       setRun({ article: next, path, ms, started: performance.now(), result });
       setElapsed(ms);
       setFilter('');
@@ -352,13 +356,13 @@ export default function WikiRace() {
           <span>{run.path.length - 1} smellir</span>
           <time aria-label="Tími">{formatTime(elapsed)}</time>
           <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => restart.current?.showModal()}>Byrja aftur</button>
-          <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => giveUp.current?.showModal()}>Gefa upp</button>
+          <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => giveUp.current?.showModal()}>Gefast upp</button>
           {practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>Sleppa leið</button>}
         </div> : !run && !surrender && <>
           <p className="wiki-note">Smelltu á hlekki í greininni til að komast í mark. Ef smellirnir eru jafn margir ræður tíminn.</p>
           <div className="wiki-actions"><button className="wiki-btn wiki-primary" type="button" disabled={Boolean(pending)} onClick={start}>
             {pending ? 'Sæki greinina…' : 'Byrja'}
-          </button>{practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>Ný leið</button>}<button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => giveUp.current?.showModal()}>Gefa upp</button>{!practice && best && <span className="wiki-note">Met: {best.clicks} smellir · {formatTime(best.ms)}</span>}</div>
+          </button>{practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>Ný leið</button>}<button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => giveUp.current?.showModal()}>Gefast upp</button>{!practice && best && <span className="wiki-note">Met: {best.clicks} smellir · {formatTime(best.ms)}</span>}</div>
         </>}
         </>}
         {error && <p className="wiki-error" role="alert">{error} {run && !surrender ? 'Veldu hlekkinn aftur eða prófaðu annan.' : race ? 'Prófaðu aftur.' : ''}</p>}
@@ -383,6 +387,7 @@ export default function WikiRace() {
           {surrender.status === 'limited' && !surrender.extended && <button type="button" className="wiki-btn" onClick={() => revealRoute(true)}>Leita lengur</button>}
           {surrender.status === 'error' && <button type="button" className="wiki-btn" onClick={() => revealRoute(surrender.extended)}>Reyna leitina aftur</button>}
           {surrender.status !== 'searching' && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={start}>{!practice && dailyRevealed ? '\u00c6fa sig' : 'Spila aftur'}</button>}
+          {!practice && surrender.status !== 'searching' && <NextDaily current="wiki" />}
         </div>
       </section> : won ? <section className="wiki-result">
         <h2 tabIndex={-1} ref={resultsTop}>Komst í mark!</h2>
@@ -391,26 +396,30 @@ export default function WikiRace() {
         <div className="wiki-actions">{(practice || !dailyRevealed) && <Share value={raceShare(race, won)} />}
           {practice && <button type="button" className="wiki-btn wiki-primary" disabled={Boolean(pending)} onClick={newRoute}>Næsta leið</button>}
           <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={start}>Spila aftur</button>
+          {!practice && <NextDaily current="wiki" />}
         </div>
       </section> : article && <article className="wiki-article" aria-busy={Boolean(pending)}>
         <div className="wiki-article-head">
           <h2 tabIndex={-1} ref={articleTop} lang="en">{article.title}</h2>
-          <a href="#wiki-link-title" className="wiki-jump">Sjá hlekki ↓</a>
+          {pending && <p className="wiki-note" role="status">Sæki {pending}…</p>}
         </div>
-        {pending && <p className="wiki-note" role="status">Sæki {pending}…</p>}
-        <div className="wiki-article-copy" lang="en">
-          {blocks.slice(0, articleLimit).map((block, i) => renderBlock(block, i, follow, Boolean(pending)))}
-          {blocks.length > articleLimit && <button type="button" lang="is" className="wiki-btn wiki-read-more" disabled={Boolean(pending)} onClick={() => setArticleLimit(n => n + ARTICLE_SIZE)}>Lesa meira</button>}
+        <div className="wiki-find">
+          <p className="wiki-target"><strong>Mark:</strong> <span lang="en">{race.to}</span></p>
+          <label htmlFor="wiki-filter">Leita í hlekkjum</label>
+          <input id="wiki-filter" type="search" value={filter} autoComplete="off"
+            onChange={e => { setFilter(e.target.value); setLimit(PAGE_SIZE); }} />
         </div>
         <section className="wiki-link-section" aria-labelledby="wiki-link-title">
           <h3 id="wiki-link-title">Hlekkir í greininni</h3>
-          <label htmlFor="wiki-filter">Sía hlekki</label>
-          <input id="wiki-filter" type="search" value={filter} onChange={e => { setFilter(e.target.value); setLimit(PAGE_SIZE); }} />
           {visibleLinks.length ? <ul lang="en">{visibleLinks.slice(0, limit).map(title =>
             <li key={title}><button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => follow(title)}>{title}</button></li>)}</ul>
             : <p className="wiki-note">Engir hlekkir fundust.</p>}
           {visibleLinks.length > limit && <button type="button" className="wiki-btn" onClick={() => setLimit(n => n + PAGE_SIZE)}>Sjá fleiri hlekki</button>}
         </section>
+        <div className="wiki-article-copy" lang="en">
+          {blocks.slice(0, articleLimit).map((block, i) => renderBlock(block, i, follow, Boolean(pending)))}
+          {blocks.length > articleLimit && <button type="button" lang="is" className="wiki-btn wiki-read-more" disabled={Boolean(pending)} onClick={() => setArticleLimit(n => n + ARTICLE_SIZE)}>Lesa meira</button>}
+        </div>
         <p className="wiki-source">Stytt útgáfa af <a href={article.revision ? WIKI_ORIGIN + '/w/index.php?oldid=' + article.revision : articleUrl(article.title)} target="_blank" rel="noreferrer">greininni á Wikipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
       </article>}
     <dialog className="wiki-dialog" ref={switchMode} aria-labelledby="wiki-mode-title">
@@ -422,11 +431,11 @@ export default function WikiRace() {
       </div>
     </dialog>
     <dialog className="wiki-dialog" ref={giveUp} aria-labelledby="wiki-give-up-title">
-      <h2 id="wiki-give-up-title">Gefa upp?</h2>
+      <h2 id="wiki-give-up-title">Gefast upp?</h2>
       <p>Hlaupinu lýkur og við leitum að stystu leiðinni.</p>
       <div className="wiki-actions">
         <button className="wiki-btn" type="button" autoFocus onClick={() => giveUp.current?.close()}>Hætta við</button>
-        <button className="wiki-btn wiki-primary" type="button" onClick={() => revealRoute()}>Gefa upp og sjá leiðina</button>
+        <button className="wiki-btn wiki-primary" type="button" onClick={() => revealRoute()}>Gefast upp og sjá leiðina</button>
       </div>
     </dialog>
     <dialog className="wiki-dialog" ref={restart} aria-labelledby="wiki-restart-title">

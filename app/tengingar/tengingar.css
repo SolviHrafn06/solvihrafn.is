@@ -1,0 +1,32 @@
+.connections-main { max-width: 650px; padding-top: clamp(28px,6vw,64px); padding-bottom: 64px; }
+.connections-main h1 { font-size: clamp(2.25rem,8vw,4.1rem); line-height: 1; margin: 0; }
+.connections-intro { margin: .85rem 0 0; max-width: 45ch; }
+.connections-date { margin: 1.3rem 0 .75rem; font-size: .875rem; color: var(--muted); }
+.connections-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(4px,1.5vw,8px); }
+.connections-tile, .connections-actions button:not(.daily-share), .connections-giveup button { color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; touch-action: manipulation; cursor: pointer; }
+.connections-tile { min-height: clamp(54px,12vw,76px); padding: 4px 2px; font: 700 clamp(.75rem,2.6vw,1rem)/1.16 var(--body); overflow-wrap: anywhere; hyphens: auto; }
+.connections-tile[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.connections-tile:focus-visible, .connections-actions button:focus-visible, .connections-giveup button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.connections-group { grid-column: 1/-1; min-height: clamp(54px,12vw,76px); padding: 8px; display: grid; place-content: center; text-align: center; border-radius: 8px; color: #231e17; }
+.connections-group h2, .connections-group p { margin: 0; }
+.connections-group h2 { font: 750 1rem/1.2 var(--body); }
+.connections-group p { margin-top: 4px; font-size: .875rem; }
+.connections-group[data-group="0"] { background: #f4dc87; }
+.connections-group[data-group="1"] { background: #c2dc94; }
+.connections-group[data-group="2"] { background: #b2d6ef; }
+.connections-group[data-group="3"] { background: #dfbde9; }
+.connections-feedback { margin: 10px 0 4px; min-height: 1.4em; text-align: center; font-weight: 650; }
+.connections-mistakes, .connections-actions, .connections-giveup { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; }
+.connections-mistakes { margin: 8px 0 14px; font-size: .875rem; }
+.connections-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); border: 1px solid var(--ink); }
+.connections-dot[data-used="true"] { background: transparent; }
+.connections-actions button:not(.daily-share), .connections-giveup button { min-height: 44px; padding: 8px 12px; font: 600 .875rem/1.2 var(--body); }
+.connections-actions .connections-submit:not(:disabled) { background: var(--ink); color: var(--paper); }
+.connections-actions button:disabled { opacity: .48; cursor: default; }
+.connections-giveup { margin-top: 12px; }
+.connections-giveup p { width: 100%; text-align: center; margin: 4px 0 0; }
+.connections-giveup button { background: transparent; color: var(--muted); }
+
+.connections-tile { text-transform: uppercase; }
+
+.connections-group .connections-group-note { font-size:.8rem; opacity:.82; }

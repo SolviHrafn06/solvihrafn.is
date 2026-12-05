@@ -8,6 +8,7 @@ export const languages = [
   { id: 'java', name: 'Java', short: 'Jv', file: 'Main.java', title: 'Finndu leiðina.', intro: 'Breyttu veggjunum og láttu breiddarleit finna stystu leiðina. Java-kóðinn uppfærist með völundarhúsinu.', mode: 'Gagnvirk hermun + Java-kóði', kind: 'model' },
   { id: 'csharp', name: 'C#', short: 'C#', file: 'Program.cs', title: 'Hvað gerir gott hopp?', intro: 'Stilltu upphafshraða og þyngdarhröðun og skoðaðu hreyfinguna. C#-dæmið notar sömu hreyfijöfnur.', mode: 'Gagnvirk hermun + C#-kóði', kind: 'model' },
   { id: 'cpp', name: 'C++', short: 'C++', file: 'main.cpp', title: 'Stefna. Hraði. Hreyfing.', intro: 'Veldu markpunkt og hraða. Fylgstu með vigurreikningnum að verki og skoðaðu samsvarandi C++-kóða.', mode: 'Gagnvirk hermun + C++-kóði', kind: 'model' },
+  { id: 'rust', name: 'Rust', short: 'Rs', file: 'main.rs', title: 'Hvað kemst í bakpokann?', intro: 'Stilltu burðargetuna og prófaðu að pakka. Ef hlutur kemst ekki fyrir er honum sleppt og næsti prófaður.', mode: 'Hermun með Rust-kóða', kind: 'model' },
 ];
 
 export const defaults = {

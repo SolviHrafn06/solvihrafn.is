@@ -1,0 +1,34 @@
+.sudoku-main{max-width:37rem;margin-inline:auto;padding-block:clamp(1.75rem,5vw,3.5rem) 4rem}
+.sudoku-head h1{font:700 clamp(2.1rem,7.3vw,4.3rem)/1.02 var(--display);letter-spacing:-.055em;margin:0 0 .65rem;text-wrap:balance}
+.sudoku-head p{color:var(--muted);margin:0 0 1rem}
+.sudoku-meta{display:flex;justify-content:space-between;gap:1rem;padding-block:.4rem .6rem;font-size:.83rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.sudoku-grid{display:grid;grid-template-rows:repeat(9,minmax(0,1fr));width:100%;aspect-ratio:1;border:2px solid var(--ink);overflow:hidden;background:#fbfaf5}
+.sudoku-row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.sudoku-row:nth-child(3n):not(:last-child){border-bottom:2px solid var(--ink)}
+.sudoku-row:last-child{border-bottom:0}
+.sudoku-grid button{min-width:0;min-height:0;display:grid;place-items:center;position:relative;font:600 clamp(.92rem,4.2vw,1.65rem)/1 var(--display);font-variant-numeric:tabular-nums;color:#245470;border:0;border-right:1px solid var(--line);background:#fbfaf5;cursor:pointer;padding:0;touch-action:manipulation}
+.sudoku-grid button:nth-child(3n):not(:last-child){border-right:2px solid var(--ink)}
+.sudoku-grid button:last-child{border-right:0}
+.sudoku-grid button[data-given=true]{color:var(--ink);font-weight:700;background:#eeeae0}
+.sudoku-grid button[data-related=true]{background:#e7eef0}
+.sudoku-grid button[data-match=true]{background:#d2e2e3}
+.sudoku-grid button[data-conflict=true]{color:#913024;background:#f7dbd3}
+.sudoku-grid button[aria-selected=true]{box-shadow:inset 0 0 0 2px #28667b;z-index:1}
+.sudoku-grid button:focus-visible{outline:2px solid #143649;outline-offset:-3px;z-index:2}
+.sudoku-notes{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:86%;height:86%;font:600 clamp(.45rem,1.8vw,.77rem)/1 var(--body);color:#315366}
+.sudoku-notes span{display:grid;place-items:center}
+.sudoku-keypad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:clamp(2px,.65vw,5px);margin:.7rem 0 .55rem}
+.sudoku-tools,.sudoku-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+.sudoku-keypad button,.sudoku-tools button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:.35rem;padding:.42rem;min-height:2.75rem;font:650 .91rem var(--body);cursor:pointer;touch-action:manipulation}
+.sudoku-keypad button{padding:.35rem 0;font:700 clamp(.9rem,4vw,1.33rem)/1 var(--display)}
+.sudoku-tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.sudoku-tools button:disabled{opacity:.52;cursor:default}
+.sudoku-help{margin-top:1rem;color:var(--muted);font-size:.87rem}
+.sudoku-help summary{cursor:pointer;min-height:2rem}
+.sudoku-help p{margin:0}
+.sudoku-win{margin-top:1rem}
+.sudoku-win p{margin:0 0 .6rem}
+.sudoku-reset{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:.55rem;padding:1.2rem;width:min(28rem,calc(100% - 2rem))}
+.sudoku-reset h2{font-size:1.65rem;margin:0 0 .5rem;letter-spacing:-.04em}
+.sudoku-reset::backdrop{background:#2227}
+.sudoku-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -2,6 +2,7 @@ import './globals.css';
 import './enhancements.css';
 import './showcase.css';
 import './platformer.css';
+import './daily-ui.css';
 import { SiteExperience } from './experience';
 
 export const metadata = {

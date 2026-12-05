@@ -1,0 +1,24 @@
+.golf-main { min-height: 64vh; padding-block: clamp(1rem, 3vw, 2rem) 3rem; }
+.golf { max-width: 29rem; margin-inline: auto; }
+.golf-header h1 { font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.06; margin: 0 0 .55rem; }
+.golf-header p { margin: 0; }
+.golf-top { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin: 1.15rem 0 .35rem; }
+.golf-top h2 { font-size: 1.06rem; margin: 0; }
+.golf-top p { white-space: nowrap; margin: 0; }
+.golf-course { position: relative; width: min(100%, 49dvh); min-width: min(100%, 15rem); margin-inline: auto; overflow: hidden; border-radius: .8rem; background: #2a6948; box-shadow: 0 3px 0 #143a2b; }
+.golf-course svg { display: block; width: 100%; user-select: none; }
+.golf .golf-target { position: absolute; min-height: 0; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); cursor: grab; touch-action: none; -webkit-touch-callout: none; }
+.golf-target:active { cursor: grabbing; }
+.golf-live { min-height: 1.5em; margin: .75rem 0 .35rem; text-align: center; }
+.golf-best { margin: .25rem 0 .65rem; text-align: center; }
+.golf-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem; margin: .55rem 0; }
+.golf button { min-height: 44px; }
+.golf-actions > button:not(.daily-share), .golf-controls button { border: 1px solid #b3c8b9; border-radius: .55rem; padding: .35rem .78rem; background: #e6f4e8; color: #183a2a; font: inherit; cursor: pointer; }
+.golf-controls { display: grid; min-inline-size: 0; gap: .4rem; border: 1px solid #89a393; border-radius: .55rem; padding: .7rem; margin: .8rem 0; }
+.golf-controls p { font-size: .85rem; margin: 0; }
+.golf-controls input { width: 100%; accent-color: #357750; }
+.golf .daily-next { margin: .7rem 0 0; }
+
+.golf { position: relative; }
+.golf-pull { position: absolute; top: .45rem; right: .5rem; padding: .13rem .4rem; border-radius: .3rem; background: #173b2c; color: white; pointer-events: none; font-variant-numeric: tabular-nums; }
+

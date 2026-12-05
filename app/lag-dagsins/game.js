@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API, loadSong, todayKey, isCorrect, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, maskTitle, suggest, duration, cleanTitle, normalize, compareGuess, resolveGuess, MAX_GUESS_LENGTH, MAX_TRIES, FIRST_DATE, isPlayableDate, formatShareResult, lookupGuess, trackSuggestion } from './song-game.mjs';
+import { NextDaily } from '../daily-ui';
 import dailySongs from './daily-songs.json';
 
 const empty = { guesses: [], shown: 0, solved: false, gaveUp: false, actions: [] };
@@ -390,6 +391,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
         {endless && <button type="button" className="song-button" onClick={onContinue}>
           {progress.solved ? 'Næsta lag' : 'Nýr leikur'}
         </button>}
+        {!endless && date === todayKey() && <NextDaily current="lag" />}
       </ShareResult>
       {!song.preview && <p className="song-status">Ekkert hljóðbrot fyrir þetta lag.</p>}
       {blocked && <p className="song-status" role="status">Ýttu á spila til að hlusta.</p>}

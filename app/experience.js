@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { dailyGames } from './daily-catalog.js';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { motion, MotionConfig, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
@@ -52,7 +53,7 @@ export function SiteHeader() {
   const [gamesOpen, setGamesOpen] = useState(false);
   const toggle = useRef(null);
   const gamesToggle = useRef(null);
-  const inGames = path.startsWith('/leikjasvor') || path.startsWith('/lag-dagsins') || path.startsWith('/wiki-hlaup');
+  const inGames = path === '/' || dailyGames.some(game => path.startsWith(game.href.slice(0, -1)));
   useEffect(() => { setOpen(false); setGamesOpen(false); }, [path]);
   useEffect(() => {
     if (!open && !gamesOpen) return;
@@ -78,21 +79,17 @@ export function SiteHeader() {
       <span className="menu-icon" aria-hidden="true"><span /><span /><span /></span>
     </button>
     <nav id="site-nav" className={`site-nav${open ? ' is-open' : ''}`} aria-label="Aðalvalmynd" onClick={closeAll}>
-      <Link href={path === '/' ? '/#profustofa' : '/'}>{path === '/' ? 'Prófanir' : 'Forsíða'}</Link>
       <div className="nav-group">
         <button ref={gamesToggle} type="button" className={`nav-group-toggle${inGames ? ' is-current' : ''}`} aria-expanded={gamesOpen} aria-controls="nav-games" onClick={() => setGamesOpen(v => !v)}>
           Leikir <svg className="nav-caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <div id="nav-games" className={`nav-submenu${gamesOpen ? ' is-open' : ''}`}>
-          <Link href="/#leikir">Leikirnir mínir</Link>
-          <Link href="/leikjasvor/" aria-current={path.startsWith('/leikjasvor') ? 'page' : undefined}>Leikjasvör</Link>
-          <Link href="/lag-dagsins/" aria-current={path.startsWith('/lag-dagsins') ? 'page' : undefined}>Lag dagsins</Link>
-          <Link href="/wiki-hlaup/" aria-current={path.startsWith('/wiki-hlaup') ? 'page' : undefined}>Wiki-hlaup</Link>
+          <Link href="/" aria-current={path === '/' ? 'page' : undefined}>Allir daglegir leikir</Link>
+          {dailyGames.map(game => <Link key={game.id} href={game.href}
+            aria-current={path.startsWith(game.href.slice(0, -1)) ? 'page' : undefined}>{game.name}</Link>)}
         </div>
       </div>
-      <Link href="/ferilskra/" aria-current={path.startsWith('/ferilskra') ? 'page' : undefined}>Ferilskrá</Link>
-      <a href="http://flakkari.solvihrafn.is:6893/web/#/home" target="_blank" rel="noopener noreferrer">Flakkari <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/SolviHrafn06" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      <Link href="/verkefni/" aria-current={['/verkefni', '/ferilskra', '/leikjasvor'].some(prefix => path.startsWith(prefix)) ? 'page' : undefined}>Verkefni</Link>
     </nav>
   </header></>;
 }

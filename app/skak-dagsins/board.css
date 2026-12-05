@@ -1,0 +1,228 @@
+.skak-main {
+  --skak-light: #e6e8df;
+  --skak-dark: #829aa6;
+  --skak-blue: #224b60;
+  --skak-wrong: #8e372e;
+  width: min(508px, calc(100% - 32px));
+  padding-block: clamp(22px, 4vw, 44px) 48px;
+}
+.skak-intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px 14px;
+  margin-bottom: 17px;
+}
+.skak-intro h1 {
+  margin: 0;
+  font-size: clamp(32px, 6.2vw, 50px);
+  letter-spacing: -.055em;
+  line-height: 1;
+}
+.skak-intro time, .skak-foot {
+  color: var(--muted);
+  font-size: 13px;
+}
+.skak-intro time { flex-shrink: 0; }
+.skak-turn {
+  display: flex;
+  align-items: center;
+  min-height: 51px;
+  gap: 9px;
+  padding: 8px 13px;
+  background: #1d3039;
+  color: #f7f7ef;
+  border-radius: 9px 9px 0 0;
+}
+.skak-side { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 1px solid #c2d0d4; }
+.skak-side.w { background: #f6f4e8; }
+.skak-side.b { background: #142027; }
+.skak-turn h2 { color: inherit; margin: 0; font: 650 15px/1.25 var(--body); letter-spacing: 0; }
+.skak-turn[data-state="wrong"] h2 { color: #ffc2b0; }
+.skak-turn[data-state="solved"] h2 { color: #cbecd6; }
+.skak-steps { margin-inline-start: auto; padding-inline-start: 2px; display: flex; gap: 4px; flex: none; }
+.skak-steps i { display: block; width: clamp(9px, 2.8vw, 15px); height: 5px; border-radius: 4px; background: #526875; }
+.skak-steps i[data-done="true"] { background: #aad9bc; }
+.skak-board-frame { position: relative; border-inline: 1px solid #1d3039; }
+.skak-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  overflow: hidden;
+  user-select: none;
+}
+.skak-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #152e3a;
+  min-width: 0;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.skak-square.light { background: var(--skak-light); }
+.skak-square.dark { background: var(--skak-dark); color: #12232b; }
+.skak-square.last { background: #c1c8a4; }
+.skak-square.dark.last { background: #acb98f; }
+.skak-square.selected { box-shadow: inset 0 0 0 3px var(--skak-blue); background: #b5cbd1; }
+.skak-square.hint { box-shadow: inset 0 0 0 3px #805615; background: #f3d49b; }
+.skak-square.wrong { box-shadow: inset 0 0 0 3px var(--skak-wrong); background: #edb2a1; }
+.skak-square.over:not(.lifted) { box-shadow: inset 0 0 0 3px #29546b; }
+.skak-square.draggable { cursor: grab; touch-action: none; }
+.skak-board.dragging .skak-square { cursor: grabbing; }
+.skak-square:focus-visible { outline: 2px solid #142d3b; outline-offset: -4px; z-index: 3; }
+.skak-square.target::after, .skak-square.capture::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.skak-square.target::after { width: 23%; aspect-ratio: 1; background: #193a4c85; }
+.skak-square.capture::after { inset: 3px; border: 3px solid #193a4caa; }
+.skak-man { position: absolute; display: grid; place-items: center; inset: 0; pointer-events: none; }
+.skak-square.lifted .skak-man { opacity: .18; }
+.skak-piece { width: 94%; height: 94%; display: block; pointer-events: none; overflow: visible; }
+.skak-piece.w { --piece-fill: #fcf9ee; --piece-edge: #182a33; --piece-detail: #4e626d; }
+.skak-piece.b { --piece-fill: #21343e; --piece-edge: #14242d; --piece-detail: #a8bac0; }
+.skak-piece-body { fill: var(--piece-fill); stroke: var(--piece-edge); stroke-width: 1.7; }
+.skak-piece-detail { fill: none; stroke: var(--piece-detail); stroke-width: 1.35; }
+.skak-piece-body > path:first-child.skak-piece-detail { stroke: var(--piece-edge); stroke-width: 2.3; }
+.skak-square.reply { z-index: 1; }
+.skak-square.reply .skak-man { animation: skak-slide 150ms ease-out both; }
+@keyframes skak-slide { from { transform: translate(var(--skak-x), var(--skak-y)); } }
+[data-motion="off"] .skak-square.reply .skak-man { animation: none; }
+@media (prefers-reduced-motion: reduce) { .skak-square.reply .skak-man { animation: none; } }
+.skak-ghost { position: fixed; z-index: 30; pointer-events: none; transform: translate(-50%, -56%); display: grid; place-items: center; filter: drop-shadow(0 4px 2px #182a3350); }
+.skak-square small { position: absolute; pointer-events: none; font: 700 clamp(9px, 1.9vw, 11px)/1 var(--body); }
+.skak-rank { inset: 4px auto auto 4px; }
+.skak-file { inset: auto 4px 4px auto; }
+.skak-tools {
+  border: 1px solid #bdc6c8;
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  background: #f9f8f3;
+  padding: 6px 10px;
+  min-height: 58px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+  color: #263942;
+  font-size: 13px;
+}
+.skak-tools button, .skak-promotion button {
+  min-height: 44px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: 600 14px/1 var(--body);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.skak-tools button:hover:not(:disabled), .skak-promotion button:hover { background: #e7ecec; }
+.skak-tools button:disabled { opacity: .5; cursor: default; }
+.skak-tools .skak-hint-button { display: inline-flex; align-items: center; gap: 7px; color: #21495d; }
+.skak-tools .skak-quiet { color: #566870; }
+.skak-actions, .skak-replay { display: flex; align-items: center; gap: 3px; }
+.skak-replay button { min-width: 44px; font-size: 20px; }
+.skak-replay span { min-width: 43px; text-align: center; font-variant-numeric: tabular-nums; }
+.skak-foot { display: flex; justify-content: space-between; gap: 8px; margin: 10px 1px 0; font-size: 12px; }
+.skak-foot a { text-decoration: underline; text-underline-offset: 3px; }
+.skak-promotion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  position: absolute;
+  z-index: 4;
+  inset: 50% 7px auto;
+  translate: 0 -50%;
+  padding: 7px;
+  border: 1px solid #355063;
+  border-radius: 7px;
+  background: #f9f8f3;
+  box-shadow: 0 4px 18px #172f4340;
+}
+.skak-promotion button:not(:last-child) { display: grid; place-items: center; width: 44px; padding: 0; }
+@media (max-width: 450px) {
+  .skak-intro { flex-wrap: wrap; margin-bottom: 13px; }
+  .skak-intro time { font-size: 12px; }
+  .skak-turn { min-height: 44px; }
+  .skak-rank { inset: 3px auto auto 3px; }
+  .skak-file { inset: auto 3px 3px auto; }
+}
+
+
+/* On phones, free up the board instead of pinning the site header over it. */
+@media (max-width: 600px) {
+  body:has(.skak-main) > .header { position: relative; top: auto; }
+  .skak-main { padding-bottom: 30px; }
+  .skak-tools { scroll-margin-block: 12px; }
+}
+
+.skak-marks { position:absolute; width:100%; height:100%; inset:0; z-index:4; pointer-events:none; }
+.skak-board.marking .skak-square { cursor:crosshair; touch-action:none; }
+.skak-plan-label { margin-inline-start:auto; color:#d5e4e9; font-size:12px; font-weight:650; }
+.skak-secondary { display:flex; flex-wrap:wrap; gap:3px 10px; align-items:center; margin-top:5px; }
+.skak-secondary button, .skak-mark-tools button, .skak-line-options button {
+  border:1px solid transparent; background:transparent; color:#224b60; border-radius:5px; min-height:44px;
+  padding:5px 8px; font:600 13px/1.2 var(--body); cursor:pointer; touch-action:manipulation;
+}
+.skak-secondary button:hover, .skak-mark-tools button:hover:not(:disabled), .skak-line-options button:hover { background:#e7ecec; }
+.skak-secondary button:disabled, .skak-mark-tools button:disabled { opacity:.5; cursor:default; }
+.skak-mark-tools, .skak-line-options { border-top:1px solid var(--line); padding-top:6px; color:var(--muted); font-size:13px; }
+.skak-mark-tools p, .skak-line-options p { margin:3px 0 8px; }
+.skak-line-options { margin-top:10px; }
+.skak-mark-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:2px 4px; }
+.skak-mark-buttons button[aria-pressed="true"], .skak-mark-buttons button[aria-current="step"] { background:#e0eaec; border-color:#829aa6; }
+.skak-mark-tools .skak-color { padding:0; width:36px; }
+.skak-color span { display:block; width:16px; height:16px; margin:auto; border-radius:50%; border:1px solid #1b303966; }
+@media(max-width:360px) { .skak-mark-tools .skak-color { width:32px; } }
+
+
+/* Keep the drawing shortcut next to the turn without adding a form to the board. */
+.skak-turn { padding-block: 0; padding-inline-end: 7px; min-height: 48px; }
+.skak-turn h2 + .skak-draw-toggle { margin-inline-start: auto; }
+.skak-turn .skak-plan-label + .skak-steps { margin-inline-start: 0; }
+.skak-draw-toggle {
+  display:grid; place-items:center; flex:none; width:44px; min-height:44px;
+  padding:0; border:0; border-radius:5px; background:transparent; color:#e7eef0; cursor:pointer;
+  touch-action:manipulation;
+}
+.skak-draw-toggle:hover:not(:disabled), .skak-draw-toggle[aria-pressed="true"] { background:#35515f; }
+.skak-draw-toggle:focus-visible { outline:2px solid #f5efe1; outline-offset:-3px; }
+.skak-draw-toggle:disabled { opacity:.45; cursor:default; }
+.skak-draw-strip {
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 6px;
+  border-inline:1px solid #bdc6c8; border-bottom:1px solid #d7dbd9; padding-inline:7px; color:#224b60;
+  background:#edf1ef;
+}
+.skak-draw-strip button {
+  border:1px solid transparent; min-height:44px; padding:4px 6px; border-radius:5px;
+  background:transparent; color:inherit; cursor:pointer; touch-action:manipulation; font:600 13px/1.2 var(--body);
+}
+.skak-draw-strip button[aria-pressed="true"] { background:#d8e5e8; border-color:#8fa4af; }
+.skak-draw-guide { font-size:12px; line-height:1.2; padding-block:2px 5px; }
+.skak-square.hint-target { box-shadow:inset 0 0 0 3px #805615; background:#f6dfac; }
+.skak-square.hint-target::before {
+  content:''; position:absolute; width:44%; aspect-ratio:1; border-radius:50%; border:2px solid #805615;
+  opacity:.75; pointer-events:none;
+}
+
+
+.skak-draw-label { color:#ffe7b1; font-size:12px; font-weight:700; white-space:nowrap; }
+.skak-draw-label + .skak-draw-toggle { margin-inline-start:auto; }
+.skak-replay-position { display:grid; gap:2px; line-height:1.15; }
+.skak-replay-position small { color:var(--muted); font-size:10px; }
+.skak-explanation { margin:10px 2px 0; color:var(--muted); font-size:13px; line-height:1.5; }
+.skak-explanation strong { color:var(--ink); }
+@media(max-width:375px) { .skak-replay button { padding-inline:6px; } }
+

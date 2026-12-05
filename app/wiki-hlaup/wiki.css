@@ -74,3 +74,26 @@
 
 .wiki-solution{margin:12px 0 0;padding-inline-start:26px;line-height:1.65;overflow-wrap:anywhere}
 .wiki-result h2 + .wiki-note,.wiki-result h2 + .wiki-error{margin-top:10px}
+
+/* Search and destination stay together, outside the scrollable result list. */
+.wiki-find { min-width:0; color:var(--muted); font-size:13px; }
+.wiki-find .wiki-target { margin:0 0 6px; overflow-wrap:anywhere; color:var(--ink); }
+.wiki-find label { display:block; margin-bottom:4px; }
+.wiki-find input { display:block; width:100%; min-height:42px; padding:8px 10px; border:1px solid var(--line);
+  border-radius:6px; background:var(--paper); color:var(--ink); font:inherit; }
+@media(min-width:721px) {
+  .wiki-article { grid-template-rows:auto auto 1fr auto; }
+  .wiki-article-copy { grid-column:1; grid-row:2 / span 2; }
+  .wiki-find, .wiki-link-section { grid-column:2; }
+  .wiki-find { grid-row:2; border-inline-start:1px solid var(--line); padding-inline-start:16px; }
+  .wiki-link-section { grid-row:3; }
+}
+@media(max-width:720px) {
+  body:has(.wiki-main) > .header { position:relative; top:auto; }
+  .wiki-article h2 { scroll-margin-block-start:14px; }
+  .wiki-find { position:sticky; top:4px; z-index:4; background:var(--paper); padding-block:7px;
+    border-bottom:1px solid var(--line); }
+  .wiki-find input { font-size:16px; }
+  .wiki-link-section { padding-top:0; border:0; }
+  .wiki-link-section ul { max-height:190px; }
+}
