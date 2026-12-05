@@ -13,7 +13,7 @@ import { explainSolution } from './review.mjs';
 import { attempt, boardAt, dailyPuzzle, newProgress, takeHint } from './puzzle.mjs';
 
 const names = { k: 'kóngur', q: 'drottning', r: 'hrókur', b: 'biskup', n: 'riddari', p: 'peð' };
-const colors = { w: 'Hvítt', b: 'Svart' };
+const colors = { w: 'Hvítur', b: 'Svartur' };
 const months = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
 const files = 'abcdefgh';
 const arrows = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 };
@@ -376,7 +376,7 @@ function Puzzle({ puzzle }) {
           return <button key={square} data-square={square} type="button" ref={el => { squaresRef.current[i] = el; }}
             className={'skak-square ' + ((i + Math.floor(i / 8)) % 2 ? 'dark ' : 'light ') + state}
             tabIndex={i === focus ? 0 : -1} onFocus={() => setFocus(i)}
-            aria-label={square + (piece ? ', ' + (piece.color === 'w' ? 'hvítt' : 'svart') + ': ' + names[piece.type] : ', auður')}
+            aria-label={square + (piece ? ', ' + (piece.color === 'w' ? 'hvítur' : 'svartur') + ': ' + names[piece.type] : ', auður')}
             aria-pressed={selected === square} onClick={event => {
               if (skipClick.current && event.detail) { skipClick.current = false; return; }
               choose(square);
