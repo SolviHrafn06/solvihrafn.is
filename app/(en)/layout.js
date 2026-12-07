@@ -1,7 +1,5 @@
 import '../globals.css';
-import '../enhancements.css';
-import '../showcase.css';
-import '../platformer.css';
+import '../site-shell.css';
 import '../daily-ui.css';
 import { SiteExperience } from '../experience';
 

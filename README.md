@@ -1,4 +1,4 @@
-# Sölvi Hrafn — solvihrafn.is
+# solvihrafn.is — Daily games
 
 ## Skák dagsins
 
@@ -25,6 +25,6 @@ Planning: right-click a square or right-drag an arrow on desktop. Shift, Alt and
 
 ### Hosting and AdSense
 
-- The GitHub Pages workflow still exports to `out/`. For a Netlify preview, import this repository; `netlify.toml` runs the pnpm build and Netlify's environment leaves Next.js static-export mode disabled. Test the preview before changing the domain DNS. The separate game API still uses the existing upstream; this config does not migrate the API service.
+- The GitHub Pages workflow still exports to `out/`. For a Netlify preview, import this repository; `netlify.toml` runs the pnpm build and Netlify's environment leaves Next.js static-export mode disabled. Test the preview before changing the domain DNS. The games site does not expose the separate game-answers frontend or download files. The existing standalone API is unchanged.
 - After deploying to the real domain, verify ownership in Search Console and submit `https://solvihrafn.is/sitemap.xml`. Request indexing for the English homepage and key games.
 - No ads or analytics are enabled. To apply for AdSense, verify the real domain with your Google-provided `ads.txt` record or verification meta tag. After approval, configure consent, update Privacy to describe actual providers, and load ads only on English pages with suitable content. Do not put ad code in the shared layout. Skip Daily Slang in the initial ad rollout; linked definitions may be explicit.

@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
-let engine = await readFile(new URL('public/leikjasvor/downloads/games.js', root), 'utf8');
+let engine = await readFile(new URL('server/games-cli.cjs', root), 'utf8');
 engine = engine.slice(0, engine.indexOf('\nasync function main('));
 engine = engine.replace(/^const assert = require\('node:assert\/strict'\);\r?\n/gm, '')
   .replace(/^const readline = require\('node:readline'\);\r?\n/gm, '');

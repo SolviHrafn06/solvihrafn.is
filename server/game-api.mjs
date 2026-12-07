@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { GAMES, solve, validateDate } = require('../public/leikjasvor/downloads/games.js');
+const { GAMES, solve, validateDate } = require('./games-cli.cjs');
 const games = new Map(GAMES.map(game => [game.id, game]));
 const allowedOrigins = new Set((process.env.GAME_ALLOWED_ORIGINS ||
   'https://solvihrafn.is,https://www.solvihrafn.is,http://localhost:3010,http://127.0.0.1:3010')

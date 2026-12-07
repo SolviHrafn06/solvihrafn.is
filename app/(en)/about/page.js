@@ -1,3 +1,3 @@
-import {SiteHeader, SiteFooter} from '../../experience';
-export const metadata={title:'About',alternates:{canonical:'/about/'}};
-export default function Page(){return <><SiteHeader/><main id="main" className="wrap"><article className="site-info"><h1>About Solvihrafn.is</h1><p>I’m Sölvi, a developer in Iceland. I built this site so you can play a quick puzzle every day without making an account.</p><p>Try the <a href="/daily-wikipedia-race/">Wikipedia Race</a> if you like a rabbit hole, or take a few shots on the <a href="/daily-mini-golf/">daily mini golf course</a>.</p><p>Found a bug? You can reach me through <a href="https://github.com/SolviHrafn06">my GitHub profile</a>.</p></article></main><SiteFooter/></>;}
+import SiteInfo, {infoMetadata} from '../../site-info';
+export const metadata = infoMetadata('en','about');
+export default function Page(){return <SiteInfo locale="en" page="about"/>;}

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { SiteHeader, SiteFooter } from './experience';
 import { gamesFor } from './daily-catalog.js';
 import { DailyStatus, DailyProgressProvider } from './daily-ui';
-import PortfolioLinks from './portfolio-links';
 import './daily-home.css';
 
 
@@ -83,7 +82,6 @@ export default function Home({locale}) {
   const en = locale === "en";
   const title = en ? "Free Daily Games" : "Daglegir leikir";
   return <><SiteHeader /><main id="main" className="daily-home wrap">
-    <PortfolioLinks />
     <header className="daily-head">
       <h1>{title}</h1>
       <p>{en ? "New puzzles every day. Play free, with no account." : "Nýjar þrautir á hverjum degi."}</p>
@@ -96,7 +94,5 @@ export default function Home({locale}) {
         </Link>
       </li>)}
     </ul></DailyProgressProvider>
-    <div className="daily-more"><Link href="/verkefni/">{en ? "More projects by Sölvi" : "Önnur verkefni eftir Sölva"} <span aria-hidden="true">→</span></Link></div>
-    {en && <p className="daily-more">Prefer Icelandic? <Link href="/is/" hrefLang="is">Spila á íslensku</Link>.</p>}
   </main><SiteFooter /></>;
 }

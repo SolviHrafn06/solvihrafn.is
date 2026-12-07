@@ -1,3 +1,3 @@
-import {SiteHeader, SiteFooter} from '../../experience';
-export const metadata={title:'Privacy',alternates:{canonical:'/privacy/'}};
-export default function Page(){return <><SiteHeader/><main id="main" className="wrap"><article className="site-info"><h1>Privacy</h1><p>Daily games don’t require an account. The site uses your browser’s local storage to keep game progress, streaks, scores and preferences. Clearing site data removes those saves.</p><p>Some games use outside services, such as Wikipedia for articles and Deezer for audio and song search. Those services receive requests from your browser when you use those features and have their own privacy policies.</p><p>No advertising or third-party analytics is enabled by this version of the site. Contact Sölvi through <a href="https://github.com/SolviHrafn06">GitHub</a> with questions.</p></article></main><SiteFooter/></>;}
+import SiteInfo, {infoMetadata} from '../../site-info';
+export const metadata = infoMetadata('en','privacy');
+export default function Page(){return <SiteInfo locale="en" page="privacy"/>;}

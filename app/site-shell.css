@@ -1,0 +1,19 @@
+.games-header{position:sticky;top:0;z-index:20;min-height:0;height:64px;display:flex;flex-wrap:nowrap;gap:12px;padding-block:0;background:var(--paper)}
+.games-header .brand{white-space:nowrap;font-size:clamp(17px,4vw,23px);letter-spacing:-.045em}
+.games-header .games-nav{display:flex;flex-wrap:nowrap;gap:clamp(8px,2.5vw,20px);align-items:center}
+.games-home-link{white-space:nowrap;display:inline-flex;align-items:center;min-height:40px}
+.games-header .site-language{gap:.15rem;margin:0}
+.games-header .site-language span,.games-header .site-language a{margin:0;display:inline-flex;align-items:center;min-height:40px}
+.games-header .site-language a{padding-inline:.48rem}
+.games-footer{justify-content:space-between;gap:12px;font-size:.85rem}
+.games-footer nav{gap:1.1rem}
+.games-footer .motion-toggle{padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.games-footer .motion-toggle[aria-pressed=false]{text-decoration:line-through}
+.site-info h1{font-size:clamp(2.25rem,6vw,4.3rem);letter-spacing:-.045em}
+.site-info p{line-height:1.65}
+.site-info a{text-decoration:underline;text-underline-offset:3px}
+.skip:focus{z-index:100}
+html{scroll-padding-top:74px}
+@media(max-width:600px){.games-header{height:56px}.games-footer{padding-block:20px}}
+@media(max-width:350px){.games-header{width:calc(100% - 24px)}}
+html[data-motion=off]{scroll-behavior:auto}
