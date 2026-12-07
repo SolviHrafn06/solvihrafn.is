@@ -1,5 +1,7 @@
 'use client';
 
+import { useCopy } from '../site-locale';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DailyShare as ChessShare, NextDaily } from '../daily-ui';
 import { chessShareText } from '../daily-progress.mjs';
@@ -14,11 +16,11 @@ import { attempt, boardAt, dailyPuzzle, newProgress, takeHint } from './puzzle.m
 
 const names = { k: 'kóngur', q: 'drottning', r: 'hrókur', b: 'biskup', n: 'riddari', p: 'peð' };
 const colors = { w: 'Hvítur', b: 'Svartur' };
-const months = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
 const files = 'abcdefgh';
 const arrows = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 };
 
 export default function DailyChess() {
+  const t = useCopy();
   const [date, setDate] = useState(null);
   useEffect(() => {
     const update = () => setDate(new Date().toISOString().slice(0, 10));
@@ -28,17 +30,20 @@ export default function DailyChess() {
     return () => { window.clearInterval(tick); document.removeEventListener('visibilitychange', update); };
   }, []);
   const puzzle = date ? dailyPuzzle(puzzles, Date.parse(date)) : null;
-  const dateParts = date?.split('-').map(Number);
+  const dateLabel = date ? new Intl.DateTimeFormat(t('is','en-GB'), {dateStyle:'long',timeZone:'UTC'}).format(new Date(date)) : '';
   return <>
     <header className="skak-intro">
-      <h1>Skák dagsins</h1>
-      {date && <time dateTime={date}>{dateParts[2]}. {months[dateParts[1] - 1]} {dateParts[0]}</time>}
+      <h1>{t("Skák dagsins", "Daily Chess Puzzle")}</h1>
+      {date && <time dateTime={date}>{dateLabel}</time>}
     </header>
-    {puzzle ? <Puzzle key={puzzle.date} puzzle={puzzle} /> : <p role="status">Hleð þraut…</p>}
+    {puzzle ? <Puzzle key={puzzle.date} puzzle={puzzle} /> : <p role="status">{t("Hleð þraut…", "Loading puzzle…")}</p>}
   </>;
 }
 
 function Puzzle({ puzzle }) {
+  const t = useCopy();
+  const localNames = t(names, {k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'});
+  const localColors = t(colors, {w:'White',b:'Black'});
   const storageKey = 'skak-dagsins:' + puzzle.date + ':' + puzzle.id;
   const [dailyProgress, setDailyProgress] = useState(() => {
     try { return readDailyProgress(window.localStorage, storageKey, puzzle) ?? newProgress(); }
@@ -85,8 +90,8 @@ function Puzzle({ puzzle }) {
   const legal = selected ? board.moves({ square: selected, verbose: true }) : [];
   const last = planning ? node : puzzleBoard.history({ verbose: true }).at(-1);
   const finished = progress.result !== 'playing';
-  const explanation = useMemo(() => finished ? explainSolution(puzzle, progress.alternate) : null,
-    [finished, puzzle, progress.alternate]);
+  const explanation = useMemo(() => finished ? explainSolution(puzzle, progress.alternate, t(false,true)) : null,
+    [finished, puzzle, progress.alternate, t]);
   const blocked = !planning && (finished || pending !== null || confirm);
   const canDrag = !blocked && !promotion && !markMode;
   const hintedMove = !planning && progress.hint && !finished && pending === null ? puzzle.moves[progress.cursor] : null;
@@ -321,14 +326,14 @@ function Puzzle({ puzzle }) {
     resultRef.current?.focus();
   }
 
-  const status = planning ? (board.isCheckmate() ? 'Mát' : board.isStalemate() ? 'Patt' : colors[turn] + ' á leik') :
-    progress.result === 'solved' ? (practice ? 'Æfingu lokið' : 'Rétt hjá þér!') :
-    progress.result === 'revealed' ? 'Lausnin' :
-    pending !== null ? 'Rétt! Svörum…' :
-    wrong ? 'Ekki besti leikurinn. Reyndu aftur.' :
-    hintTarget ? 'Leiktu frá ' + hint + ' á ' + hintTarget :
-    hint ? 'Prófaðu manninn á ' + hint :
-    colors[player] + ' á leik';
+  const status = planning ? (board.isCheckmate() ? t("Mát", "Checkmate") : board.isStalemate() ? t("Patt", "Stalemate") : localColors[turn] + t(" á leik", " to move")) :
+    progress.result === 'solved' ? (practice ? t("Æfingu lokið", "Practice complete") : t("Rétt hjá þér!", "You got it!")) :
+    progress.result === 'revealed' ? t("Lausnin", "Solution") :
+    pending !== null ? t("Rétt! Svörum…", "Correct! Opponent to move…") :
+    wrong ? t("Ekki besti leikurinn. Reyndu aftur.", "Not the best move. Try again.") :
+    hintTarget ? t("Leiktu frá ", "Move from ") + hint + t(" á ", " to ") + hintTarget :
+    hint ? t("Prófaðu manninn á ", "Try the piece on ") + hint :
+    localColors[player] + t(" á leik", " to move");
 
   function replyStyle(square) {
     if (planning || finished || cursor < 3 || cursor % 2 !== 1 || last?.to !== square) return undefined;
@@ -339,18 +344,18 @@ function Puzzle({ puzzle }) {
     };
   }
 
-  return <section className="skak-play" aria-label="Þraut dagsins">
+  return <section className="skak-play" aria-label={t("Þraut dagsins", "Today’s puzzle")}>
     <div className="skak-turn" data-state={finished ? progress.result : wrong ? 'wrong' : 'playing'}>
       <span className={'skak-side ' + turn} aria-hidden="true" />
       <h2 ref={resultRef} tabIndex={-1} aria-live="polite" aria-atomic="true">{status}</h2>
-      {markMode && <span className="skak-draw-label" role="status">Teikning</span>}
-      {(planning || practice) && <span className="skak-plan-label">{planning ? 'Prufuborð' : 'Æfing'}</span>}
-      {!finished && !planning && <div className="skak-steps" role="progressbar" aria-label="Réttir leikir"
-        aria-valuemin={0} aria-valuemax={count} aria-valuenow={done} title={done + ' af ' + count}>
+      {markMode && <span className="skak-draw-label" role="status">{t("Teikning", "Draw")}</span>}
+      {(planning || practice) && <span className="skak-plan-label">{planning ? t("Prufuborð", "Analysis board") : t("Æfing", "Practice")}</span>}
+      {!finished && !planning && <div className="skak-steps" role="progressbar" aria-label={t("Réttir leikir", "Correct moves")}
+        aria-valuemin={0} aria-valuemax={count} aria-valuenow={done} title={done + t(' af ', ' of ') + count}>
         {Array.from({ length: count }, (_, i) => <i key={i} data-done={i < done} />)}
       </div>}
-      <button className="skak-draw-toggle" type="button" aria-label="Teikna á borð" aria-pressed={!!markMode}
-        title="Teikna á borð" disabled={!!promotion || confirm || pending !== null} onClick={() => setMode(markMode ? null : 'arrow')}>
+      <button className="skak-draw-toggle" type="button" aria-label={t("Teikna á borð", "Draw on board")} aria-pressed={!!markMode}
+        title={t("Teikna á borð", "Draw on board")} disabled={!!promotion || confirm || pending !== null} onClick={() => setMode(markMode ? null : 'arrow')}>
         <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M4 15.8l.8-3.8L13.9 3l3.1 3.1-9.1 9.1-3.9.6zM12.4 4.6l3.1 3.1"
             fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -360,7 +365,7 @@ function Puzzle({ puzzle }) {
     <div className="skak-board-frame">
       <div className={'skak-board' + (ghost ? ' dragging' : '') + (markMode ? ' marking' : '')} role="group"
         onContextMenu={event => event.preventDefault()}
-        aria-label="Skákborð. Notaðu örvatakkana til að fara á milli reita."
+        aria-label={t("Skákborð. Notaðu örvatakkana til að fara á milli reita.", "Chessboard. Use the arrow keys to move between squares.")}
         onPointerDown={startDrag} onPointerMove={trackDrag} onPointerUp={endDrag}
         onPointerCancel={event => endDrag(event, true)} onLostPointerCapture={event => endDrag(event, true)}>
         {squares.map((piece, i) => {
@@ -376,7 +381,7 @@ function Puzzle({ puzzle }) {
           return <button key={square} data-square={square} type="button" ref={el => { squaresRef.current[i] = el; }}
             className={'skak-square ' + ((i + Math.floor(i / 8)) % 2 ? 'dark ' : 'light ') + state}
             tabIndex={i === focus ? 0 : -1} onFocus={() => setFocus(i)}
-            aria-label={square + (piece ? ', ' + (piece.color === 'w' ? 'hvítur' : 'svartur') + ': ' + names[piece.type] : ', auður')}
+            aria-label={square + (piece ? ', ' + (piece.color === 'w' ? t("hvítur", "white") : t('svartur', 'black')) + ': ' + localNames[piece.type] : t(", auður", ", empty"))}
             aria-pressed={selected === square} onClick={event => {
               if (skipClick.current && event.detail) { skipClick.current = false; return; }
               choose(square);
@@ -392,95 +397,95 @@ function Puzzle({ puzzle }) {
         style={{ left: ghost.x, top: ghost.y, width: ghost.size, height: ghost.size }}>
         <Piece type={ghost.piece.type} color={ghost.piece.color} />
       </div>}
-      {promotion && <div className="skak-promotion" role="group" aria-label="Veldu mann fyrir peðið"
+      {promotion && <div className="skak-promotion" role="group" aria-label={t("Veldu mann fyrir peðið", "Choose a promotion piece")}
         onKeyDown={event => { if (event.key === 'Escape') { setPromotion(null); squaresRef.current[focus]?.focus(); } }}>
-        {['q', 'r', 'b', 'n'].map((kind, i) => <button key={kind} type="button" autoFocus={i === 0} aria-label={names[kind]}
+        {['q', 'r', 'b', 'n'].map((kind, i) => <button key={kind} type="button" autoFocus={i === 0} aria-label={localNames[kind]}
           onClick={() => { submit(promotion.from + promotion.to + kind); squaresRef.current[focus]?.focus(); }}>
           <Piece type={kind} color={turn} />
         </button>)}
-        <button type="button" onClick={() => { setPromotion(null); squaresRef.current[focus]?.focus(); }}>Hætta við</button>
+        <button type="button" onClick={() => { setPromotion(null); squaresRef.current[focus]?.focus(); }}>{t("Hætta við", "Cancel")}</button>
       </div>}
     </div>
     {markMode && <div className="skak-draw-strip">
-      <div className="skak-mark-buttons" role="group" aria-label="Teikna á borð">
-        <button type="button" aria-pressed={markMode === 'arrow'} onClick={() => setMode('arrow')}>Ör</button>
-        <button type="button" aria-pressed={markMode === 'square'} onClick={() => setMode('square')}>Reitur</button>
-        <button type="button" onClick={() => setMode(null)}>Hætta að teikna</button>
+      <div className="skak-mark-buttons" role="group" aria-label={t("Teikna á borð", "Draw on board")}>
+        <button type="button" aria-pressed={markMode === 'arrow'} onClick={() => setMode('arrow')}>{t("Ör", "Arrow")}</button>
+        <button type="button" aria-pressed={markMode === 'square'} onClick={() => setMode('square')}>{t("Reitur", "Square")}</button>
+        <button type="button" onClick={() => setMode(null)}>{t("Hætta að teikna", "Stop drawing")}</button>
       </div>
-      <span className="skak-draw-guide" aria-live="polite">{markMode === 'square' ? 'Veldu reit.' :
-        markStart ? 'Veldu endareit.' : 'Dragðu ör eða veldu tvo reiti.'}</span>
+      <span className="skak-draw-guide" aria-live="polite">{markMode === 'square' ? t("Veldu reit.", "Choose a square.") :
+        markStart ? t("Veldu endareit.", "Choose the end square.") : t("Dragðu ör eða veldu tvo reiti.", "Drag an arrow or choose two squares.")}</span>
     </div>}
     {planning ? <div className="skak-tools">
       <div className="skak-replay">
-        <button type="button" disabled={line.at === 0 || !!promotion} onClick={() => jump(node.parent)} aria-label="Til baka um einn leik">←</button>
-        <button type="button" disabled={!node.children.length || !!promotion} onClick={() => jump(node.children[0])} aria-label="Áfram um einn leik">→</button>
-        <button type="button" disabled={line.at === 0} onClick={() => jump(0)}>Frá byrjun</button>
+        <button type="button" disabled={line.at === 0 || !!promotion} onClick={() => jump(node.parent)} aria-label={t("Til baka um einn leik", "Back one move")}>←</button>
+        <button type="button" disabled={!node.children.length || !!promotion} onClick={() => jump(node.children[0])} aria-label={t("Áfram um einn leik", "Forward one move")}>→</button>
+        <button type="button" disabled={line.at === 0} onClick={() => jump(0)}>{t("Frá byrjun", "From the start")}</button>
       </div>
-      <button type="button" onClick={changePlanning}>Í þrautina</button>
+      <button type="button" onClick={changePlanning}>{t("Í þrautina", "Back to puzzle")}</button>
     </div> : finished ? <>
       <div className="skak-tools">
         <div className="skak-result">
           {progress.result === 'solved' ? (progress.mistakes || progress.hints ?
-            'Mistök: ' + progress.mistakes + ' · Vísbendingar: ' + progress.hints : 'Leyst án mistaka eða vísbendinga.') :
-            'Farðu í gegnum leikina.'}
+            t("Mistök: ", "Mistakes: ") + progress.mistakes + t(" · Vísbendingar: ", " · Hints: ") + progress.hints : t("Leyst án mistaka eða vísbendinga.", "Solved without mistakes or hints.")) :
+            t("Farðu í gegnum leikina.", "Step through the moves.")}
         </div>
         <div className="skak-replay">
-          <button type="button" disabled={cursor <= 1} onClick={() => goToReplay(cursor - 1)} aria-label="Fyrri leikur">←</button>
+          <button type="button" disabled={cursor <= 1} onClick={() => goToReplay(cursor - 1)} aria-label={t("Fyrri leikur", "Previous move")}>←</button>
           <span aria-live="polite" className="skak-replay-position">
-            {cursor === 1 ? 'Byrjun' : last?.san}
-            <small aria-label={'Leikur ' + (cursor - 1) + ' af ' + (puzzle.moves.length - 1)}>{cursor - 1}/{puzzle.moves.length - 1}</small>
+            {cursor === 1 ? t("Byrjun", "Start") : last?.san}
+            <small aria-label={t("Leikur ", "Move ") + (cursor - 1) + t(' af ', ' of ') + (puzzle.moves.length - 1)}>{cursor - 1}/{puzzle.moves.length - 1}</small>
           </span>
-          <button type="button" disabled={cursor >= puzzle.moves.length} onClick={() => goToReplay(cursor + 1)} aria-label="Næsti leikur">→</button>
-          <button type="button" disabled={cursor <= 1} onClick={() => goToReplay(1)}>Frá byrjun</button>
+          <button type="button" disabled={cursor >= puzzle.moves.length} onClick={() => goToReplay(cursor + 1)} aria-label={t("Næsti leikur", "Next move")}>→</button>
+          <button type="button" disabled={cursor <= 1} onClick={() => goToReplay(1)}>{t("Frá byrjun", "From the start")}</button>
         </div>
       </div>
-      {explanation && <p className="skak-explanation"><strong>Af hverju virkar þetta?</strong> {explanation}</p>}
-      {!practice && <div className="daily-chess-actions"><ChessShare value={chessShareText(puzzle.date, dailyProgress)} /><NextDaily current="skak" /></div>}
+      {explanation && <p className="skak-explanation"><strong>{t("Af hverju virkar þetta?", "Why does this work?")}</strong> {explanation}</p>}
+      {!practice && <div className="daily-chess-actions"><ChessShare value={chessShareText(puzzle.date, dailyProgress, t(false,true))} /><NextDaily current="skak" /></div>}
     </> : <>
       <div className="skak-tools">
         {confirm ? <>
-          <span>Sýna lausnina?</span>
+          <span>{t("Sýna lausnina?", "Show the solution?")}</span>
           <div className="skak-actions" onKeyDown={event => { if (event.key === 'Escape') { setConfirm(false); requestAnimationFrame(() => giveUpRef.current?.focus()); } }}>
-            <button ref={confirmRef} type="button" onClick={reveal}>Sýna</button>
-            <button type="button" onClick={() => { setConfirm(false); requestAnimationFrame(() => giveUpRef.current?.focus()); }}>Spila áfram</button>
+            <button ref={confirmRef} type="button" onClick={reveal}>{t("Sýna", "Show")}</button>
+            <button type="button" onClick={() => { setConfirm(false); requestAnimationFrame(() => giveUpRef.current?.focus()); }}>{t("Spila áfram", "Keep playing")}</button>
           </div>
         </> : <>
           <button className="skak-hint-button" type="button" disabled={progress.hint >= 2 || pending !== null || !!promotion}
             onClick={() => { setMode(null); setWrong(null); setProgress(takeHint(progress)); }}>
             <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M7.5 15v-2a5 5 0 1 1 5 0v2m-5 0h5m-4 3h3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            {progress.hint === 0 ? 'Vísbending' : progress.hint === 1 ? 'Sýna endareit' : 'Endareitur sýndur'}
+            {progress.hint === 0 ? t("Vísbending", "Hint") : progress.hint === 1 ? t("Sýna endareit", "Show destination") : t("Endareitur sýndur", "Destination shown")}
           </button>
           <button className="skak-quiet" ref={giveUpRef} type="button" disabled={pending !== null || !!promotion} onClick={() => {
             setMode(null);
             setConfirm(true);
             requestAnimationFrame(() => confirmRef.current?.focus());
-          }}>Gefast upp</button>
+          }}>{t("Gefast upp", "Give up")}</button>
         </>}
       </div>
     </>}
     {planning && <div className="skak-line-options">
-      <p>Leiktu fyrir báða. Leikir hér telja ekki í þrautinni.</p>
-      <div className="skak-mark-buttons" aria-label="Leikjaröð">
-        <button type="button" aria-current={!line.at ? 'step' : undefined} onClick={() => jump(0)}>Byrjun</button>
+      <p>{t("Leiktu fyrir báða. Leikir hér telja ekki í þrautinni.", "Play both sides. Moves here don’t count toward the puzzle.")}</p>
+      <div className="skak-mark-buttons" aria-label={t("Leikjaröð", "Move list")}>
+        <button type="button" aria-current={!line.at ? 'step' : undefined} onClick={() => jump(0)}>{t("Byrjun", "Start")}</button>
         {branchPath(line).map(index => <button key={index} type="button" onClick={() => jump(index)}
           aria-current={line.at === index ? 'step' : undefined}>{line.nodes[index].san}</button>)}
       </div>
-      {!!node.children.length && <div className="skak-mark-buttons" aria-label="Framhald">
-        <span>Framhald:</span>
+      {!!node.children.length && <div className="skak-mark-buttons" aria-label={t("Framhald", "Variation")}>
+        <span>{t("Framhald:", "Variation:")}</span>
         {node.children.map(index => <button key={index} type="button" onClick={() => jump(index)}>{line.nodes[index].san}</button>)}
       </div>}
     </div>}
     <div className="skak-secondary">
-      {!planning && <button type="button" disabled={pending !== null || confirm || !!promotion} onClick={changePlanning}>Prófa leiki</button>}
-      {!planning && finished && <button type="button" onClick={() => changePractice(newProgress())}>Reyna aftur</button>}
-      {!planning && practice && <button type="button" onClick={() => changePractice(null)}>Í þraut dagsins</button>}
-      <button type="button" aria-expanded={showTools} onClick={() => setShowTools(!showTools)}>Borðstillingar</button>
+      {!planning && <button type="button" disabled={pending !== null || confirm || !!promotion} onClick={changePlanning}>{t("Prófa leiki", "Try moves")}</button>}
+      {!planning && finished && <button type="button" onClick={() => changePractice(newProgress())}>{t("Reyna aftur", "Try again")}</button>}
+      {!planning && practice && <button type="button" onClick={() => changePractice(null)}>{t("Í þraut dagsins", "Back to today’s puzzle")}</button>}
+      <button type="button" aria-expanded={showTools} onClick={() => setShowTools(!showTools)}>{t("Borðstillingar", "Board settings")}</button>
     </div>
     {showTools && <MarkerTools color={markInk} setColor={setMarkInk}
       clear={clearMarks} hasMarks={!!marks.length || !!markStart} flip={() => setFlipped(!flipped)} dots={dots} setDots={setDots} />}
-    <p className="skak-foot">Ný þraut á miðnætti. {finished ?
-      <a href={'https://lichess.org/training/' + puzzle.id}>Sjá á Lichess</a> :
-      <a href="https://database.lichess.org/#puzzles">Þrautir frá Lichess</a>}</p>
+    <p className="skak-foot">{t("Ný þraut á miðnætti. ", "New puzzle at midnight UTC. ")}{finished ?
+      <a href={'https://lichess.org/training/' + puzzle.id}>{t("Sjá á Lichess", "View on Lichess")}</a> :
+      <a href="https://database.lichess.org/#puzzles">{t("Þrautir frá Lichess", "Puzzles from Lichess")}</a>}</p>
   </section>;
 }
 

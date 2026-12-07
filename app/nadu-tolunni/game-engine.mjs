@@ -105,8 +105,9 @@ export function restore(puzzle, data) {
   return { status: board.best?.distance === 0 ? 'solved' : data.status, moves: data.moves };
 }
 
-export function shareText(date, status, best) {
+export function shareText(date, status, best, en = false) {
   if (!best || (status !== 'solved' && status !== 'ended')) return '';
+  if (en) return 'Daily Number Puzzle · ' + date + '\n' + (status === 'solved' ? '🎯 Hit the target!' : '🟨 Difference: ' + best.distance) + '\n\nhttps://solvihrafn.is/daily-number-puzzle/';
   const score = status === 'solved' ? '🎯 Hitti á töluna!' : '🟨 Munur: ' + best.distance;
   return 'Náðu tölunni · ' + date.split('-').reverse().join('.') + '\n' + score + '\n\nhttps://solvihrafn.is/nadu-tolunni/';
 }

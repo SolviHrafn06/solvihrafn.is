@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { dailyGames } from './daily-catalog.js';
+import { gamesFor, gameVersions, localeHome } from './daily-catalog.js';
+import { SiteLocale, useLocale, useCopy } from './site-locale';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { motion, MotionConfig, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
@@ -14,7 +15,7 @@ const colors = [
   { id: 'green', value: '#87a16a', name: '03 — Grænn' },
 ];
 
-export function SiteExperience({ children }) {
+export function SiteExperience({ children, locale }) {
   const [color, setColor] = useState('orange');
   const [enabled, setEnabled] = useState(true);
   const prefersReduced = useReducedMotion();
@@ -39,21 +40,33 @@ export function SiteExperience({ children }) {
   const toggleMotion = () => {
     setEnabled(value => { try { localStorage.setItem('sh-motion', value ? 'off' : 'on'); } catch {} return !value; });
   };
-  return <Experience.Provider value={{ color, chooseColor, reduced, enabled, toggleMotion }}>
+  return <SiteLocale.Provider value={locale}><Experience.Provider value={{ color, chooseColor, reduced, enabled, toggleMotion }}>
     <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
       <motion.div className="reading-progress" aria-hidden="true" style={{ scaleX: reduced ? scrollYProgress : progress }} />
       {children}
     </MotionConfig>
-  </Experience.Provider>;
+  </Experience.Provider></SiteLocale.Provider>;
 }
 
 export function SiteHeader() {
+  const t = useCopy(), locale = useLocale();
+  const home = localeHome(locale), games = gamesFor(locale);
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
   const toggle = useRef(null);
   const gamesToggle = useRef(null);
-  const inGames = path === '/' || dailyGames.some(game => path.startsWith(game.href.slice(0, -1)));
+  const current = path?.replace(/\/?$/, '/') ?? '/';
+  const inGames = current === home || games.some(game => current === game.href);
+  const paired = Object.values(gameVersions).find(game => current === game[locale]);
+  const other = locale === 'en' ? 'is' : 'en';
+  const alternate = paired?.[other] || localeHome(other);
+  useEffect(() => {
+    if (current !== '/') return;
+    try {
+      if (localStorage.getItem('sh-language') === 'is' && !location.hash && !location.search) location.replace('/is/');
+    } catch {}
+  }, [current]);
   useEffect(() => { setOpen(false); setGamesOpen(false); }, [path]);
   useEffect(() => {
     if (!open && !gamesOpen) return;
@@ -72,34 +85,42 @@ export function SiteHeader() {
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); };
   }, [open, gamesOpen]);
   const closeAll = e => { if (e.target.closest('a')) { setOpen(false); setGamesOpen(false); } };
-  return <><a className="skip" href="#main">Fara í efni</a><header className="header wrap">
-    <Link href="/" className="brand" aria-label="Sölvi Hrafn, forsíða">sölvi hrafn<span className="brand-dot">.</span></Link>
-    {/* Only shown on narrow screens; the links are a plain row on wider ones. */}
-    <button ref={toggle} type="button" className="menu-toggle" aria-expanded={open} aria-controls="site-nav" aria-label={open ? 'Loka valmynd' : 'Opna valmynd'} onClick={() => setOpen(v => !v)}>
+  return <><a className="skip" href="#main">{t('Fara í efni','Skip to content')}</a><header className="header wrap">
+    <Link href={home} className="brand" aria-label={t('Sölvi Hrafn, forsíða','Solvihrafn home')}>sölvi hrafn<span className="brand-dot">.</span></Link>
+    <div className="site-language" role="group" aria-label={t('Tungumál','Language')}>
+      <span aria-current="true" lang={locale}>{locale === 'en' ? 'EN' : 'ÍS'}</span>
+      <a href={alternate} lang={other} hrefLang={other} aria-label={other === 'en' ? 'English' : 'Íslenska'}
+        onClick={event => {
+          try { localStorage.setItem('sh-language', other); } catch {}
+          if (paired?.[other] && location.search) event.currentTarget.href = alternate + location.search;
+        }}>{other === 'en' ? 'EN' : 'ÍS'}</a>
+    </div>
+    <button ref={toggle} type="button" className="menu-toggle" aria-expanded={open} aria-controls="site-nav" aria-label={open ? t('Loka valmynd','Close menu') : t('Opna valmynd','Open menu')} onClick={() => setOpen(v => !v)}>
       <span className="menu-icon" aria-hidden="true"><span /><span /><span /></span>
     </button>
-    <nav id="site-nav" className={`site-nav${open ? ' is-open' : ''}`} aria-label="Aðalvalmynd" onClick={closeAll}>
+    <nav id="site-nav" className={`site-nav${open ? ' is-open' : ''}`} aria-label={t('Aðalvalmynd','Main navigation')} onClick={closeAll}>
       <div className="nav-group">
         <button ref={gamesToggle} type="button" className={`nav-group-toggle${inGames ? ' is-current' : ''}`} aria-expanded={gamesOpen} aria-controls="nav-games" onClick={() => setGamesOpen(v => !v)}>
-          Leikir <svg className="nav-caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          {t('Leikir','Games')} <svg className="nav-caret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <div id="nav-games" className={`nav-submenu${gamesOpen ? ' is-open' : ''}`}>
-          <Link href="/" aria-current={path === '/' ? 'page' : undefined}>Allir daglegir leikir</Link>
-          {dailyGames.map(game => <Link key={game.id} href={game.href}
-            aria-current={path.startsWith(game.href.slice(0, -1)) ? 'page' : undefined}>{game.name}</Link>)}
+          <Link href={home} aria-current={current === home ? 'page' : undefined}>{t('Allir daglegir leikir','All daily games')}</Link>
+          {games.map(game => <Link key={game.id} href={game.href}
+            aria-current={current === game.href ? 'page' : undefined}>{game.name}</Link>)}
         </div>
       </div>
-      <Link href="/verkefni/" aria-current={['/verkefni', '/ferilskra', '/leikjasvor'].some(prefix => path.startsWith(prefix)) ? 'page' : undefined}>Verkefni</Link>
+      <Link href="/verkefni/" aria-current={['/verkefni', '/ferilskra', '/leikjasvor'].some(prefix => path.startsWith(prefix)) ? 'page' : undefined}>{t('Verkefni','Projects')}</Link>
     </nav>
   </header></>;
 }
 
 export function SiteFooter() {
+  const t = useCopy(), locale = useLocale();
   const { enabled, toggleMotion } = useContext(Experience);
-  return <footer className="footer wrap"><Link className="brand" href="/">sölvi hrafn<span className="brand-dot">.</span></Link>
+  return <footer className="footer wrap"><Link className="brand" href={localeHome(locale)}>sölvi hrafn<span className="brand-dot">.</span></Link>
     <span>Sölvi Hrafn Pétursson</span>
-    <button className="motion-toggle" onClick={toggleMotion} aria-pressed={enabled}>Hreyfingar: {enabled ? 'á' : 'af'}</button>
-    <a href="#">Aftur upp ↑</a>
+    <button className="motion-toggle" onClick={toggleMotion} aria-pressed={enabled}>{t('Hreyfingar:','Animations:')} {enabled ? t('á','on') : t('af','off')}</button>
+    {locale === 'en' && <><Link href="/about/">About</Link><Link href="/privacy/">Privacy</Link></>}<a href="#">{t('Aftur upp','Back to top')} ↑</a>
   </footer>;
 }
 

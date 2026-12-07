@@ -174,7 +174,14 @@ export function dailyPuzzle(date,level='medium'){
  const cells=solution.flatMap(m=>[m.at,neighbor(m.at,m.dir)]);
  return {cells,tiles,solution,regions:cells.map((c,i)=>({cells:[c],kind:'sum',target:tiles[i>>1][i%2]}))};
 }
-export function clueText(region){
+export function clueText(region,en=false){
+ if(en){
+  if(region.kind==='same')return 'Same number of dots in every square';
+  if(region.kind==='different')return 'Different number of dots in every square';
+  if(region.kind==='more')return 'More than '+region.target+' dots in total';
+  if(region.kind==='less')return 'Fewer than '+region.target+' dots in total';
+  return region.target+' dots in total';
+ }
  if(region.kind==='same')return 'Sami fjöldi punkta í öllum reitum';
  if(region.kind==='different')return 'Mismunandi fjöldi punkta í hverjum reit';
  if(region.kind==='more')return 'Fleiri en '+region.target+' punktar samtals';

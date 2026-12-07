@@ -1,5 +1,9 @@
 'use client';
 
+const englishHoles={'Krókurinn':'The Hook','Sikksakk':'Zigzag','Eyjan':'The Island','Mjóa leiðin':'The Narrow Path','Hinum megin':'The Other Side','Tvær eyjar':'Two Islands','Hornið':'The Corner','Sundið':'The Passage','Boginn':'The Bend','Rennan':'The Chute','Framhjá':'Around the Edges','Hliðin':'The Gate'};
+
+import { useCopy } from '../site-locale';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DailyShare, NextDaily } from '../daily-ui';
 import { BALL, CUP, HEIGHT, WIDTH, challenge, inside, pullAim, shot } from './engine.mjs';
@@ -23,6 +27,7 @@ function save(date, progress) {
 }
 
 export default function Golf() {
+  const t = useCopy();
   const [day, setDay] = useState('');
   useEffect(() => {
     const update = () => setDay(today());
@@ -32,15 +37,17 @@ export default function Golf() {
   }, []);
   return <section className="golf" aria-labelledby="golf-title">
     <header className="golf-header">
-      <h1 id="golf-title">Pútt dagsins</h1>
-      <p>Komdu boltanum í holuna í sem fæstum höggum.</p>
+      <h1 id="golf-title">{t("Pútt dagsins", "Daily Mini Golf")}</h1>
+      <p>{t("Komdu boltanum í holuna í sem fæstum höggum.", "Get the ball in the hole in as few strokes as possible.")}</p>
     </header>
-    {day ? <Round date={day} key={day} /> : <p role="status">Sæki holu dagsins…</p>}
+    {day ? <Round date={day} key={day} /> : <p role="status">{t("Sæki holu dagsins…", "Loading today’s hole…")}</p>}
   </section>;
 }
 
 function Round({ date }) {
+  const t = useCopy();
   const hole = challenge(date);
+  const holeName = t(hole.name, englishHoles[hole.name] ?? hole.name);
   const [game, setGame] = useState(() => load(date));
   const [point, move] = useState(game.point);
   const [angle, setAngle] = useState(0);
@@ -137,11 +144,11 @@ function Round({ date }) {
   }
   return <>
     <div className="golf-top">
-      <h2>{hole.name}</h2>
-      <p><b>{game.strokes + Number(rolling)}</b> högg</p>
+      <h2>{holeName}</h2>
+      <p><b>{game.strokes + Number(rolling)}</b>{t(" högg", " strokes")}</p>
     </div>
     <div className="golf-course">
-      <svg ref={board} viewBox={'0 0 ' + WIDTH + ' ' + HEIGHT} role="img" aria-label={'Golfvöllur: ' + hole.name}>
+      <svg ref={board} viewBox={'0 0 ' + WIDTH + ' ' + HEIGHT} role="img" aria-label={t("Golfvöllur: ", "Golf course: ") + holeName}>
         <defs>
           <clipPath id="putt-hedge-bounds"><rect x="3" y="3" width={WIDTH - 6} height={HEIGHT - 6} rx="7" /></clipPath>
           <pattern id="putt-grass" width="36" height="36" patternUnits="userSpaceOnUse">
@@ -177,29 +184,29 @@ function Round({ date }) {
           <circle cx={point[0]} cy={point[1]} r={BALL} fill="#fffafa" />
         </g>}
       </svg>
-      {!locked && <button type="button" className="golf-target" aria-label="Bolti. Opna stillingar fyrir högg"
+      {!locked && <button type="button" className="golf-target" aria-label={t("Bolti. Opna stillingar fyrir högg", "Ball. Open shot controls")}
         style={{ left: (point[0] / WIDTH * 100) + '%', top: (point[1] / HEIGHT * 100) + '%' }}
         onPointerDown={begin} onPointerMove={update} onPointerUp={e => release(e)}
         onPointerCancel={e => release(e, true)} onLostPointerCapture={e => release(e, true)}
         onClick={e => { if (e.detail === 0) setControls(true); }} />}
       {pull && <span className="golf-pull" aria-hidden="true">{pull.power}%</span>}
     </div>
-    <p className="golf-live" role="status">{game.finished ? <>Í holu! <strong>{game.strokes} högg.</strong></> : rolling ? 'Boltinn rúllar…' : 'Dragðu boltann aftur og slepptu.'}</p>
-    {game.best > 0 && <p className="golf-best">Best í dag: {game.best} högg.</p>}
+    <p className="golf-live" role="status">{game.finished ? <>{t("Í holu! ", "In the hole! ")}<strong>{game.strokes}{t(" högg.", " strokes.")}</strong></> : rolling ? t("Boltinn rúllar…", "Ball rolling…") : t("Dragðu boltann aftur og slepptu.", "Pull back from the ball and release.")}</p>
+    {game.best > 0 && <p className="golf-best">{t("Best í dag: ", "Best today: ")}{game.best}{t(" högg.", " strokes.")}</p>}
     <div className="golf-actions">
-      {game.finished || game.strokes > 0 ? <button type="button" onClick={reset} disabled={rolling}>{game.finished ? 'Spila aftur' : 'Byrja upp á nýtt'}</button> : null}
-      {game.best > 0 && <DailyShare value={'⛳ Pútt dagsins · ' + date + '\n' + game.best + ' högg\nhttps://solvihrafn.is/putt-dagsins/'} />}
-      {!game.finished && <button type="button" aria-expanded={controls} aria-controls="golf-keyboard" onClick={() => setControls(!controls)}>Stilla högg</button>}
+      {game.finished || game.strokes > 0 ? <button type="button" onClick={reset} disabled={rolling}>{game.finished ? t("Spila aftur", "Play again") : t("Byrja upp á nýtt", "Start over")}</button> : null}
+      {game.best > 0 && <DailyShare value={t("⛳ Pútt dagsins · ", "⛳ Daily Mini Golf · ") + date + '\n' + game.best + t(' högg\nhttps://solvihrafn.is/putt-dagsins/', (game.best === 1 ? ' stroke' : ' strokes') + '\nhttps://solvihrafn.is/daily-mini-golf/')} />}
+      {!game.finished && <button type="button" aria-expanded={controls} aria-controls="golf-keyboard" onClick={() => setControls(!controls)}>{t("Stilla högg", "Shot controls")}</button>}
     </div>
     {!game.finished && controls && <fieldset className="golf-controls" id="golf-keyboard" disabled={rolling}>
-      <legend>Stilla högg</legend>
-      <label htmlFor="golf-angle">Stefna: {angle}°</label>
+      <legend>{t("Stilla högg", "Shot controls")}</legend>
+      <label htmlFor="golf-angle">{t("Stefna: ", "Angle: ")}{angle}°</label>
       <input id="golf-angle" type="range" min="0" max="359" value={angle} onChange={e => setAngle(+e.target.value)} />
-      <p>0° upp, 90° til hægri, 180° niður, 270° til vinstri.</p>
-      <label htmlFor="golf-power">Kraftur: {power}%</label>
+      <p>{t("0° upp, 90° til hægri, 180° niður, 270° til vinstri.", "0° up, 90° right, 180° down, 270° left.")}</p>
+      <label htmlFor="golf-power">{t("Kraftur: ", "Power: ")}{power}%</label>
       <input id="golf-power" type="range" min="4" max="100" value={power} onChange={e => setPower(+e.target.value)} />
-      <button type="button" onClick={() => swing(angle, power)}>Slá</button>
-      <p>Staða á velli (frá efra vinstra horni): bolti {point.map(Math.round).join(', ')}; hola {hole.cup.join(', ')}. {hole.walls.map((w,i) => 'Veggur ' + (i+1) + ': ' + w.x + ', ' + w.y + ', ' + w.w + ' × ' + w.h + '.').join(' ')}</p>
+      <button type="button" onClick={() => swing(angle, power)}>{t("Slá", "Putt")}</button>
+      <p>{t("Staða á velli (frá efra vinstra horni): bolti ", "Course positions (from the top-left corner): ball ")}{point.map(Math.round).join(', ')}{t("; hola ", "; hole ")}{hole.cup.join(', ')}. {hole.walls.map((w,i) => t("Veggur ", "Wall ") + (i+1) + ': ' + w.x + ', ' + w.y + ', ' + w.w + ' × ' + w.h + '.').join(' ')}</p>
     </fieldset>}
     {game.best > 0 && <NextDaily current="putt" />}
   </>;

@@ -54,9 +54,9 @@ export function grade(order, round) {
   return { correct, score: correct.filter(Boolean).length };
 }
 
-export function shareLine(order, round) {
+export function shareLine(order, round, en = false) {
   const { correct, score } = grade(order, round);
-  return 'Hvað gerðist fyrst? #' + round.number + ' · ' + score + '/5\n' +
-    correct.map(ok => ok ? '🟩' : '⬜').join('') + '\n\nhttps://solvihrafn.is/hvad-gerdist-fyrst/';
+  return (en ? 'What Came First? #' : 'Hvað gerðist fyrst? #') + round.number + ' · ' + score + '/5\n' +
+    correct.map(ok => ok ? '🟩' : '⬜').join('') + '\n\nhttps://solvihrafn.is/' + (en ? 'what-came-first/' : 'hvad-gerdist-fyrst/');
 }
 

@@ -37,10 +37,10 @@ export function restore(raw,answer,dictionary){
   return result;
  }catch{return [];}
 }
-export function share(date,guesses,answer){
+export function share(date,guesses,answer,en=false){
  const state=status(guesses,answer);
  if(state==='new'||state==='started')return '';
  const symbols={exact:'🟩',present:'🟨',absent:'⬜'};
- return 'Orð dagsins · '+date.split('-').reverse().join('.')+' · '+(state==='solved'?guesses.length:'X')+'/6\n'+
-  guesses.map(guess=>grade(guess,answer).map(mark=>symbols[mark]).join('')).join('\n')+'\nhttps://solvihrafn.is/ord-dagsins/';
+ return (en?'Daily Slang · ':'Orð dagsins · ')+date.split('-').reverse().join('.')+' · '+(state==='solved'?guesses.length:'X')+'/6\n'+
+  guesses.map(guess=>grade(guess,answer).map(mark=>symbols[mark]).join('')).join('\n')+'\nhttps://solvihrafn.is/'+(en?'daily-slang/':'ord-dagsins/');
 }

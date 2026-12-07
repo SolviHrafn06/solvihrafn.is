@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
-import { dailyGames } from './daily-catalog.js';
-import { nextDailyGame, readDailyStatuses, statusLabels } from './daily-progress.mjs';
+import { gamesFor, localeHome } from './daily-catalog.js';
+import { useLocale, useCopy } from './site-locale';
+import { readDailyStatuses, statusLabels } from './daily-progress.mjs';
 
 function useDailyStatuses() {
   const [status, setStatus] = useState(null);
@@ -40,34 +41,39 @@ export function DailyProgressProvider({ children }) {
 }
 
 export function DailyStatus({ game }) {
+  const locale = useLocale();
   const status = useContext(DailyProgress)?.[game];
-  return <span className="daily-card-status" data-status={status} aria-hidden={!status}>{status ? statusLabels[status] : ''}</span>;
+  return <span className="daily-card-status" data-status={status} aria-hidden={!status}>{status ? (locale === 'en' ? ({new:'Not played', started:'In progress', solved:'Solved', ended:'Played'}[status]) : statusLabels[status]) : ''}</span>;
 }
 
 export function NextDaily({ current }) {
   const status = useDailyStatuses();
-  const next = dailyGames.find(game => game.id === nextDailyGame(current, status ?? {}));
-  return <Link className="daily-next" href={next?.href ?? '/'} prefetch={false}>
-    {next ? <>Næst: {next.name} <span aria-hidden="true">→</span></> : <>Allir daglegir leikir <span aria-hidden="true">→</span></>}
+  const locale = useLocale(), t = useCopy();
+  const games = gamesFor(locale), at = games.findIndex(game => game.id === current);
+  const rest = [...games.slice(at + 1), ...games.slice(0, Math.max(0, at))];
+  const next = rest.find(game => !['solved','ended'].includes(status?.[locale === 'en' && game.id === 'ord' ? 'slang' : locale === 'en' && game.id === 'tengingar' ? 'word-groups' : game.id]));
+  return <Link className="daily-next" href={next?.href ?? localeHome(locale)} prefetch={false}>
+    {next ? <>{t('Næst:', 'Next:')} {next.name} <span aria-hidden="true">→</span></> : <>{t('Allir daglegir leikir', 'All daily games')} <span aria-hidden="true">→</span></>}
   </Link>;
 }
 
 export function DailyShare({ value }) {
+  const t = useCopy();
   const dialog = useRef(null), field = useRef(null);
   const title = useId();
   const [status, setStatus] = useState('');
   async function copy() {
-    try { await navigator.clipboard.writeText(value); setStatus('Afritað!'); }
-    catch { field.current?.focus(); field.current?.select(); setStatus('Veldu „Afrita“ til að afrita textann.'); }
+    try { await navigator.clipboard.writeText(value); setStatus(t('Afritað!', 'Copied!')); }
+    catch { field.current?.focus(); field.current?.select(); setStatus(t('Veldu „Afrita“ til að afrita textann.', 'Copy the selected text.')); }
   }
   return <>
-    <button className="daily-share" type="button" aria-haspopup="dialog" onClick={() => { setStatus(''); dialog.current?.showModal(); }}>Deila</button>
+    <button className="daily-share" type="button" aria-haspopup="dialog" onClick={() => { setStatus(''); dialog.current?.showModal(); }}>{t('Deila','Share')}</button>
     <dialog className="daily-share-dialog" ref={dialog} aria-labelledby={title}>
-      <h2 id={title}>Deila</h2>
-      <textarea ref={field} value={value} readOnly rows={5} aria-label="Texti til að deila" />
+      <h2 id={title}>{t('Deila','Share')}</h2>
+      <textarea ref={field} value={value} readOnly rows={5} aria-label={t('Texti til að deila','Text to share')} />
       <div className="daily-share-actions">
-        <button type="button" onClick={copy} autoFocus>Afrita texta</button>
-        <button type="button" onClick={() => dialog.current?.close()}>Loka</button>
+        <button type="button" onClick={copy} autoFocus>{t('Afrita texta','Copy text')}</button>
+        <button type="button" onClick={() => dialog.current?.close()}>{t('Loka','Close')}</button>
       </div>
       <p role="status">{status}</p>
     </dialog>

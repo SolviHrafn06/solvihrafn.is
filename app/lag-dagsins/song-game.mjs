@@ -244,18 +244,19 @@ export function shareRows({ guesses, shown, actions }) {
   }).concat(actions == null && shown ? [`💡 ×${shown}`] : []);
 }
 
-export function formatShareResult({ date, guesses, shown, actions, solved = true, endlessRound }) {
+export function formatShareResult({ date, guesses, shown, actions, solved = true, endlessRound, en = false }) {
   const endless = endlessRound != null;
+  const url = en ? 'https://solvihrafn.is/daily-song/' : SHARE_URL;
   const grid = shareRows({ guesses, shown, actions });
   if (endless) {
     // Reaching the next song means every previous song in this run was solved.
     const score = endlessRound - (solved ? 0 : 1);
-    const label = `Lag dagsins · Endalaust · ${score} ${score === 1 ? 'lag' : 'lög'} rétt`;
-    return [label, ...(grid.length ? [`Lag ${endlessRound} · ${solved ? guesses.length : 'X'}/${ENDLESS_TRIES}`, ...grid] : []), '', SHARE_URL].join('\n');
+    const label = en ? 'Daily Song Guess · Endless · ' + score + ' correct' : `Lag dagsins · Endalaust · ${score} ${score === 1 ? 'lag' : 'lög'} rétt`;
+    return [label, ...(grid.length ? [`${en ? 'Song' : 'Lag'} ${endlessRound} · ${solved ? guesses.length : 'X'}/${ENDLESS_TRIES}`, ...grid] : []), '', url].join('\n');
   }
-  const label = `Lag dagsins #${1 + (Date.parse(date) - Date.parse(FIRST_DATE)) / DAY_MS} · ${date.split('-').reverse().join('.')}`;
+  const label = `${en ? 'Daily Song Guess' : 'Lag dagsins'} #${1 + (Date.parse(date) - Date.parse(FIRST_DATE)) / DAY_MS} · ${date.split('-').reverse().join('.')}`;
   const used = guesses.length + shown;
-  return [`${label} · ${solved ? used : 'X'}/${MAX_TRIES}`, ...grid, '', `${SHARE_URL}?date=${date}`].join('\n');
+  return [`${label} · ${solved ? used : 'X'}/${MAX_TRIES}`, ...grid, '', `${url}?date=${date}`].join('\n');
 }
 
 // How a guessed song relates to the answer. 'up' means the answer is newer/longer than the guess.

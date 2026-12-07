@@ -22,8 +22,8 @@ test('homepage reads real daily progress and ignores earlier days and endless pl
     'skak-dagsins:2026-12-05:abcdef:result': '{"result":"revealed"}',
     'skak-dagsins:2026-12-05:abcdef': '{"result":"playing","cursor":3}',
   }), date);
-  assert.deepEqual(statuses,{sudoku:'solved',ord:'started',domino:'new',lag:'started',wiki:'solved',skak:'ended',fyrst:'new',tengingar:'new',tolur:'new',putt:'new'});
-  assert.deepEqual(readDailyStatuses(store({}),date),{sudoku:'new',ord:'new',domino:'new',lag:'new',wiki:'new',skak:'new',fyrst:'new',tengingar:'new',tolur:'new',putt:'new'});
+  assert.deepEqual(statuses,{sudoku:'solved',ord:'started',domino:'new',lag:'started',wiki:'solved',skak:'ended',fyrst:'new',tengingar:'new',tolur:'new',putt:'new',slang:'new','word-groups':'new'});
+  assert.deepEqual(readDailyStatuses(store({}),date),{sudoku:'new',ord:'new',domino:'new',lag:'new',wiki:'new',skak:'new',fyrst:'new',tengingar:'new',tolur:'new',putt:'new',slang:'new','word-groups':'new'});
 });
 test('next game skips completed dailies and never links back to the current game', () => {
   assert.equal(nextDailyGame('lag',{wiki:'ended',skak:'started'}),'skak');

@@ -140,7 +140,8 @@ export const formatTime = ms => {
 export const isBetter = (result, best) => !best || result.clicks < best.clicks ||
   (result.clicks === best.clicks && result.ms < best.ms);
 
-export function raceShare(race, result) {
+export function raceShare(race, result, en = false) {
+  if (en) return ['Daily Wikipedia Race' + (race.day ? ' #' + race.day : ' · Endless'), race.from + ' → ' + race.to, result.clicks + (result.clicks === 1 ? ' click · ' : ' clicks · ') + formatTime(result.ms), 'https://solvihrafn.is/daily-wikipedia-race/'].join('\n');
   return [
     race.date ? 'Wiki-hlaup #' + race.day : 'Wiki-hlaup \u00b7 Endalaust spil',
     race.from + ' → ' + race.to,

@@ -6,7 +6,7 @@ export const statusLabels = { new: 'Óspilað', started: 'Í gangi', solved: 'Le
 const parse = value => { try { return JSON.parse(value); } catch { return null; } };
 
 export function readDailyStatuses(storage, date) {
-  const status = Object.fromEntries(dailyOrder.map(id => [id, 'new']));
+  const status = Object.fromEntries([...dailyOrder, 'slang', 'word-groups'].map(id => [id, 'new']));
   if (!storage) return status;
   const rank = { new: 0, started: 1, ended: 2, solved: 3 };
   const record = (id, value) => { if (rank[value] > rank[status[id]]) status[id] = value; };
@@ -42,7 +42,7 @@ export function readDailyStatuses(storage, date) {
       else if (v?.result === 'playing' && (v.cursor > 1 || v.mistakes > 0 || v.hints > 0)) record('skak', 'started');
     }
   }
-  for (const id of dailyOrder) {
+  for (const id of [...dailyOrder, 'slang', 'word-groups']) {
     const entry = parse(storage.getItem('daily-game:' + id + ':' + date));
     if (['started', 'solved', 'ended'].includes(entry?.status)) record(id, entry.status);
   }
@@ -55,8 +55,12 @@ export function nextDailyGame(current, status) {
   return order.find(id => status[id] !== 'solved' && status[id] !== 'ended') ?? null;
 }
 
-export function chessShareText(date, progress) {
+export function chessShareText(date, progress, en = false) {
   if (progress.result !== 'solved' && progress.result !== 'revealed') return '';
+  if (en) {
+    const score = progress.result === 'solved' ? '✅ Solved\nMistakes: ' + progress.mistakes + ' · Hints: ' + progress.hints : '⬜ Gave up';
+    return 'Daily Chess Puzzle · ' + date + '\n' + score + '\n\nhttps://solvihrafn.is/daily-chess-puzzle/';
+  }
   const result = progress.result === 'solved' ? '✅ Leyst' : '⬜ Gafst upp';
   const counts = progress.result === 'solved' ? '\nMistök: ' + progress.mistakes + ' · Vísbendingar: ' + progress.hints : '';
   return 'Skák dagsins · ' + date.split('-').reverse().join('.') + '\n' + result + counts +

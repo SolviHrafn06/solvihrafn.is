@@ -16,3 +16,15 @@ Planning: right-click a square or right-drag an arrow on desktop. Shift, Alt and
 
 - Tengingar, Náðu tölunni, and Pútt dagsins are static routes. Their homepage badges read the daily-game records saved in the player's browser.
 - To run all game tests in PowerShell: $tests = Get-ChildItem app,server -Recurse -File -Filter '*.test.mjs' | ForEach-Object FullName; node --test @tests
+
+## English and Icelandic versions
+
+- English is at `/`. Icelandic is at `/is/`, and the original Icelandic game URLs still work. The language toggle takes you to the corresponding game. Both versions share daily progress where the puzzle is the same; Daily Slang and Daily Word Groups use separate saves.
+- Add new game pairs in `app/daily-catalog.js` so navigation, localized metadata, and the sitemap stay in sync. Stable game URLs are listed in `/sitemap.xml`.
+- Daily Slang uses a reviewed answer list and original clues. The accepted guesses combine the MIT-licensed `word-list` v4.1.0 (license included) with a separate snapshot of English Wiktionary five-letter headwords under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [Daily Slang data notes](app/ord-dagsins/README.md) for attribution and refresh instructions. Nothing is fetched while a player guesses.
+
+### Hosting and AdSense
+
+- The GitHub Pages workflow still exports to `out/`. For a Netlify preview, import this repository; `netlify.toml` runs the pnpm build and Netlify's environment leaves Next.js static-export mode disabled. Test the preview before changing the domain DNS. The separate game API still uses the existing upstream; this config does not migrate the API service.
+- After deploying to the real domain, verify ownership in Search Console and submit `https://solvihrafn.is/sitemap.xml`. Request indexing for the English homepage and key games.
+- No ads or analytics are enabled. To apply for AdSense, verify the real domain with your Google-provided `ads.txt` record or verification meta tag. After approval, configure consent, update Privacy to describe actual providers, and load ads only on English pages with suitable content. Do not put ad code in the shared layout. Skip Daily Slang in the initial ad rollout; linked definitions may be explicit.

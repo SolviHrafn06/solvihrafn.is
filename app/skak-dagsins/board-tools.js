@@ -1,3 +1,4 @@
+import {useCopy} from '../site-locale';
 import { point } from './planning.mjs';
 
 const inks = { yellow: '#e3a72b', red: '#d54b40', blue: '#247bb7', green: '#438755' };
@@ -27,17 +28,18 @@ export function MarkLayer({ marks, flipped }) {
 }
 
 export function MarkerTools({ color, setColor, clear, hasMarks, flip, dots, setDots }) {
+  const t = useCopy();
   return <div className="skak-mark-tools">
-    <div className="skak-mark-buttons" role="group" aria-label="Merkingar á borði">
-      {Object.keys(inks).map(ink => <button key={ink} className="skak-color" type="button" aria-label={labels[ink]}
+    <div className="skak-mark-buttons" role="group" aria-label={t('Merkingar á borði','Board markings')}>
+      {Object.keys(inks).map(ink => <button key={ink} className="skak-color" type="button" aria-label={t(labels[ink], {yellow:'Yellow',red:'Red',blue:'Blue',green:'Green'}[ink])}
         aria-pressed={color === ink} onClick={() => setColor(ink)}><span style={{ backgroundColor: inks[ink] }} /></button>)}
-      <button type="button" onClick={clear} disabled={!hasMarks}>Hreinsa</button>
+      <button type="button" onClick={clear} disabled={!hasMarks}>{t('Hreinsa','Clear')}</button>
     </div>
     <div className="skak-mark-buttons">
-      <button type="button" onClick={flip}>Snúa borði</button>
-      <button type="button" aria-pressed={dots} onClick={() => setDots(!dots)}>Sýna löglega leiki</button>
+      <button type="button" onClick={flip}>{t('Snúa borði','Flip board')}</button>
+      <button type="button" aria-pressed={dots} onClick={() => setDots(!dots)}>{t('Sýna löglega leiki','Show legal moves')}</button>
     </div>
-    <p>Með mús: hægrismelltu á reit eða dragðu til að teikna ör.</p>
+    <p>{t('Með mús: hægrismelltu á reit eða dragðu til að teikna ör.','Right-click a square or drag to draw an arrow.')}</p>
   </div>;
 }
 

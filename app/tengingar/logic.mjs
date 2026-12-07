@@ -1,3 +1,4 @@
+import { englishBoards } from './english-boards.mjs';
 import { boards } from './boards.mjs';
 import { hardBoards } from './hard-boards.mjs';
 
@@ -6,16 +7,17 @@ const FIRST_DAY = Date.UTC(2026, 11, 5);
 const emoji = ['🟨', '🟩', '🟦', '🟪'];
 
 export const dateKey = () => new Date().toISOString().slice(0, 10);
-export const storageKey = (day) => 'daily-game:tengingar:' + day;
+export const storageKey = (day, en = false) => 'daily-game:' + (en ? 'word-groups:' : 'tengingar:') + day;
 export const fresh = () => ({ actions: [], solved: [], mistakes: 0, guesses: [], status: null });
 
 const HARD_START = '2026-12-05';
 const wrapIndex = (offset, length) => ((offset % length) + length) % length;
 
-export function puzzleFor(day, savedValue = null) {
+export function puzzleFor(day, savedValue = null, en = false) {
   const offset = Math.floor((Date.parse(day) - FIRST_DAY) / DAY);
   const seed = (offset * 87719 + 71591) >>> 0;
   const board = (groups, id) => ({ id, number: offset + 1, groups, words: groups.flatMap(group => group.words), seed });
+  if (en) { const index = wrapIndex(offset, englishBoards.length); return board(englishBoards[index], 'en-' + index); }
   const legacy = board(boards[wrapIndex(offset, boards.length)], 'starter');
   if (day < HARD_START) return legacy;
   // Preserve games saved before the new set shipped, including today's in-progress game.
@@ -82,8 +84,8 @@ export function restore(puzzle, value) {
   }
 }
 
-export function shareText(puzzle, state, day, link) {
-  const title = 'Tengingar • ' + day.split('-').reverse().join('.');
+export function shareText(puzzle, state, day, link, en = false) {
+  const title = (en ? 'Daily Word Groups • ' : 'Tengingar • ') + day.split('-').reverse().join('.');
   const grid = state.guesses.map(row => row.map(group => emoji[group]).join(''));
   return [title, state.solved.length + '/4', ...grid, link].join('\n');
 }

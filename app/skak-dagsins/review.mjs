@@ -5,7 +5,7 @@ const captures = { p: 'peð', n: 'riddara', b: 'biskup', r: 'hrók', q: 'drottni
 const promotedTo = { n: 'riddara', b: 'biskupi', r: 'hróki', q: 'drottningu' };
 const material = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
-export function explainSolution(puzzle, alternate = null) {
+export function explainSolution(puzzle, alternate = null, en = false) {
   const board = boardAt(puzzle, 1);
   const side = board.turn();
   const taken = [], lost = [];
@@ -18,6 +18,19 @@ export function explainSolution(puzzle, alternate = null) {
       forced ??= move.san;
     }
     last = move;
+  }
+
+  if (en) {
+    const piece = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+    const color = side === 'w' ? 'White' : 'Black';
+    if (board.isCheckmate() && last?.color === side)
+      return last.promotion ? 'The pawn promotes to a ' + piece[last.promotion] + ' on ' + last.to + ' and gives checkmate.' :
+        'The ' + piece[last.piece] + ' moves to ' + last.to + ' and gives checkmate.';
+    if (taken.length === 1 && lost.length === 1 && material[taken[0]] > material[lost[0]])
+      return color + ' wins a ' + piece[taken[0]] + ' for a ' + piece[lost[0]] + '.';
+    if (taken.length === 1 && !lost.length && taken[0] !== 'p')
+      return color + ' wins a ' + piece[taken[0]] + ' without giving up any material.';
+    return forced ? 'After ' + forced + ', the opponent has only one legal move.' : null;
   }
 
   if (board.isCheckmate() && last?.color === side) {

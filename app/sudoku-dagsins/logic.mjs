@@ -96,4 +96,4 @@ export function offsetCell(i,key){
  else if(key==='ArrowRight')c=(c+1)%9;
  return r*9+c;
 }
-export const shareText=date=>'Sudoku dagsins · '+date.split('-').reverse().join('.')+'\n✓ Leyst\nhttps://solvihrafn.is/sudoku-dagsins/';
+export const shareText=(date,en=false)=>en ? 'Daily Sudoku · '+date+'\n✓ Solved\nhttps://solvihrafn.is/daily-sudoku/' : 'Sudoku dagsins · '+date.split('-').reverse().join('.')+'\n✓ Leyst\nhttps://solvihrafn.is/sudoku-dagsins/';

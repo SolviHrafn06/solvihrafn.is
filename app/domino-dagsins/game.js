@@ -1,4 +1,6 @@
 'use client';
+
+import { useCopy } from '../site-locale';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {DailyShare,NextDaily} from '../daily-ui';
 import {LEVELS,dayKey,dailyPuzzle,xy,neighbor,makeBoard,clueText,badge} from './logic.mjs';
@@ -6,6 +8,8 @@ import {LEVELS,dayKey,dailyPuzzle,xy,neighbor,makeBoard,clueText,badge} from './
 import {opposite,contactAngle,turnStep} from './gesture.mjs';
 
 const dots=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const LEVELS_EN={easy:'Easy',medium:'Medium',hard:'Hard'};
+const directionEn=['right','down','left','up'];
 const arrows=['→','↓','←','↑'],direction=['hægri','niður','vinstri','upp'];
 const empty=p=>p.tiles.map(()=>null);
 function Pip({value}){return <span className="pips-dots" aria-hidden="true">{Array.from({length:9},(_,n)=><i key={n} data-fill={dots[value].includes(n)}/>)}</span>}
@@ -24,6 +28,7 @@ function write(date,level,places,solved){
  }catch{}
 }
 export default function Game(){
+  const t = useCopy();
  const [date,setDate]=useState('');
  const [level,setLevel]=useState('medium');
  useEffect(()=>{
@@ -32,21 +37,22 @@ export default function Game(){
   return()=>{clearInterval(id);window.removeEventListener('focus',tick);};
  },[]);
  return <main id="main" className="wrap pips-page">
-  <header className="pips-title"><h1>Dómínó dagsins</h1><p>Fylltu borðið þannig að allar reglurnar standist.</p></header>
-  <div className="pips-levels" role="group" aria-label="Erfiðleikastig">
-   {Object.entries(LEVELS).map(([id,name])=><button key={id} type="button" aria-pressed={id===level} onClick={()=>setLevel(id)}>{name}</button>)}
+  <header className="pips-title"><h1>{t("Dómínó dagsins", "Daily Dominoes")}</h1><p>{t("Fylltu borðið þannig að allar reglurnar standist.", "Fill the board so every region follows its rule.")}</p></header>
+  <div className="pips-levels" role="group" aria-label={t("Erfiðleikastig", "Difficulty")}>
+   {Object.entries(t(LEVELS,LEVELS_EN)).map(([id,name])=><button key={id} type="button" aria-pressed={id===level} onClick={()=>setLevel(id)}>{name}</button>)}
   </div>
-  {date?<Board key={date+':'+level} date={date} level={level}/>:<p role="status">Hleð þraut…</p>}
-  <details className="pips-rules"><summary>Reglur</summary>
-   <p>Dragðu kubb á borðið. Haltu í kubbinn með einum fingri og snúðu honum með öðrum. Slepptu þegar kubburinn liggur rétt. Þú getur líka valið kubb, ýtt á Snúa og síðan á reit.</p>
-   <p>Dragðu kubb aftur í bakkann til að taka hann upp.</p>
-   <p>Talan í horni svæðis segir hvað punktarnir eiga að vera margir samtals. <b>=</b> þýðir sami fjöldi í hverjum reit, <b>≠</b> þýðir að engir tveir reitir mega hafa sama fjölda. <b>&lt;</b> og <b>&gt;</b> segja hvort heildin eigi að vera minni eða meiri en talan.</p>
-   <p>Með lyklaborði geturðu fært þig um borðið með örvatökkunum og snúið dómínói með R.</p>
+  {date?<Board key={date+':'+level} date={date} level={level}/>:<p role="status">{t("Hleð þraut…", "Loading puzzle…")}</p>}
+  <details className="pips-rules"><summary>{t("Reglur", "Rules")}</summary>
+   <p>{t("Dragðu kubb á borðið. Haltu í kubbinn með einum fingri og snúðu honum með öðrum. Slepptu þegar kubburinn liggur rétt. Þú getur líka valið kubb, ýtt á Snúa og síðan á reit.", "Drag a domino onto the board. Hold it with one finger and turn it with another, then let go to place it. You can also select a domino, press Rotate, and pick a square.")}</p>
+   <p>{t("Dragðu kubb aftur í bakkann til að taka hann upp.", "Drag a domino back to the tray to take it off the board.")}</p>
+   <p>{t("Talan í horni svæðis segir hvað punktarnir eiga að vera margir samtals. ", "The number in the corner of a region tells you how many dots it should add up to. ")}<b>=</b>{t(" þýðir sami fjöldi í hverjum reit, ", " means each square must have the same number of dots. ")}<b>≠</b>{t(" þýðir að engir tveir reitir mega hafa sama fjölda. ", " means no two squares can have the same number. ")}<b>&lt;</b> og <b>&gt;</b>{t(" segja hvort heildin eigi að vera minni eða meiri en talan.", " mean the total must be less than or greater than the clue.")}</p>
+   <p>{t("Með lyklaborði geturðu fært þig um borðið með örvatökkunum og snúið dómínói með R.", "Use the arrow keys to move around the board and R to rotate a domino.")}</p>
   </details>
  </main>
 }
 
 function Board({date,level}){
+  const t = useCopy();
  const puzzle=useMemo(()=>dailyPuzzle(date,level),[date,level]);
  const [places,setPlaces]=useState(()=>{
   const saved=read(date)[level]?.places;
@@ -149,7 +155,7 @@ function Board({date,level}){
    if(next[d.id]?.at===at&&next[d.id]?.dir===d.dir)return;
    next[d.id]={at,dir:d.dir};setCursor(at);
   }else{
-   if(at>=0)setNote('Dómínóið kemst ekki fyrir hér.');
+   if(at>=0)setNote(t("Dómínóið kemst ekki fyrir hér.", "That domino won’t fit here."));
    return;
   }
   setTile(null);setDir(d.dir);save(next);
@@ -166,8 +172,8 @@ function Board({date,level}){
   const result=makeBoard(puzzle,next);
   setPlaces(result.valid);
   write(date,level,result.valid,result.solved);
-  if(result.solved)setNote('Þrautin er leyst!');
-  else if(result.valid.every(Boolean))setNote('Borðið er fullt en ekki allar reglurnar standast.');
+  if(result.solved)setNote(t("Þrautin er leyst!", "Puzzle solved!"));
+  else if(result.valid.every(Boolean))setNote(t("Borðið er fullt en ekki allar reglurnar standast.", "The board is full, but some rules aren’t met."));
   else setNote('');
  }
  function select(id){setTile(id===tile?null:id);setNote('');}
@@ -180,14 +186,14 @@ function Board({date,level}){
   if(board.solved)return;
   const id=board.owners[at];
   if(id>=0){
-   if(tile!==null){setNote('Reiturinn er upptekinn. Veldu auðan reit.');return;}
+   if(tile!==null){setNote(t("Reiturinn er upptekinn. Veldu auðan reit.", "That square is occupied. Pick an empty one."));return;}
    const next=[...places];next[id]=null;
    setTile(id);setDir(places[id].dir);save(next);
    return;
   }
-  if(tile===null){setNote('Veldu dómínó fyrst.');return;}
+  if(tile===null){setNote(t("Veldu dómínó fyrst.", "Choose a domino first."));return;}
   const to=neighbor(at,dir);
-  if(!groups.has(to)||board.owners[to]>=0){setNote('Dómínóið kemst ekki fyrir hér. Prófaðu að snúa því.');return;}
+  if(!groups.has(to)||board.owners[to]>=0){setNote(t("Dómínóið kemst ekki fyrir hér. Prófaðu að snúa því.", "That domino won’t fit here. Try rotating it."));return;}
   const next=[...places];next[tile]={at,dir};setTile(null);save(next);
  }
  function keyboard(e){
@@ -208,10 +214,10 @@ function Board({date,level}){
  }
  return <section className="pips-wrap" onKeyDown={keyboard} onClickCapture={suppressClick}
   data-touch-holding={holding} onPointerDownCapture={startContact} onPointerMove={moveDrag} onPointerUp={finishDragUp} onPointerCancel={e=>finishDrag(e,true)}
-  onLostPointerCapture={e=>finishDrag(e,true)} aria-label={LEVELS[level]}>
-  <div className="pips-board-header"><b>{board.solved?'Leyst!':done+' af '+places.length+' dómínóum'}</b><span>{LEVELS[level]}</span></div>
-  {!board.solved&&<p className="pips-touch-hint">Dragðu með einum fingri. Notaðu tvo fingur til að snúa kubbnum.</p>}
-  <div className="pips-board" aria-label="Dómínóborð" style={{'--cols':cols,'--rows':rows}} onMouseLeave={()=>setHover(null)}>
+  onLostPointerCapture={e=>finishDrag(e,true)} aria-label={t(LEVELS,LEVELS_EN)[level]}>
+  <div className="pips-board-header"><b>{board.solved?t("Leyst!", "Solved!"):done+t(' af ',' of ')+places.length+t(" dómínóum", " dominoes placed")}</b><span>{t(LEVELS,LEVELS_EN)[level]}</span></div>
+  {!board.solved&&<p className="pips-touch-hint">{t("Dragðu með einum fingri. Notaðu tvo fingur til að snúa kubbnum.", "Drag with one finger. Use two fingers to rotate the domino.")}</p>}
+  <div className="pips-board" aria-label={t("Dómínóborð", "Domino board")} style={{'--cols':cols,'--rows':rows}} onMouseLeave={()=>setHover(null)}>
    {puzzle.cells.map(c=>{
     const [x,y]=xy(c),g=groups.get(c),region=puzzle.regions[g],owner=board.owners[c],value=board.values[c];
     const right=neighbor(c,0),down=neighbor(c,1),first=region.cells[0]===c;
@@ -224,7 +230,7 @@ function Board({date,level}){
      data-occupied={occupied} data-bad={wrong}
      data-region-right={groups.get(right)===g} data-region-down={groups.get(down)===g}
      data-region-left={groups.get(neighbor(c,2))===g} data-region-up={groups.get(neighbor(c,3))===g}
-     aria-label={'Röð '+(y-minY+1)+', dálkur '+(x-minX+1)+': '+(value>=0?value+' punktar':'auður reitur')+'. Svæði '+(g+1)+'. '+clueText(region)+(wrong?'. Svæðið stenst ekki regluna.':'')}
+     aria-label={t("Röð ", "Row ")+(y-minY+1)+t(", dálkur ", ", column ")+(x-minX+1)+': '+(value>=0?value+t(' punktar',' dots'):t("auður reitur", "empty square"))+t(". Svæði ", ". Region ")+(g+1)+'. '+clueText(region,t(false,true))+(wrong?t(". Svæðið stenst ekki regluna.", ". This region does not meet its rule."):'')}
      style={{gridColumn:x-minX+1,gridRow:y-minY+1}} onMouseEnter={()=>setHover(c)} onFocus={()=>setCursor(c)} onPointerDown={occupied?e=>beginDrag(e,owner,c):undefined} onClick={()=>{setCursor(c);activate(c);}}>
       {first&&<span className="pips-clue">{badge(region)}</span>}
     </button>;
@@ -246,21 +252,21 @@ function Board({date,level}){
     <TileFace values={puzzle.tiles[drag.id]} dir={drag.dir}/>
   </span>}
   {!board.solved&&<>
-   <div className="pips-hand" role="group" aria-label="Dómínó til að raða">
+   <div className="pips-hand" role="group" aria-label={t("Dómínó til að raða", "Domino tray")}>
     {puzzle.tiles.map(([a,b],id)=>places[id]?null:<button key={id} type="button" className="pips-piece" data-tile={id}
      data-moving={drag?.id===id} aria-pressed={tile===id} onPointerDown={e=>beginDrag(e,id)}
-     onClick={()=>select(id)} aria-label={a+' og '+b+' punktar'}>
+     onClick={()=>select(id)} aria-label={a+t(' og ',' and ')+b+t(' punktar',' dots')}>
       <TileFace values={puzzle.tiles[id]}/>
     </button>)}
-    {done===places.length&&<span className="pips-tray-empty">Dragðu kubb hingað til að taka hann upp.</span>}
+    {done===places.length&&<span className="pips-tray-empty">{t("Dragðu kubb hingað til að taka hann upp.", "Drag a domino here to remove it.")}</span>}
    </div>
    <div className="pips-actions">
-    <button type="button" disabled={activeTile===null} onClick={rotate}>Snúa {arrows[drag?.dir??dir]}</button>
-    <button type="button" disabled={!hist.length} onClick={undo}>Afturkalla</button>
-    <button type="button" disabled={!done} onClick={()=>{setTile(null);save(empty(puzzle));}}>Byrja aftur</button>
+    <button type="button" disabled={activeTile===null} onClick={rotate}>{t("Snúa ", "Rotate ")}{arrows[drag?.dir??dir]}</button>
+    <button type="button" disabled={!hist.length} onClick={undo}>{t("Afturkalla", "Undo")}</button>
+    <button type="button" disabled={!done} onClick={()=>{setTile(null);save(empty(puzzle));}}>{t("Byrja aftur", "Start over")}</button>
    </div>
   </>}
-  <p className="pips-status" role="status">{note||(drag?.touch?'Snúðu kubbnum með tveimur fingrum.':!board.solved&&(tile===null?(regionsWrong?'Svæði merkt rauðu standast ekki reglurnar.':'Dragðu dómínó á borðið eða veldu kubb.') :puzzle.tiles[tile].join(' og ')+' punktar valdir. Seinni helmingurinn fer '+direction[dir]+'.'))}</p>
-  {board.solved&&<div className="pips-actions"><DailyShare value={'Dómínó dagsins · '+date.split('-').reverse().join('.')+'\n'+LEVELS[level]+' ✓\nhttps://solvihrafn.is/domino-dagsins/'}/><NextDaily current="domino"/></div>}
+  <p className="pips-status" role="status">{note||(drag?.touch?t("Snúðu kubbnum með tveimur fingrum.", "Twist with two fingers to rotate."):!board.solved&&(tile===null?(regionsWrong?t("Svæði merkt rauðu standast ekki reglurnar.", "The regions marked in red don’t match their clues."):t("Dragðu dómínó á borðið eða veldu kubb.", "Drag a domino onto the board or select one.")) :puzzle.tiles[tile].join(t(' og ',' and '))+t(" punktar valdir. Seinni helmingurinn fer ", " dots selected. Second half points ")+t(direction,directionEn)[dir]+'.'))}</p>
+  {board.solved&&<div className="pips-actions"><DailyShare value={t("Dómínó dagsins · ", "Daily Dominoes · ")+date.split('-').reverse().join('.')+'\n'+t(LEVELS,LEVELS_EN)[level]+t(' ✓\nhttps://solvihrafn.is/domino-dagsins/',' ✓\nhttps://solvihrafn.is/daily-dominoes/')}/><NextDaily current="domino"/></div>}
  </section>
 }

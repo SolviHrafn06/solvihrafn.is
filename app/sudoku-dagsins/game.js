@@ -1,5 +1,7 @@
 'use client';
 
+import { useCopy } from '../site-locale';
+
 import {useEffect,useRef,useState} from 'react';
 import {DailyShare,NextDaily} from '../daily-ui';
 import {completed,conflicts,dayKey,freshRun,generateSudoku,move,noteBit,offsetCell,padNumbers,relatedTo,restore,shareText} from './logic.mjs';
@@ -10,6 +12,7 @@ function write(key,run,status){
 }
 
 export default function Sudoku(){
+  const t = useCopy();
  const [date,setDate]=useState('');
  useEffect(()=>{
   const tick=()=>setDate(dayKey());
@@ -20,13 +23,14 @@ export default function Sudoku(){
  },[]);
  return <>
   <header className="sudoku-head">
-   <h1>Sudoku dagsins</h1>
-   <p>Fylltu inn 1–9, einu sinni í hverja röð, dálk og 3 × 3 reit.</p>
+   <h1>{t("Sudoku dagsins", "Daily Sudoku")}</h1>
+   <p>{t("Fylltu inn 1–9, einu sinni í hverja röð, dálk og 3 × 3 reit.", "Fill in 1–9, using each digit once per row, column and 3 × 3 box.")}</p>
   </header>
-  {date?<Board key={date} date={date}/>:<p role="status">Hleð þraut…</p>}
+  {date?<Board key={date} date={date}/>:<p role="status">{t("Hleð þraut…", "Loading puzzle…")}</p>}
  </>;
 }
 function Board({date}){
+  const t = useCopy();
  const storageKey='daily-game:sudoku:'+date;
  const [{givens,solution}]=useState(()=>generateSudoku(date));
  const [run,setRun]=useState(()=>restore(read(storageKey),givens));
@@ -59,16 +63,16 @@ function Board({date}){
  function enter(n){
   if(solved)return;
   const next=move(run,givens,selected,n,pencil);
-  if(next===run){if(givens[selected])setUpdated('Þessari tölu er ekki hægt að breyta.');return;}
+  if(next===run){if(givens[selected])setUpdated(t("Þessari tölu er ekki hægt að breyta.", "You can’t change a given number."));return;}
   setHistory([...history.slice(-99),run]);
-  setUpdated(completed(next,solution)?'Leyst!':n===0?'Reitur hreinsaður.':'');
+  setUpdated(completed(next,solution)?t("Leyst!", "Solved!"):n===0?t("Reitur hreinsaður.", "Square cleared."):'');
   save(next);
  }
  function undo(){
   if(solved||!history.length)return;
   save(history.at(-1));
   setHistory(history.slice(0,-1));
-  setUpdated('Síðasti leikur afturkallaður.');
+  setUpdated(t("Síðasti leikur afturkallaður.", "Puzzle reset."));
  }
  function reset(){
   save(initial);
@@ -93,16 +97,16 @@ function Board({date}){
   }
  }
 
- return <section className="sudoku-game" aria-label="Sudoku-borð dagsins">
-  <div className="sudoku-meta"><time dateTime={date}>{date.split('-').reverse().join('.')}</time><span>{filled}/81 reitir fylltir</span></div>
-  <div className="sudoku-grid" role="grid" aria-label="Sudoku-borð" onKeyDown={handleKey}>
+ return <section className="sudoku-game" aria-label={t("Sudoku-borð dagsins", "Daily Sudoku board")}>
+  <div className="sudoku-meta"><time dateTime={date}>{date.split('-').reverse().join('.')}</time><span>{filled}{t("/81 reitir fylltir", "/81 squares filled")}</span></div>
+  <div className="sudoku-grid" role="grid" aria-label={t("Sudoku-borð", "Sudoku board")} onKeyDown={handleKey}>
    {padNumbers.map((r)=><div key={r} role="row" className="sudoku-row">
     {padNumbers.map(c=>{
      const i=(r-1)*9+c-1, value=run.values[i], notes=run.notes[i];
      const visibleNotes=padNumbers.filter(n=>notes&noteBit(n));
      return <button key={c} type="button" role="gridcell" tabIndex={i===selected?0:-1}
       ref={node=>{cells.current[i]=node}} onFocus={()=>{setSelected(i);setUpdated('')}} onClick={()=>setSelected(i)}
-      aria-label={'Röð '+r+', dálkur '+c+(value?', '+value:visibleNotes.length?', glósur '+visibleNotes.join(', '):', auður')+(givens[i]?', gefin tala':'')+(bad.has(i)?', talan er endurtekin':'')}
+      aria-label={t("Röð ", "Row ")+r+t(", dálkur ", ", column ")+c+(value?', '+value:visibleNotes.length?t(", glósur ", ", notes ")+visibleNotes.join(', '):t(", auður", ", empty"))+(givens[i]?t(", gefin tala", ", given number"):'')+(bad.has(i)?t(", talan er endurtekin", ", duplicate number"):'')}
       aria-selected={i===selected} aria-readonly={Boolean(givens[i])||solved}
       data-given={Boolean(givens[i])} data-related={relatedTo(i,selected)} data-match={value>0&&value===run.values[selected]} data-conflict={bad.has(i)}>
       {value||(!notes?null:<span className="sudoku-notes" aria-hidden="true">{padNumbers.map(n=><span key={n}>{notes&noteBit(n)?n:''}</span>)}</span>)}
@@ -111,20 +115,20 @@ function Board({date}){
    </div>)}
   </div>
   {solved?<div className="sudoku-win">
-   <p><strong>Leyst!</strong> Ný þraut á miðnætti.</p>
-   <div className="sudoku-actions"><DailyShare value={shareText(date)}/><NextDaily current="sudoku"/></div>
+   <p><strong>{t("Leyst!", "Solved!")}</strong>{t(" Ný þraut á miðnætti.", " New puzzle at midnight UTC.")}</p>
+   <div className="sudoku-actions"><DailyShare value={shareText(date,t(false,true))}/><NextDaily current="sudoku"/></div>
   </div>:<>
-   <div className="sudoku-keypad" aria-label="Veldu tölu">{padNumbers.map(n=><button type="button" key={n} onClick={()=>enter(n)}>{n}</button>)}</div>
+   <div className="sudoku-keypad" aria-label={t("Veldu tölu", "Choose a number")}>{padNumbers.map(n=><button type="button" key={n} onClick={()=>enter(n)}>{n}</button>)}</div>
    <div className="sudoku-tools">
-    <button type="button" aria-pressed={pencil} onClick={()=>setPencil(!pencil)}>Glósur</button>
-    <button type="button" onClick={()=>enter(0)}>Eyða</button>
-    <button type="button" disabled={!history.length} onClick={undo}>Afturkalla</button>
-    <button type="button" disabled={pristine} onClick={()=>resetDialog.current?.showModal()}>Byrja upp á nýtt</button>
+    <button type="button" aria-pressed={pencil} onClick={()=>setPencil(!pencil)}>{t("Glósur", "Notes")}</button>
+    <button type="button" onClick={()=>enter(0)}>{t("Eyða", "Erase")}</button>
+    <button type="button" disabled={!history.length} onClick={undo}>{t("Afturkalla", "Undo")}</button>
+    <button type="button" disabled={pristine} onClick={()=>resetDialog.current?.showModal()}>{t("Byrja upp á nýtt", "Start over")}</button>
    </div>
-   <details className="sudoku-help"><summary>Stýringar</summary><p>Veldu reit og sláðu inn tölu. Notaðu örvarnar til að færa þig milli reita. Ýttu á N til að kveikja eða slökkva á glósum fyrir auða reiti.</p></details>
+   <details className="sudoku-help"><summary>{t("Stýringar", "Controls")}</summary><p>{t("Veldu reit og sláðu inn tölu. Notaðu örvarnar til að færa þig milli reita. Ýttu á N til að kveikja eða slökkva á glósum fyrir auða reiti.", "Choose a square and enter a number. Use the arrow keys to move, and press N to toggle notes.")}</p></details>
    <dialog ref={resetDialog} className="sudoku-reset" aria-labelledby="sudoku-reset-title">
-    <h2 id="sudoku-reset-title">Byrja upp á nýtt?</h2><p>Tölurnar og glósurnar þínar verða hreinsaðar.</p>
-    <div className="sudoku-tools"><button autoFocus type="button" onClick={()=>resetDialog.current?.close()}>Hætta við</button><button type="button" onClick={reset}>Byrja upp á nýtt</button></div>
+    <h2 id="sudoku-reset-title">{t("Byrja upp á nýtt?", "Start over?")}</h2><p>{t("Tölurnar og glósurnar þínar verða hreinsaðar.", "This will clear your numbers and notes.")}</p>
+    <div className="sudoku-tools"><button autoFocus type="button" onClick={()=>resetDialog.current?.close()}>{t("Hætta við", "Cancel")}</button><button type="button" onClick={reset}>{t("Byrja upp á nýtt", "Start over")}</button></div>
    </dialog>
   </>}
   <p className="sudoku-sr" role="status">{updated}</p>
