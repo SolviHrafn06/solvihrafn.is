@@ -1,0 +1,34 @@
+'use client';
+
+import {useEffect,useState} from 'react';
+import Link from 'next/link';
+import {useCopy,useLocale} from '../site-locale';
+import {gamesFor,localeHome} from '../daily-catalog';
+import {newGameById} from './catalog.mjs';
+import '../daily-hundred/board-presentation.css';
+
+const featuredBoards = new Set(['knight-route','rook-route','bishop-route','ice-slide','arrow-trail','color-hop','portal-route','ridge-walk','laser-lab','parcel-run']);
+
+export default function FiftyGame({id,Round}) {
+  const locale = useLocale(), t = useCopy();
+  const [day,setDay] = useState('');
+  useEffect(() => {
+    const sync = () => setDay(new Date().toISOString().slice(0,10));
+    sync();
+    const timer = setInterval(sync,10000);
+    window.addEventListener('focus',sync);
+    return () => {clearInterval(timer);window.removeEventListener('focus',sync);};
+  }, []);
+  const game = gamesFor(locale).find(item=>item.id===id);
+  const details = newGameById[id];
+  return <main id="main" className={'wrap fifty-main fifty-'+id+(featuredBoards.has(id)?' board-presentation':'')}>
+    <header className="fifty-intro">
+      <Link href={localeHome(locale)}>{t('← Allir leikir','← All games')}</Link>
+      <h1>{game.name}</h1>
+      <p>{game.description}</p>
+      {day && <time dateTime={day}>{new Intl.DateTimeFormat(locale==='is'?'is-IS':'en-GB',{timeZone:'UTC',dateStyle:'long'}).format(new Date(day+'T00:00:00Z'))}</time>}
+    </header>
+    {day ? <Round id={id} day={day} key={id+':'+day+':'+locale} /> : <p role="status">{t('Sæki þrautina…','Loading today’s puzzle…')}</p>}
+    <details className="fifty-rules"><summary>{t('Reglur','How to play')}</summary><p>{t(details.rules.is,details.rules.en)}</p></details>
+  </main>;
+}

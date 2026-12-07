@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {existsSync} from 'node:fs';
+import {hundredDailies} from './catalog.mjs';
+import {puzzleFor,mosaicSolutions,applySwitches,bestFence,relayOptions,ringSolutions,deepSolved} from './puzzles.mjs';
+import {legalMoves} from './routes.mjs';
+
+const labels=value=>JSON.stringify(value);
+const replacements = new Set(["market-rush","laser-lab","rare-answers","water-lab","robot-program","lock-and-key","shape-fit","thermometers","train-sort","food-atlas","wild-talents","iceland-uncovered","game-worlds","space-files","invention-desk","soundcheck","fact-or-fox","password-puzzle","hidden-fleet","black-box","ink-battle","corner-tactics","last-edge","parcel-run"]);
+for (const game of hundredDailies.filter(game=>!replacements.has(game.id))) {
+  test(game.id+' rotates and produces playable daily puzzles',()=>{
+    const seen=new Set();
+    for (let i=0;i<120;i++) {
+      const day=new Date(Date.UTC(2027,0,i+1)).toISOString().slice(0,10);
+      for (const lang of ['en','is']) {
+        const p=puzzleFor(game.id,day,lang==='is');
+        if(lang==='en')seen.add(labels(p));
+        if(p.mode==='quiz') {
+          assert.equal(p.questions.length,5,day);
+          for(const q of p.questions) {
+            assert.notEqual(q.prompt,undefined);
+            assert.equal(new Set(q.options.map(labels)).size,4,labels(q));
+            assert.equal(labels(q.options[q.correct]),labels(q.answer));
+          }
+        } else if(p.mode==='mark'){
+          assert.ok(p.answer.length>0);
+          assert.equal(new Set(p.answer).size,p.answer.length);
+          assert.ok(p.answer.every(i=>i>=0&&i<p.tiles.length));
+        } else if(p.mode==='mosaic'){
+          assert.ok(p.givens.filter(x=>x<0).length>=10,day);
+          assert.deepEqual(mosaicSolutions(p.givens),[p.answer]);
+          assert.ok(deepSolved(p,{fill:p.answer}));
+          assert.equal(deepSolved(p,{fill:p.givens}),false);
+        } else if(p.mode==='switches'){
+          assert.deepEqual(applySwitches(p.source,p.rows,p.cols),p.target);
+          assert.ok(deepSolved(p,{rows:p.rows,cols:p.cols}));
+          const rows=p.rows.map(x=>!x),cols=p.cols.map(x=>!x);
+          assert.deepEqual(applySwitches(p.source,rows,cols),p.target);
+          assert.equal(deepSolved(p,{rows,cols}),false);
+        } else if(p.mode==='garden'){
+          assert.equal(bestFence(p).cost,p.best);
+          assert.ok(Number.isFinite(p.best)&&p.answer.length>=6,day);
+          assert.ok(deepSolved(p,{cells:p.answer}));
+          assert.equal(deepSolved(p,{cells:[...p.answer,p.rocks[0]]}),false);
+        } else if(p.mode==='relays'){
+          assert.equal(relayOptions(p)[0].radius,p.best);
+          assert.ok(deepSolved(p,{cells:p.answer}));
+          assert.equal(deepSolved(p,{cells:[p.answer[0],p.answer[0]]}),false);
+        } else if(p.mode==='ring'){
+          assert.ok(p.alternates.length>=2&&p.alternates.length<=4,day);
+          assert.deepEqual(ringSolutions(p.tiles),p.alternates);
+          assert.ok(deepSolved(p,{order:p.answer}));
+          assert.ok(deepSolved(p,{order:[p.answer[0],...p.answer.slice(1).reverse()]}));
+          assert.equal(deepSolved(p,{order:[...p.answer,p.answer[0]]}),false);
+        } else if(p.mode==='order'){
+          assert.equal(p.answer.length,p.labels.length);
+          assert.equal(new Set(p.answer).size,p.answer.length);
+          assert.equal(new Set(p.labels.map(labels)).size,p.labels.length);
+        } else {
+          let from=p.start;
+          for(const move of p.path){
+            assert.ok(legalMoves(p,from).some(m=>m.click===move.click&&m.to===move.to),day);
+            from=move.to;
+          }
+          assert.notEqual(p.start,p.end);
+          assert.equal(from,p.end,day);
+          let frontier=new Set([p.start]);
+          for(let j=0;j<p.path.length;j++){
+            assert.ok(!frontier.has(p.end),'The listed route must be shortest');
+            frontier=new Set([...frontier].flatMap(i=>legalMoves(p,i).map(m=>m.to)));
+          }
+        }
+      }
+    }
+    assert.ok(seen.size>=110,game.id+' repeated '+(120-seen.size)+' rounds');
+    for(const lang of ['en','is']){
+      assert.ok(existsSync(new URL('../('+lang+')'+game.routes[lang]+'page.js',import.meta.url)));
+    }
+    assert.ok(existsSync(new URL('../../public/game-art/'+game.id+'.svg',import.meta.url)));
+  });
+}
+

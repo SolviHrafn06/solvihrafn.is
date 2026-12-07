@@ -131,9 +131,8 @@
 }
 .daily-overview-score > span { color:var(--muted); }
 .daily-overview-score strong { font-variant-numeric:tabular-nums; }
-.daily-overview-meter { display:grid; grid-template-columns:repeat(var(--daily-total),1fr); gap:4px; grid-column:1/-1; }
-.daily-overview-meter span { height:5px; border-radius:2px; background:#d1cfc2; }
-.daily-overview-meter [data-filled=true] { background:#38604e; }
+.daily-overview-meter {height:5px;border-radius:999px;background:#d1cfc2;grid-column:1/-1;overflow:hidden}
+.daily-overview-meter span {display:block;height:100%;background:#38604e;border-radius:999px}
 .daily-overview-action {
   display:flex;
   align-items:center;
@@ -177,3 +176,32 @@
 .daily-tile-mines .daily-art { background:#3b635c; }
 .daily-tile-queens .daily-art { background:#54456d; }
 .daily-tile-bridges .daily-art { background:#2e6260; }
+
+.daily-picks{margin:1rem 0 1.45rem}
+.daily-picks h2,.daily-library-head h2{font-family:var(--display);font-weight:700;font-size:clamp(1.12rem,2.1vw,1.45rem);letter-spacing:-.025em;margin:0 0 .5rem}
+.daily-picks ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:0;gap:.5rem}
+.daily-picks a{border:1px solid var(--line);border-radius:.65rem;min-height:48px;padding:.55rem .7rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.daily-picks a:hover{background:var(--panel)}
+.daily-picks a span{opacity:.7}
+.daily-library-head{display:flex;justify-content:space-between;gap:.75rem;align-items:end;margin:0 0 .8rem}
+.daily-library-head h2{margin:0}
+.daily-library-search{display:grid;gap:.22rem;max-width:17rem;width:46%;font-size:.8rem}
+.daily-library-search input{font:inherit;border:1px solid var(--line);border-radius:.52rem;background:var(--paper);color:var(--ink);min-width:0;padding:.5rem .65rem;font-size:1rem}
+.daily-library-empty{padding:.7rem 0}
+.daily-tile[data-category=words] .daily-art{background:#5c3d50;color:#ffebd6}
+.daily-tile[data-category=numbers] .daily-art{background:#235760;color:#daeee3}
+.daily-tile[data-category=logic] .daily-art{background:#3d5366;color:#edf2dc}
+.daily-tile[data-category=other] .daily-art{background:#684934;color:#fbe5ba}
+@media(max-width:620px){
+  .daily-picks ul{grid-template-columns:1fr;gap:.32rem}
+  .daily-picks a{min-height:39px}
+  .daily-library-head{align-items:start}
+  .daily-library-search{min-width:8rem}
+}
+
+@media(max-width:390px){.daily-filters{column-gap:4px}.daily-filters button{padding-inline:7px}}
+
+.daily-art img{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:640px){.daily-art img{object-fit:contain;transform:scale(1.2)}}
+
+@media(max-width:534px){.daily-art img[src^="/game-art/"]{transform:scale(1.65)}}

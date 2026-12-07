@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {topics,triviaFor,triviaPoints} from './trivia-puzzles.mjs';
+
+test('all eight games have substantial bilingual banks with no duplicate answers',()=>{
+  assert.equal(Object.keys(topics).length,8);
+  for (const [id,topic] of Object.entries(topics)) {
+    assert.ok(topic.cards.length>=18,id);
+    for (const locale of ['is','en']) {
+      assert.equal(new Set(topic.cards.map(card=>card.answer[locale])).size,topic.cards.length,id);
+      for (const card of topic.cards) {
+        assert.ok(card.answer[locale].length>1,id);
+        if (card.options) {
+          assert.equal(new Set(card.options.map(option=>option[locale])).size,3,id);
+          assert.ok(card.prompt[locale].length>1&&card.explanation[locale].length>20,id);
+        } else {
+          assert.ok(card.first[locale].length>8&&card.second[locale].length>15,id);
+          assert.notEqual(card.first[locale],card.second[locale],id);
+        }
+      }
+    }
+  }
+});
+
+test('UTC rounds are stable, contain no repeats from yesterday, and show exactly one correct choice',()=>{
+  for (const id of Object.keys(topics)) {
+    let previous=new Set();
+    for (let i=0;i<365;i++) {
+      const date=new Date(Date.UTC(2026,11,7+i)).toISOString().slice(0,10);
+      const questions=triviaFor(id,date);
+      assert.deepEqual(questions,triviaFor(id,date));
+      assert.equal(questions.length,5);
+      assert.equal(new Set(questions.map(q=>q.answer.en)).size,5);
+      for (const q of questions) {
+        assert.ok(!previous.has(q.answer.en),id+' '+date+' '+q.answer.en);
+        for (const locale of ['is','en']) {
+          assert.equal(q.options.length,id==='fact-or-fox'?3:4);
+          assert.equal(q.options.filter(a=>a[locale]===q.answer[locale]).length,1,id);
+          assert.equal(q.options[q.correct]?.[locale],q.answer[locale],id);
+        }
+      }
+      previous=new Set(questions.map(q=>q.answer.en));
+    }
+  }
+});
+
+test('a second clue trades away one point but never rewards an incorrect answer',()=>{
+  assert.equal(triviaPoints(true,false),3);
+  assert.equal(triviaPoints(true,true),2);
+  assert.equal(triviaPoints(false,true),0);
+  assert.equal(triviaPoints(false,false),0);
+});
+

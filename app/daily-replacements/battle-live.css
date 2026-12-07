@@ -1,0 +1,61 @@
+.fifty-ink-battle{max-width:clamp(45rem,calc((100svh - 19rem)*1.7),66rem);padding-block-start:clamp(.75rem,2vw,1.65rem)}
+.fifty-ink-battle .fifty-intro h1{font-size:clamp(2rem,5vw,3.25rem)}
+.ink-mode-switch{display:flex;gap:.4rem;margin:.8rem 0}
+.ink-mode-switch button,.ink-live button,.ink-live select{font:inherit;font-size:.83rem;font-weight:650;cursor:pointer}
+.ink-mode-switch button{min-height:42px}
+.ink-live{border:1px solid #c4b59b;border-radius:.8rem;background:#eee2cd;overflow:hidden;color:#352d24}
+.ink-live button{min-height:41px;border:1px solid #c8b89e;border-radius:.45rem;background:#f8efd9;color:#352d24;padding:.32rem .62rem}
+.ink-live button:hover:not(:disabled){border-color:#7e6d55}
+.ink-live button[aria-pressed=true]{border-color:#584d3c;background:#544838;color:#fff5dc}
+.ink-live button:disabled{opacity:.45;cursor:default}
+.ink-live button:focus-visible,.ink-live canvas:focus-visible,.ink-live :is(input,select):focus-visible{outline:2px solid #346d96;outline-offset:-3px}
+.ink-live-bar{display:flex;justify-content:space-between;align-items:center;gap:.4rem;padding:.55rem .65rem;background:#e7d8bd}
+.ink-live-teams{display:flex;gap:.36rem}
+.ink-live .ink-team{display:flex;gap:.39rem;align-items:center;white-space:nowrap}
+.ink-live .ink-team[data-color=red]{--team:#b95148;--team-light:#f6e3d7}
+.ink-live .ink-team[data-color=blue]{--team:#386b96;--team-light:#dceaf1}
+.ink-live .ink-team[aria-pressed=true]{color:#302a25;background:var(--team-light);border-color:var(--team);box-shadow:inset 0 -2px var(--team)}
+.ink-team i{width:.61rem;height:.61rem;border-radius:50%;background:var(--team);flex:none}
+.ink-team strong{font-variant-numeric:tabular-nums;font-size:.85em}
+.ink-live .ink-pause{white-space:nowrap;min-width:5.2rem}
+.ink-live-field{position:relative;background:#f3ebd7;box-shadow:inset 0 0 0 1px #b7a785}
+.ink-live canvas{display:block;width:100%;height:auto;aspect-ratio:900/530;touch-action:none;cursor:crosshair;user-select:none}
+.ink-canvas-hint{text-align:center;pointer-events:none;position:absolute;inset:39% 0 auto;display:grid;gap:.27rem;color:#77694f}
+.ink-canvas-hint strong{font-size:clamp(1rem,3.1vw,1.8rem);font-family:Georgia,serif}
+.ink-canvas-hint span{font-size:clamp(.67rem,2vw,.86rem)}
+.ink-paused-label{position:absolute;right:.6rem;top:.6rem;background:#544838;color:#fff5dc;padding:.3rem .52rem;border-radius:.3rem;font-size:.73rem;pointer-events:none}
+.ink-live-dock{padding:.5rem .65rem;display:grid;gap:.55rem;border-top:1px solid #c5b597}
+.ink-brush-strip,.ink-live-controls,.ink-more{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.ink-brush-tabs,.ink-brushes,.ink-live-actions{display:flex;gap:.34rem;flex-wrap:wrap}
+.ink-brushes button span{color:#9d6e4d;margin-inline-end:.34rem}
+.ink-brushes button[aria-pressed=true] span{color:#ffe4af}
+.ink-radius{display:flex;align-items:center;gap:.38rem;font-size:.79rem;font-weight:650}
+.ink-radius input{width:clamp(5rem,26vw,11rem);accent-color:#6e5841}
+.ink-radius output{min-width:1.4em;font-variant-numeric:tabular-nums}
+.ink-more{border-top:1px solid #c9b99c;padding-top:.48rem;font-size:.8rem;justify-content:flex-start}
+.ink-more select{min-height:40px;margin-left:.3rem}
+.ink-shortcuts{font-size:.73rem;color:#645947;margin:.1rem .65rem .55rem}
+@media(max-width:470px){
+ .ink-live-bar,.ink-live-dock{padding-inline:.4rem}
+ .ink-live button{padding-inline:.36rem;font-size:.72rem}
+ .ink-live .ink-team{gap:.24rem}
+ .ink-live .ink-pause{min-width:0}
+ .ink-shortcuts{display:none}
+ .ink-live-dock{gap:.4rem}
+}
+
+
+.ink-live:fullscreen{border:0;border-radius:0;overflow:auto;display:flex;flex-direction:column}
+.ink-live:fullscreen .ink-live-field{flex:1;min-height:12rem;display:grid;place-items:center;overflow:hidden}
+.ink-live:fullscreen canvas{width:min(100%,calc((100dvh - 15rem)*1.698));min-width:min(100%,18rem)}
+.ink-live:fullscreen .ink-live-dock{flex:none}
+
+.ink-live-teams > span.ink-team{min-height:41px;padding:.25rem .5rem;border-radius:.45rem;background:var(--team-light);font-size:.82rem}
+.ink-daily-budget{margin-inline-start:auto;white-space:nowrap;font-size:.82rem;font-weight:750;font-variant-numeric:tabular-nums}
+.ink-daily-footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.35rem;padding:.45rem .65rem;border-top:1px solid #c5b597}
+.ink-daily-footer p{margin:0;font-size:.83rem}
+@media(max-width:470px){
+ .ink-live-teams > span.ink-team{padding-inline:.27rem;font-size:.68rem}
+ .ink-daily-budget{font-size:.72rem}
+ .ink-daily-footer p{font-size:.77rem}
+}

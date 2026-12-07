@@ -1,9 +1,10 @@
+import {newSeparateEnglish} from './daily-fifty/catalog.mjs';
 import {readWikiRun, wikiResumeKey} from './wiki-hlaup/resume.mjs';
 import { MAX_TRIES } from './lag-dagsins/song-game.mjs';
 import { dailyGames } from './daily-catalog.js';
 
 export const dailyOrder = dailyGames.map(game => game.id);
-const separateWordGames = ['scrambles','missing','ladder'];
+const separateWordGames = ['scrambles','missing','ladder',...newSeparateEnglish];
 const progressIds = [...dailyOrder, 'slang', 'word-groups', ...separateWordGames.map(id => id + '-en')];
 export const statusLabels = { new: 'Óspilað', started: 'Í gangi', solved: 'Leyst', ended: 'Lokið' };
 const parse = value => { try { return JSON.parse(value); } catch { return null; } };

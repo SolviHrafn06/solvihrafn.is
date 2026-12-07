@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import { newDailies } from './daily-fifty/catalog.mjs';
 import { gamesFor, localeHome } from './daily-catalog.js';
 import { useLocale, useCopy } from './site-locale';
 import { readDailyStatuses, statusLabels, prioritizeGames, gameProgressId, dailyOverview } from './daily-progress.mjs';
@@ -43,17 +44,52 @@ export function DailyProgressProvider({ children }) {
 export function DailyGameList({ label, entries }) {
   const status = useContext(DailyProgress), t=useCopy();
   const [category,setCategory] = useState("all");
+  const [query,setQuery] = useState("");
+  const searchId = useId();
   const filters = [["all",t("Allir","All")],["words",t("Orð","Words")],["numbers",t("Tölur","Numbers")],
-    ["logic",t("Rökþrautir","Logic")],["other",t("Annað","Other")]];
-  const shown = category==="all" ? entries : entries.filter(game=>game.category===category);
+    ["logic",t("Rökþrautir","Logic")],["quiz",t("Spurningar","Quizzes")],["other",t("Annað","Other")]];
+  const normalize = (value) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ð','d').replaceAll('þ','th').replaceAll('æ','ae');
+  const term = normalize(query.trim());
+  const shown = entries.filter(game=>(category==='all'||game.category===category) &&
+    (!term || normalize([game.name,game.description,game.alternate,game.href?.replaceAll('-',' ')].filter(Boolean).join(' ')).includes(term)));
   return <>
+    <div className="daily-library-head">
+      <h2>{label}</h2>
+      <div className="daily-library-search">
+        <label htmlFor={searchId}>{t('Leita að leik','Find a game')}</label>
+        <input id={searchId} type="search" value={query} onChange={event=>setQuery(event.target.value)} />
+      </div>
+    </div>
     <div className="daily-filters" role="group" aria-label={t("Flokkar","Game categories")}>
       {filters.map(([id,name])=><button key={id} type="button" aria-pressed={category===id} onClick={()=>setCategory(id)}>{name}</button>)}
     </div>
+    {!shown.length && <p role="status" className="daily-library-empty">{t('Enginn leikur fannst.','No games found.')}</p>}
     <ul className="daily-grid" aria-label={label}>
       {prioritizeGames(shown, status ?? {}).map(({id,card})=><li key={id}>{card}</li>)}
     </ul>
   </>;
+}
+
+
+export function DailyPicks() {
+  const locale=useLocale(), t=useCopy();
+  const [day,setDay]=useState(null);
+  useEffect(()=>{
+    const sync=()=>setDay(Math.floor(Date.now()/86400000)); sync();
+    const timer=setInterval(sync,15000);
+    return ()=>clearInterval(timer);
+  },[]);
+  const games=gamesFor(locale);
+  const quizzes=newDailies.filter(game=>game.category==='quiz');
+  const puzzles=newDailies.filter(game=>game.category==='logic');
+  const pick=(pool,offset)=>pool[(Math.max(day??0,0)+offset)%pool.length]?.id;
+  const picks=['market-rush',pick(quizzes,0),pick(puzzles,8)].map(id=>games.find(game=>game.id===id)).filter(Boolean);
+  return <section className="daily-picks" aria-label={t('Úrval dagsins','Today’s picks')}>
+    <h2>{t('Úrval dagsins','Today’s picks')}</h2>
+    <ul>{picks.map(game=><li key={game.id}><Link href={game.href} prefetch={false}>
+      <strong>{game.name}</strong><span aria-hidden="true">→</span>
+    </Link></li>)}</ul>
+  </section>;
 }
 
 export function DailyOverview() {
@@ -66,8 +102,8 @@ export function DailyOverview() {
     <div className="daily-overview-score">
       <span>{t("Í dag", "Today")}</span>
       {statuses && <strong>{finished}/{total} {t("lokið", "finished")}</strong>}
-      <div className="daily-overview-meter" aria-hidden="true" style={{"--daily-total":total}}>
-        {games.map((game, i) => <span key={game.id} data-filled={i < finished} />)}
+      <div className="daily-overview-meter" aria-hidden="true">
+        <span style={{width: (total ? (finished*100/total) : 0) + '%'}} />
       </div>
     </div>
     {suggested && <Link className="daily-overview-action" href={suggested.href}>

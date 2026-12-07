@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="120" viewBox="0 0 260 120">
+  <rect width="260" height="120" fill="#235a55"/>
+  <rect x="88" y="18" width="84" height="84" rx="5" fill="#527b72"/>
+  <path d="M116 18v84m28-84v84M88 46h84M88 74h84" stroke="#6e9288" stroke-width="1.5"/>
+  <path d="M102 88V60h28l28 28V60 32h-28" stroke="#d4e2ce" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="92" y="78" width="20" height="20" rx="3" fill="#dce5d3"/><text x="102" y="88" fill="#315952" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-weight="700" font-size="15">1</text><rect x="120" y="50" width="20" height="20" rx="3" fill="#dce5d3"/><text x="130" y="60" fill="#315952" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-weight="700" font-size="15">3</text><rect x="148" y="78" width="20" height="20" rx="3" fill="#dce5d3"/><text x="158" y="88" fill="#315952" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-weight="700" font-size="15">4</text><rect x="120" y="22" width="20" height="20" rx="3" fill="#ecd098"/><text x="130" y="32" fill="#315952" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-weight="700" font-size="15">7</text>
+</svg>

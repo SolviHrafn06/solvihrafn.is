@@ -10,11 +10,11 @@ import {englishBoards} from './tengingar/english-boards.mjs';
 import {pools} from './hvad-gerdist-fyrst/events.mjs';
 import {englishEvents} from './hvad-gerdist-fyrst/english-events.mjs';
 
-test('all twenty-five dailies use distinct language URLs with reciprocal search metadata', () => {
+test('all 100 dailies use distinct language URLs with reciprocal search metadata', () => {
   const en = gamesFor('en'), is = gamesFor('is');
-  assert.equal(en.length, 25);
-  assert.equal(is.length, 25);
-  assert.equal(new Set([...en,...is].map(g=>g.href)).size,50);
+  assert.equal(en.length, 100);
+  assert.equal(is.length, 100);
+  assert.equal(new Set([...en,...is].map(g=>g.href)).size,200);
   for (const {id,href} of en) {
     assert.deepEqual(gameMetadata(id,'en').alternates.languages,gameMetadata(id,'is').alternates.languages);
     assert.equal(gameMetadata(id,'en').alternates.canonical,href);

@@ -1,3 +1,5 @@
+import {newDailies,newGameById} from './daily-fifty/catalog.mjs';
+
 export const dailyGames = [
   { id: 'sudoku', href: '/sudoku-dagsins/', name: 'Sudoku dagsins', description: 'Fylltu út í reitina með tölunum 1–9.' },
   { id: 'ord', href: '/ord-dagsins/', name: 'Orð dagsins', description: 'Finndu fimm stafa orð í sex tilraunum.' },
@@ -24,6 +26,7 @@ export const dailyGames = [
   {"id":"mines","href":"/minasopur-dagsins/","name":"Mínasópur dagsins","description":"Opnaðu öruggu reitina og merktu mínurnar."},
   {"id":"queens","href":"/drottningar-dagsins/","name":"Drottningar dagsins","description":"Komdu drottningunum fyrir svo þær ógni ekki hver annarri."},
   {"id":"bridges","href":"/bryr-dagsins/","name":"Brýr dagsins","description":"Tengdu allar eyjarnar. Tölurnar segja til um fjölda brúa."},
+  ...newDailies.map(game=>({id:game.id, href:game.routes.is, name:game.name.is, description:game.description.is})),
 ];
 
 const versions = [
@@ -112,6 +115,7 @@ const versions = [
   ["mines","minasopur-dagsins","daily-mini-mines","Daily Mini Mines","Use the clues to clear the safe tiles."],
   ["queens","drottningar-dagsins","daily-queens","Daily Queens","Place the queens so none can attack each other."],
   ["bridges","bryr-dagsins","daily-bridges","Daily Bridges","Connect all the islands with the right number of bridges."],
+  ...newDailies.map(game=>[game.id,game.routes.is.slice(1,-1),game.routes.en.slice(1,-1),game.name.en,game.description.en]),
 ];
 export const gameVersions = Object.fromEntries(versions.map(([id, is, en, name, description]) => [id, {is: '/' + is + '/', en: en && '/' + en + '/', name, description}]));
 export function gamesFor(locale) {
@@ -128,5 +132,5 @@ export function gameMetadata(id, locale) {
   return {title: game.name, description: game.description, alternates: {canonical: game.href, languages}};
 }
 
-const categories = {words:['ord','tengingar','scrambles','missing','ladder'], numbers:['sudoku','tolur','code','totals','balance'], logic:['domino','wiki','lights','picture','slide','maze','pegs','binary','mines','queens','bridges']};
-export const gameCategory = id => Object.keys(categories).find(group=>categories[group].includes(id)) ?? 'other';
+const categories = {quiz:['flags','country-outlines','movie-emoji','timeline'],words:['ord','tengingar','scrambles','missing','ladder'], numbers:['sudoku','tolur','code','totals','balance'], logic:['domino','wiki','lights','picture','slide','maze','pegs','binary','mines','queens','bridges']};
+export const gameCategory = id => categories.quiz.includes(id) ? 'quiz' : newGameById[id]?.category ?? Object.keys(categories).find(group=>categories[group].includes(id)) ?? 'other';

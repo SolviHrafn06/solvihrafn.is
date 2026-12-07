@@ -31,7 +31,21 @@ Planning: right-click a square or right-drag an arrow on desktop. Shift, Alt and
 - **Words:** Daily Anagrams, Daily Missing Letters, and Daily Word Ladder. Icelandic and English use separate boards and saves.
 - **Numbers:** Daily Number Cross, Daily Balance, and Daily Binary Grid. Number Cross matches the row and column sums, Balance splits eight numbers evenly, and Binary Grid fills a six-by-six grid with zeros and ones.
 - **Grid logic:** Daily Mini Mines, Daily Queens, and Daily Bridges. Mini Mines has a marked safe start, Queens uses a seven-by-seven board with blocked squares, and Bridges must connect every island without crossing.
-- All 25 dailies are visible by default; category filters only change the homepage view, not daily progress or the public routes.
+- The library filters only change the homepage view, not daily progress or the public routes.
+
+## 100-game library
+
+The homepage lists all 100 games, with three daily picks, search, category filters, and a shortcut to unfinished play. All 100 games have English and Icelandic pages, UTC puzzle rotation, local browser saves, and a give-up flow that shows a solution without recording a win.
+
+- **Quick puzzles:** Pipes, Sokoban, Tangram, Word Search, and Flag Quiz.
+- **Logic:** Slitherlink, Nurikabe, Hitori, Tents & Trees, Star Battle, Unblock, and Color Flow.
+- **Numbers:** Skyscrapers, Futoshiki, Magic Square, Number Path, and Sum Blocks.
+- **Words:** Mini Crossword, Cryptogram, Word Hunt, Rebus, and Letter Box.
+- **Picture and quiz games:** Jigsaw, Spot the Difference, Memory Sequence, Country Outlines, and Movie Emojis.
+
+The clue-based word games use starter banks in both languages. Crossword, Word Hunt, and Letter Box start with eight base sets per language; Rebus starts with ten. Cryptogram rotates through sixteen sayings per language and varies the letter substitutions by date.
+
+The new-game route names, instructions, and locale-specific save IDs are in `app/daily-fifty/catalog.mjs`. Each route imports only its own game pack. Puzzles are bundled or generated in the browser; they do not need an account or a runtime puzzle API.
 
 ## English and Icelandic versions
 
@@ -48,3 +62,9 @@ Planning: right-click a square or right-drag an arrow on desktop. Shift, Alt and
   2. Deploy and inspect the English homepage source for the google-adsense-account tag. The tag is only on that homepage; it does not request ads, track visitors or change Privacy. Verify the site in AdSense, then request review. Do not deploy a placeholder ads.txt. When ready, publish the exact Google-provided record at /ads.txt and verify it resolves publicly.
   3. Before serving ads, configure [Google consent controls](https://support.google.com/adsense/answer/13554116), including the reject and change-preferences paths, and update both Privacy pages to match the actual providers and data use.
   4. Start with one manual placement below the English homepage game directory, clearly separated from game links. Leave Auto ads off. Do not load ad code on Icelandic pages, in a shared layout, or on gameplay pages. Leave ads off Daily Slang (linked definitions may be explicit) and Daily Song Guess unless the relevant content rights are cleared.
+
+### The refreshed lineup
+
+The catalog and bilingual instructions are in `app/daily-hundred/catalog.mjs`. The daily lineup includes original logic boards, themed trivia, word and visual puzzles, and Market Rush, a five-minute fictional stock-market game. Market Rush uses simulated prices and headlines only; there is no real money, market-data feed, or brokerage connection. The UTC seed gives everyone the same daily market. Practice is separate from the daily result. Word and trivia games use curated banks; full rounds rotate, but individual words and clues recur.
+
+Run `node --test app/daily-hundred/puzzles.test.mjs` to check 120 dates per game in both languages, including correct answers, legal shortest routes, bilingual route files, and card art for the puzzle engine. The arcade, trivia, fresh puzzles and market each have their own test files.

@@ -1,12 +1,16 @@
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from './experience';
+import newArtBackground from './daily-fifty/card-art.mjs';
+import { newGameById } from './daily-fifty/catalog.mjs';
 import { gameCategory, gamesFor } from './daily-catalog.js';
 import { gameProgressId } from './daily-progress.mjs';
-import { DailyStatus, DailyProgressProvider, DailyGameList, DailyOverview } from './daily-ui';
+import { DailyStatus, DailyProgressProvider, DailyGameList, DailyOverview, DailyPicks } from './daily-ui';
 import './daily-home.css';
 
 
 function GameArt({ id, en }) {
+  const newGame = newGameById[id];
+  if (newGame) return <img alt="" src={"/game-art/"+id+".svg"} width="260" height="120" loading="lazy" decoding="async" />;
   if (id === 'code') return <svg viewBox="0 0 260 120" aria-hidden="true">
     {[0,1,2,3].map(i => <g key={i} transform={"translate("+(62+i*35)+",42)"}>
       <rect width="30" height="36" rx="5" fill={i===2 ? "#f3cf85" : "#e6d8e6"}/>
@@ -137,18 +141,20 @@ function GameArt({ id, en }) {
 
 export default function Home({locale}) {
   const en = locale === "en";
+  const games = gamesFor(locale);
   const title = en ? "Free Daily Games" : "Daglegir leikir";
   return <><SiteHeader /><main id="main" className="daily-home wrap">
     <header className="daily-head">
       <h1>{title}</h1>
       <p>{en ? "New puzzles every day. Play free, with no account." : "Nýjar þrautir á hverjum degi."}</p>
     </header>
-    <DailyProgressProvider><DailyOverview /><DailyGameList label={title} entries={gamesFor(locale).map(game => ({
+    <DailyProgressProvider><DailyOverview /><DailyPicks /><DailyGameList label={en ? "All " + games.length + " games" : "Allir " + games.length + " leikirnir"} entries={games.map(game => ({
       id: gameProgressId(game.id, locale),
       category: gameCategory(game.id),
+      name: game.name, description: game.description, href: game.href, alternate: newGameById[game.id]?.name[en ? "is" : "en"],
       card:
-        <Link className={'daily-tile daily-tile-' + game.id} href={game.href}>
-          <div className="daily-art"><GameArt id={game.id} en={en} /></div>
+        <Link className={'daily-tile daily-tile-' + game.id} data-category={newGameById[game.id]?.category} href={game.href} prefetch={false}>
+          <div className="daily-art" style={newArtBackground[game.id] ? {backgroundColor:newArtBackground[game.id]} : undefined}><GameArt id={game.id} en={en} /></div>
           <div className="daily-tile-copy"><div><h2>{game.name}</h2><p>{game.description}</p><DailyStatus game={gameProgressId(game.id, locale)} /></div><span aria-hidden="true">→</span></div>
         </Link>
     }))}/></DailyProgressProvider>
