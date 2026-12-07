@@ -35,3 +35,7 @@
 @media(max-width:600px) { .timeline-main { width:calc(100% - 24px); }
 .timeline-cards li { font-size:14px; } .timeline-adjust button { min-width:44px; } }
 
+.timeline-result h2:focus { outline:2px solid #574675; outline-offset:4px; scroll-margin-top:6rem; }
+.timeline-solution-title { margin:16px 0 7px; font-size:1rem; }
+.timeline-order-details { border-top:1px solid var(--line); margin-top:6px; }
+.timeline-order-details summary { min-height:44px; align-content:center; cursor:pointer; font-size:14px; }

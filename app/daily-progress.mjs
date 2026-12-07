@@ -1,3 +1,4 @@
+import {readWikiRun, wikiResumeKey} from './wiki-hlaup/resume.mjs';
 import { MAX_TRIES } from './lag-dagsins/song-game.mjs';
 import { dailyGames } from './daily-catalog.js';
 
@@ -17,7 +18,8 @@ export function readDailyStatuses(storage, date) {
   else if (lag?.gaveUp || guesses + shown >= MAX_TRIES) record('lag', 'ended');
   else if (guesses || shown) record('lag', 'started');
 
-  if (storage.getItem('wiki-hlaup:started:' + date) === '1') record('wiki', 'started');
+  const wikiRun = readWikiRun(storage.getItem(wikiResumeKey), date);
+  if (wikiRun && !wikiRun.practice) record('wiki', 'started');
   const timeline = 'fyrst:' + date;
   const timelineResult = parse(storage.getItem(timeline + ':result'));
   if (Array.isArray(timelineResult?.order) && timelineResult.order.length === 5 &&
@@ -78,4 +80,12 @@ export function prioritizeGames(entries, status) {
   const next = [], rest = [];
   for (const entry of entries) (status[entry.id] === 'started' ? next : rest).push(entry);
   return [...next, ...rest];
+}
+
+export function dailyOverview(games, locale, statuses) {
+  const entries = games.map(game => ({ game, state: statuses[gameProgressId(game.id, locale)] }));
+  const finished = entries.filter(({state}) => state === "solved" || state === "ended").length;
+  const resume = entries.find(({state}) => state === "started")?.game ?? null;
+  const next = entries.find(({state}) => !state || state === "new")?.game ?? null;
+  return { finished, total: entries.length, resume, next };
 }

@@ -51,25 +51,27 @@ export function SiteHeader() {
   }, [current]);
   return <>
     <a className="skip" href="#main">{t('Fara í efni','Skip to content')}</a>
-    <header className="header games-header wrap">
-      <Link href={home} className="brand" aria-label={t('Forsíða leikjanna','Daily games home')}>solvihrafn<span className="brand-dot">.</span>is</Link>
-      <nav className="games-nav" aria-label={t('Aðalvalmynd','Main navigation')}>
-        {current !== home && <Link className="games-home-link" href={home}>{t('Allir leikir','All games')}</Link>}
-        <div className="site-language" role="group" aria-label={t('Tungumál','Language')}>
-          {['en', 'is'].map(language => {
-            const name = language === 'en' ? 'English' : 'Íslenska';
-            const short = language === 'en' ? 'EN' : 'ÍS';
-            const href = (paired?.[language] || (info && informationRoutes[language][info]) || localeHome(language)) + suffix;
-            return language === locale
-              ? <span key={language} aria-current="true" lang={language} aria-label={name} title={name}>{short}</span>
-              : <a key={language} href={href} lang={language} hrefLang={language} aria-label={name} title={name}
-                  onClick={event => {
-                    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-                    try { localStorage.setItem('sh-language', language); } catch {}
-                  }}>{short}</a>;
-          })}
-        </div>
-      </nav>
+    <header className="games-masthead">
+      <div className="header games-header wrap">
+        <Link href={home} className="brand" aria-label={t('Forsíða leikjanna','Daily games home')}>solvihrafn<span className="brand-dot">.</span>is</Link>
+        <nav className="games-nav" aria-label={t('Aðalvalmynd','Main navigation')}>
+          {current !== home && <Link className="games-home-link" href={home}>{t('Allir leikir','All games')}</Link>}
+          <div className="site-language" role="group" aria-label={t('Tungumál','Language')}>
+            {['en', 'is'].map(language => {
+              const name = language === 'en' ? 'English' : 'Íslenska';
+              const short = language === 'en' ? 'EN' : 'ÍS';
+              const href = (paired?.[language] || (info && informationRoutes[language][info]) || localeHome(language)) + suffix;
+              return language === locale
+                ? <span key={language} aria-current="true" lang={language} aria-label={name} title={name}>{short}</span>
+                : <a key={language} href={href} lang={language} hrefLang={language} aria-label={name} title={name}
+                    onClick={event => {
+                      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                      try { localStorage.setItem('sh-language', language); } catch {}
+                    }}>{short}</a>;
+            })}
+          </div>
+        </nav>
+      </div>
     </header>
   </>;
 }

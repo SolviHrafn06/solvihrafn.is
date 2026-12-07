@@ -72,14 +72,17 @@ function Round({ day, puzzle, preview }) {
     </div>
     <p className="connections-feedback" role="status">{note}</p>
     {!done ? <>
-      <div className="connections-mistakes" aria-label={t('Tilraunir eftir: ', 'Guesses left: ') + (4 - state.mistakes)}>
-        <span aria-hidden="true">{t('Tilraunir eftir:', 'Guesses left:')}</span>
-        {[0,1,2,3].map(i => <span key={i} className="connections-dot" data-used={i >= 4 - state.mistakes} aria-hidden="true" />)}
+      <div className="connections-round-status">
+        <span className="connections-selected" aria-live="polite">{chosen.length}/4 {t("valin", "selected")}</span>
+        <div className="connections-mistakes" aria-label={t("Tilraunir eftir: ", "Guesses left: ") + (4 - state.mistakes)}>
+          <span aria-hidden="true">{t("Tilraunir eftir:", "Guesses left:")}</span>
+          {[0,1,2,3].map(i => <span key={i} className="connections-dot" data-used={i >= 4 - state.mistakes} aria-hidden="true" />)}
+        </div>
       </div>
-      <div className="connections-actions">
-        <button type="button" onClick={() => setShuffles(n => n + 1)}>{t('Stokka', 'Shuffle')}</button>
-        <button type="button" disabled={!chosen.length} onClick={() => { setChosen([]); setFeedback(''); }}>{t('Hreinsa val', 'Clear selection')}</button>
-        <button type="button" className="connections-submit" disabled={chosen.length !== 4} onClick={() => commit(chosen)}>{t('Giska', 'Guess')}</button>
+      <div className="connections-actions connections-play-actions">
+        <button type="button" className="connections-submit" disabled={chosen.length !== 4} onClick={() => commit(chosen)}>{t("Giska", "Guess")}</button>
+        <button type="button" onClick={() => setShuffles(n => n + 1)}>{t("Stokka", "Shuffle")}</button>
+        <button type="button" disabled={!chosen.length} onClick={() => { setChosen([]); setFeedback(""); }}>{t("Hreinsa", "Clear")}</button>
       </div>
       <div className="connections-giveup">
         {!confirming ? <button type="button" onClick={() => setConfirming(true)}>{t('Gefast upp', 'Give up')}</button> : <>

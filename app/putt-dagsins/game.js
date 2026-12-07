@@ -56,7 +56,22 @@ function Round({ date }) {
   const [rolling, setRolling] = useState(false);
   const [controls, setControls] = useState(false);
   const board = useRef(null), frame = useRef(0), dragging = useRef(null), busy = useRef(false);
+  const controlsPanel = useRef(null), angleInput = useRef(null), controlsToggle = useRef(null);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(() => {
+    const panel = controlsPanel.current;
+    if (!controls || !panel) return;
+    angleInput.current?.focus({ preventScroll: true });
+    const viewportBottom = (window.visualViewport?.height ?? window.innerHeight) + (window.visualViewport?.offsetTop ?? 0);
+    if (panel.getBoundingClientRect().bottom + 16 > viewportBottom) {
+      panel.scrollIntoView({ block: 'end', behavior: 'instant' });
+    }
+  }, [controls]);
+
+  function closeControls() {
+    setControls(false);
+    controlsToggle.current?.focus({ preventScroll: true });
+  }
   const aim = pull ?? (controls ? { angle, power } : null);
   const locked = game.finished || rolling;
   const heading = aim?.angle;
@@ -188,26 +203,37 @@ function Round({ date }) {
         style={{ left: (point[0] / WIDTH * 100) + '%', top: (point[1] / HEIGHT * 100) + '%' }}
         onPointerDown={begin} onPointerMove={update} onPointerUp={e => release(e)}
         onPointerCancel={e => release(e, true)} onLostPointerCapture={e => release(e, true)}
-        onClick={e => { if (e.detail === 0) setControls(true); }} />}
+        onClick={e => { if (e.detail === 0) {
+          if (controls) angleInput.current?.focus();
+          else setControls(true);
+        } }} />}
       {pull && <span className="golf-pull" aria-hidden="true">{pull.power}%</span>}
     </div>
     <p className="golf-live" role="status">{game.finished ? <>{t("Í holu! ", "In the hole! ")}<strong>{game.strokes}{t(" högg.", " strokes.")}</strong></> : rolling ? t("Boltinn rúllar…", "Ball rolling…") : t("Dragðu boltann aftur og slepptu.", "Pull back from the ball and release.")}</p>
     {game.best > 0 && <p className="golf-best">{t("Best í dag: ", "Best today: ")}{game.best}{t(" högg.", " strokes.")}</p>}
-    <div className="golf-actions">
+    {!game.finished && <div className="golf-actions">
+      <button type="button" ref={controlsToggle} aria-expanded={controls} aria-controls="golf-keyboard" onClick={() => controls ? closeControls() : setControls(true)}>{t("Stilla högg", "Shot controls")}</button>
+    </div>}
+    {!game.finished && controls && <fieldset ref={controlsPanel} className="golf-controls" id="golf-keyboard" disabled={rolling}
+      onKeyDown={e => { if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeControls();
+      } }}>
+      <legend>{t("Stilla högg", "Shot controls")}</legend>
+      <div className="golf-sliders">
+        <label htmlFor="golf-angle">{t("Stefna: ", "Angle: ")}{angle}°</label>
+        <input ref={angleInput} id="golf-angle" aria-describedby="golf-angle-help" type="range" min="0" max="359" value={angle} onChange={e => setAngle(+e.target.value)} />
+        <p id="golf-angle-help">{t("0° upp, 90° til hægri, 180° niður, 270° til vinstri.", "0° up, 90° right, 180° down, 270° left.")}</p>
+        <label htmlFor="golf-power">{t("Kraftur: ", "Power: ")}{power}%</label>
+        <input id="golf-power" type="range" min="4" max="100" value={power} onChange={e => setPower(+e.target.value)} />
+      </div>
+      <button type="button" onClick={() => swing(angle, power)}>{t("Slá", "Putt")}</button>
+      <p className="golf-sr-only">{t("Staða á velli (frá efra vinstra horni): bolti ", "Course positions (from the top-left corner): ball ")}{point.map(Math.round).join(', ')}{t("; hola ", "; hole ")}{hole.cup.join(', ')}. {hole.walls.map((w,i) => t("Veggur ", "Wall ") + (i+1) + ': ' + w.x + ', ' + w.y + ', ' + w.w + ' × ' + w.h + '.').join(' ')}</p>
+    </fieldset>}
+    {(game.finished || game.strokes > 0 || game.best > 0) && <div className="golf-actions">
       {game.finished || game.strokes > 0 ? <button type="button" onClick={reset} disabled={rolling}>{game.finished ? t("Spila aftur", "Play again") : t("Byrja upp á nýtt", "Start over")}</button> : null}
       {game.best > 0 && <DailyShare value={t("⛳ Pútt dagsins · ", "⛳ Daily Mini Golf · ") + date + '\n' + game.best + t(' högg\nhttps://solvihrafn.is/putt-dagsins/', (game.best === 1 ? ' stroke' : ' strokes') + '\nhttps://solvihrafn.is/daily-mini-golf/')} />}
-      {!game.finished && <button type="button" aria-expanded={controls} aria-controls="golf-keyboard" onClick={() => setControls(!controls)}>{t("Stilla högg", "Shot controls")}</button>}
-    </div>
-    {!game.finished && controls && <fieldset className="golf-controls" id="golf-keyboard" disabled={rolling}>
-      <legend>{t("Stilla högg", "Shot controls")}</legend>
-      <label htmlFor="golf-angle">{t("Stefna: ", "Angle: ")}{angle}°</label>
-      <input id="golf-angle" type="range" min="0" max="359" value={angle} onChange={e => setAngle(+e.target.value)} />
-      <p>{t("0° upp, 90° til hægri, 180° niður, 270° til vinstri.", "0° up, 90° right, 180° down, 270° left.")}</p>
-      <label htmlFor="golf-power">{t("Kraftur: ", "Power: ")}{power}%</label>
-      <input id="golf-power" type="range" min="4" max="100" value={power} onChange={e => setPower(+e.target.value)} />
-      <button type="button" onClick={() => swing(angle, power)}>{t("Slá", "Putt")}</button>
-      <p>{t("Staða á velli (frá efra vinstra horni): bolti ", "Course positions (from the top-left corner): ball ")}{point.map(Math.round).join(', ')}{t("; hola ", "; hole ")}{hole.cup.join(', ')}. {hole.walls.map((w,i) => t("Veggur ", "Wall ") + (i+1) + ': ' + w.x + ', ' + w.y + ', ' + w.w + ' × ' + w.h + '.').join(' ')}</p>
-    </fieldset>}
+    </div>}
     {game.best > 0 && <NextDaily current="putt" />}
   </>;
 }

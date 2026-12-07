@@ -30,3 +30,7 @@
 .numbers-rules { color:var(--muted); margin-top:15px; font-size:14px; }
 .numbers-rules p { margin:8px 0; }
 @media(max-width:360px) { .numbers-main { width:calc(100% - 20px); } .numbers-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); } .numbers-actions .numbers-primary { margin-left:0; } }
+
+.numbers-result h2:focus { outline:2px solid #3b6856; outline-offset:4px; scroll-margin-top:6rem; }
+.numbers-result .numbers-history p { margin:9px 0 3px; }
+.numbers-result .numbers-history summary { min-height:44px; align-content:center; }

@@ -2,7 +2,7 @@
 
 import { useCopy } from '../site-locale';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DailyShare, NextDaily } from '../daily-ui';
 import { combineTiles, dailyPuzzle, dateKey, replay, restore, shareText, storageKey } from './game-engine.mjs';
 
@@ -29,7 +29,6 @@ export default function NumbersGame() {
 
   return <>
     <h1>{t("Náðu tölunni", "Daily Number Puzzle")}</h1>
-    <p className="numbers-intro">{t("Búðu til töluna með því að reikna með tölunum fyrir neðan. Þú mátt nota hverja þeirra einu sinni.", "Reach the target using the numbers below. You can use each number once.")}</p>
     {date ? <DailyRound key={date} date={date} /> : <p role="status">{t("Augnablik …", "Loading…")}</p>}
   </>;
 }
@@ -41,6 +40,7 @@ function DailyRound({ date }) {
   const [first, setFirst] = useState(null);
   const [op, setOp] = useState(null);
   const [error, setError] = useState('');
+  const resultHeading = useRef(null);
 
   useEffect(() => {
     let saved;
@@ -57,6 +57,7 @@ function DailyRound({ date }) {
   function save(status, updated) {
     const next = { status, moves: updated };
     setRecord(next);
+    if (status !== 'started') window.requestAnimationFrame(() => resultHeading.current?.focus());
     try {
       window.localStorage.setItem(storageKey(date), JSON.stringify(next));
       window.dispatchEvent(new Event('storage'));
@@ -90,43 +91,50 @@ function DailyRound({ date }) {
   const instruction = tiles.length === 1 ? t("Þú hefur notað allar tölurnar.", "You’ve used all the numbers.") :
     first === null ? t("Veldu tölu.", "Pick a number.") : op === null ? t("Veldu reikniaðgerð.", "Pick an operation.") : t("Veldu aðra tölu.", "Pick another number.");
 
+  if (done) return <section className="numbers-result" aria-labelledby="numbers-result-title">
+    <h2 id="numbers-result-title" ref={resultHeading} tabIndex={-1}>{record.status === 'solved' ? t("Nákvæmlega!", "Exactly right!") : t("Svarið þitt: ", "Your answer: ") + best.value}</h2>
+    <p>{t("Tala dagsins: ", "Today’s target: ")}{puzzle.target}{best.distance > 0 && <>{t(" · Munur: ", " · Difference: ")}{best.distance}</>}</p>
+    <div className="numbers-result-actions">
+      <DailyShare value={shareText(date, record.status, best, t(false, true))} />
+      <NextDaily current="tolur" />
+    </div>
+    <details className="numbers-history">
+      <summary>{t("Útreikningar", "Calculations")}</summary>
+      {steps.length > 0 && <ol>{steps.map(({ id, equation }) => <li key={id}>{equation}</li>)}</ol>}
+      <p>{record.status === 'solved' ? t("Þín lausn", "Your solution") : t("Ein leið að tölunni", "One way to reach the target")}</p>
+      <p className="numbers-solution">{(record.status === 'solved' ? best : answer).expression} = {puzzle.target}</p>
+    </details>
+  </section>;
+
   return <>
+    <p className="numbers-intro">{t("Búðu til töluna með því að reikna með tölunum fyrir neðan. Þú mátt nota hverja þeirra einu sinni.", "Reach the target using the numbers below. You can use each number once.")}</p>
     <section className="numbers-play" aria-label={t("Talnaþraut dagsins", "Daily number puzzle")} aria-busy={!record}>
       <div className="numbers-target"><span>{t("Tala dagsins", "Today’s target")}</span><strong>{puzzle.target}</strong></div>
       <div className="numbers-prompt" role="status">
-        {done ? (record.status === 'solved' ? t("Þú náðir tölunni!", "You hit the target!") : t("Þraut lokið.", "Puzzle finished.")) : error || instruction}
+        {error || instruction}
       </div>
       <div className="numbers-tiles" role="group" aria-label={t("Tölur í boði", "Available numbers")}>
         {tiles.map(tile => <button key={tile.id} type="button" aria-pressed={first === tile.id}
-          disabled={done || !record || tiles.length === 1} onClick={() => chooseTile(tile.id)}
+          disabled={!record || tiles.length === 1} onClick={() => chooseTile(tile.id)}
           title={tile.original ? undefined : tile.expression}>{tile.value}</button>)}
       </div>
-      {!done && <div className="numbers-ops" role="group" aria-label={t("Reikniaðgerðir", "Operations")}>
+      <div className="numbers-ops" role="group" aria-label={t("Reikniaðgerðir", "Operations")}>
         {choices.map(([key, label, name]) => <button key={key} type="button" aria-label={t(name, ({'+':'Add','-':'Subtract','*':'Multiply','/':'Divide'})[key])}
           aria-pressed={op === key} disabled={first === null || tiles.length === 1}
           onClick={() => { setOp(op === key ? null : key); setError(''); }}>{label}</button>)}
-      </div>}
+      </div>
       {best && <div className="numbers-best" aria-live="polite"><strong>{best.value}</strong>{t(" er næst hingað til\n        ", " is your closest so far\n        ")}{best.distance > 0 && <span>{t(" · munur: ", " · difference: ")}{best.distance}</span>}
       </div>}
       {steps.length > 0 && <details className="numbers-history">
         <summary>{t("Útreikningar", "Calculations")}</summary>
         <ol>{steps.map(({ id, equation }) => <li key={id}>{equation}</li>)}</ol>
       </details>}
-      {!done && <div className="numbers-actions">
+      <div className="numbers-actions">
         <button type="button" disabled={!moves.length} onClick={() => { clear(); save('started', moves.slice(0, -1)); }}>{t("Til baka", "Undo")}</button>
         <button type="button" disabled={!moves.length} onClick={() => { clear(); save('started', []); }}>{t("Byrja aftur", "Start over")}</button>
         <button className="numbers-primary" type="button" disabled={!best} onClick={() => { clear(); save('ended', moves); }}>{best ? t('Skila ', 'Submit ') + best.value : t('Skila svari', 'Submit answer')}</button>
-      </div>}
-    </section>
-    {done && <section className="numbers-result" aria-label={t("Niðurstaða", "Result")}>
-      <h2>{record.status === 'solved' ? t("Nákvæmlega!", "Exactly right!") : t("Svarið þitt: ", "Your answer: ") + best.value}</h2>
-      <p>{record.status === 'solved' ? t("Svona leystir þú þrautina:", "Here’s how you solved it:") : t("Munur: ", "Difference: ") + best.distance + t(". Svona má ná tölunni:", ". Here’s one way to reach the target:")}</p>
-      <p className="numbers-solution">{(record.status === 'solved' ? best : answer).expression} = {puzzle.target}</p>
-      <div className="numbers-result-actions">
-        <DailyShare value={shareText(date, record.status, best, t(false,true))} />
-        <NextDaily current="tolur" />
       </div>
-    </section>}
+    </section>
     <details className="numbers-rules">
       <summary>{t("Reglur", "Rules")}</summary>
       <p>{t("Veldu tölu, reikniaðgerð og svo aðra tölu. Svarið kemur í stað talnanna tveggja og má nota aftur.", "Choose a number, an operation, then another number. The result replaces those two numbers and can be used again.")}</p>

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { SiteHeader, SiteFooter } from './experience';
 import { gamesFor } from './daily-catalog.js';
 import { gameProgressId } from './daily-progress.mjs';
-import { DailyStatus, DailyProgressProvider, DailyGameList } from './daily-ui';
+import { DailyStatus, DailyProgressProvider, DailyGameList, DailyOverview } from './daily-ui';
 import './daily-home.css';
 
 
@@ -87,7 +87,7 @@ export default function Home({locale}) {
       <h1>{title}</h1>
       <p>{en ? "New puzzles every day. Play free, with no account." : "Nýjar þrautir á hverjum degi."}</p>
     </header>
-    <DailyProgressProvider><DailyGameList label={title} entries={gamesFor(locale).map(game => ({
+    <DailyProgressProvider><DailyOverview /><DailyGameList label={title} entries={gamesFor(locale).map(game => ({
       id: gameProgressId(game.id, locale),
       card:
         <Link className={'daily-tile daily-tile-' + game.id} href={game.href}>

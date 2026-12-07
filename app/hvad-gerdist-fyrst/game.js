@@ -82,50 +82,60 @@ function Round({ round }) {
     window.requestAnimationFrame(() => resultHeading.current?.focus());
   }
 
+  if (result) return <section className="timeline-result" aria-labelledby="timeline-result-title">
+    <h2 id="timeline-result-title" ref={resultHeading} tabIndex={-1}>{scored.score === 5 ? t("Allt rétt!", "All correct!") : scored.score + t(" af 5 í réttum sætum", " out of 5 in the right position")}</h2>
+    <div className="daily-chess-actions"><DailyShare value={shareLine(result, round, en)} /><NextDaily current="fyrst" /></div>
+    <h3 className="timeline-solution-title">{t("Rétt röð", "Correct order")}</h3>
+    <ol className="timeline-solution" aria-label={t("Rétt röð", "Correct order")}>
+      {round.solution.map(event => <li key={event.id}><time dateTime={String(event.year)}>{event.year}</time><span>{eventText(event)}</span>
+        <a href={event.source} target="_blank" rel="noreferrer" aria-label={t("Heimild: ", "Source: ") + eventText(event)}>{t("Heimild", "Source")}</a></li>)}
+    </ol>
+    <details className="timeline-order-details">
+      <summary>{t("Röðin þín", "Your order")}</summary>
+      <ol className="timeline-cards">
+        {result.map((id, i) => <li key={id}>
+          <span className="timeline-rank" aria-hidden="true">{i + 1}</span>
+          <span>{eventText(cards[id])}</span>
+          <span className="timeline-mark" data-correct={scored.correct[i]}>{scored.correct[i] ? t("Rétt sæti", "Right position") : t("Rangt sæti", "Wrong position")}</span>
+        </li>)}
+      </ol>
+    </details>
+    <p className="timeline-note">{t("Ný þraut á miðnætti.", "New puzzle at midnight UTC.")}</p>
+  </section>;
+
   return <>
     <div className="timeline-intro">
       <p>{t("Settu það sem gerðist fyrst efst og það sem gerðist síðast neðst.", "Put the earliest event at the top and the most recent at the bottom.")}</p>
       <span>{t("Þraut #", "Puzzle #")}{round.number}</span>
     </div>
-    <section className="timeline-play" aria-label={t("Röðin þín", "Your order")} aria-describedby={!result ? 'timeline-move-help' : undefined}>
-      {!result && <p className="timeline-move-help" id="timeline-move-help">{selected ? t("Veldu sætið sem þú vilt færa spjaldið í.", "Choose where to move the card.") : t("Notaðu ↑ og ↓, dragðu spjaldið eða ýttu fyrst á það og svo á sætið.", "Use the arrows, drag a card, or tap the card and then its new position.")}</p>}
+    <section className="timeline-play" aria-label={t("Röðin þín", "Your order")} aria-describedby="timeline-move-help">
+      <p className="timeline-move-help" id="timeline-move-help">{selected ? t("Veldu sætið sem þú vilt færa spjaldið í.", "Choose where to move the card.") : t("Notaðu ↑ og ↓, dragðu spjaldið eða ýttu fyrst á það og svo á sætið.", "Use the arrows, drag a card, or tap the card and then its new position.")}</p>
       <div className="timeline-direction"><span aria-hidden="true">↓</span><span>{t("Gerðist fyrst", "Earliest")}</span></div>
       <ol className="timeline-cards">
         {visibleOrder.map((id, i) => <li key={id} data-event={id}
           data-drop={dropTarget === id && dragged !== id ? (visibleOrder.indexOf(dragged) < i ? 'after' : 'before') : undefined}
-          onDragOver={e => { if (dragged && !result) { e.preventDefault(); setDropTarget(id); } }}
+          onDragOver={e => { if (dragged) { e.preventDefault(); setDropTarget(id); } }}
           onDrop={e => {
             e.preventDefault();
             if (dragged) move(visibleOrder.indexOf(dragged), i);
             setDragged(null); setDropTarget(null);
           }}>
           <span className="timeline-rank" aria-hidden="true">{i + 1}</span>
-          {result ? <><span>{eventText(cards[id])}</span>
-            <span className="timeline-mark" data-correct={scored.correct[i]}>{scored.correct[i] ? t("Rétt sæti", "Right position") : t("Rangt sæti", "Wrong position")}</span></> :
-            <><button type="button" className="timeline-text" aria-pressed={selected === id} draggable
+          <button type="button" className="timeline-text" aria-pressed={selected === id} draggable
               onClick={() => tap(id, i)}
               onDragStart={e => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; setDragged(id); }}
               onDragEnd={() => { setDragged(null); setDropTarget(null); }}><span className="timeline-grip" aria-hidden="true">⠿</span>{eventText(cards[id])}</button>
             <div className="timeline-adjust">
               <button type="button" aria-label={t("Færa upp: ", "Move up: ") + eventText(cards[id])} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
               <button type="button" aria-label={t("Færa niður: ", "Move down: ") + eventText(cards[id])} disabled={i === visibleOrder.length - 1} onClick={() => move(i, i + 1)}>↓</button>
-            </div></>}
+            </div>
         </li>)}
       </ol>
       <div className="timeline-direction timeline-direction-end"><span aria-hidden="true">↓</span><span>{t("Gerðist síðast", "Most recent")}</span></div>
-      {!result && <div className="timeline-controls">
+      <div className="timeline-controls">
         <button className="timeline-submit" type="button" onClick={lock}>{t("Athuga röð", "Check order")}</button>
-      </div>}
+      </div>
       <span className="sr-only" role="status">{message}</span>
     </section>
-    {result && <section className="timeline-result" aria-labelledby="timeline-result-title">
-      <h2 id="timeline-result-title" ref={resultHeading} tabIndex={-1}>{scored.score === 5 ? t("Allt rétt!", "All correct!") : scored.score + t(" af 5 í réttum sætum", " out of 5 in the right position")}</h2>
-      <ol className="timeline-solution" aria-label={t("Rétt röð", "Correct order")}>
-        {round.solution.map(event => <li key={event.id}><time dateTime={String(event.year)}>{event.year}</time><span>{eventText(event)}</span>
-          <a href={event.source} target="_blank" rel="noreferrer" aria-label={t("Heimild: ", "Source: ") + eventText(event)}>{t("Heimild", "Source")}</a></li>)}
-      </ol>
-      <div className="daily-chess-actions"><DailyShare value={shareLine(result, round, en)} /><NextDaily current="fyrst" /></div>
-      <p className="timeline-note">{t("Ný þraut á miðnætti.", "New puzzle at midnight UTC.")}</p>
-    </section>}
   </>;
 }

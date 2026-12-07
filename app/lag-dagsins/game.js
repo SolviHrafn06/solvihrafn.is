@@ -172,6 +172,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
   const finishedHere = useRef(false);
   const audioRef = useRef(null);
   const guessRef = useRef(null);
+  const pointerDown = useRef(false);
   const rulesRef = useRef(null);
   const stopAt = useRef(Infinity);
   const wrong = progress.guesses.filter(g => !g.correct).length;
@@ -252,6 +253,28 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
   const hintLocked = progress.shown >= groups.length || (endless ? endless.hintsLeft <= 0 : triesLeft <= 1);
 
   function closeList() { setOpen(false); setNavigated(false); setActive(0); }
+
+  useEffect(() => {
+    if (!open) return;
+    // A pointer click moves focus before it activates the destination. Keep the
+    // inline results in place until that click has landed on the intended control.
+    const down = () => { pointerDown.current = true; };
+    const up = () => { pointerDown.current = false; };
+    const outside = event => {
+      if (!guessRef.current?.closest(".song-row")?.contains(event.target)) closeList();
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("pointercancel", up, true);
+    document.addEventListener("click", outside);
+    return () => {
+      pointerDown.current = false;
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("pointercancel", up, true);
+      document.removeEventListener("click", outside);
+    };
+  }, [open]);
 
   async function submit(event) {
     event.preventDefault();
@@ -392,14 +415,14 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
       <div><dt>{endless.record ? t("Nýtt met", "New record") : t("Met", "Best")}</dt><dd>{endless.best}</dd></div>
       <div><dt>{t("Vísbendingar eftir", "Hints left")}</dt><dd>{endless.hintsLeft}/{ENDLESS_HINTS}</dd></div>
     </dl>}
-    {!done && clues}
     {!done && <div className="song-listen">
-      {song.preview ? <button type="button" className="song-secondary song-free-clip" onClick={() => play(1)}>
-        <span aria-hidden="true">▶</span>{t(" Spila 1 sek. ", " Play 1 sec. ")}<small>{t("Frítt", "Free")}</small>
+      {song.preview ? <button type="button" className="song-button song-free-clip" onClick={() => play(1)}>
+        <span className="song-play-icon" aria-hidden="true">▶</span><strong>{t("Spila hljóðbrot", "Play clip")}</strong><small>{t("1 sek. · frítt", "1 sec · free")}</small>
       </button> : <p className="song-status">{t("Ekkert hljóðbrot. Prófaðu vísbendingu.", "No audio clip. Try a hint.")}</p>}
       {blocked && <p className="song-status" role="status">{t("Hljóðið spilaðist ekki.", "The audio didn’t play.")}</p>}
     </div>}
 
+    {!done && clues}
     {done ? <section className="song-result" aria-labelledby="song-answer">
       <div className="song-reveal">
         <div className="song-reveal-text">
@@ -428,7 +451,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
             role="combobox" aria-expanded={listOpen} aria-controls="song-suggestions" aria-autocomplete="list"
             aria-activedescendant={listOpen && navigated ? `song-option-${active}` : undefined} aria-describedby="song-feedback song-combo-help"
             onChange={e => { setGuess(e.target.value); setSelection(null); setRemote([]); setRemoteState(normalize(e.target.value).length >= 3 ? 'loading' : ''); setFeedback(''); setOpen(true); setActive(0); setNavigated(false); }}
-            onFocus={() => setOpen(true)} onBlur={closeList} onKeyDown={onKeyDown} />
+            onFocus={() => setOpen(true)} onBlur={() => { if (!pointerDown.current) closeList(); }} onKeyDown={onKeyDown} />
           <ul id="song-suggestions" role="listbox" aria-label={t("Tillögur", "Suggestions")} className="song-suggestions" hidden={!listOpen}>
             {suggestions.map((s, i) => <li key={`${s.title}|${s.artist}`} id={`song-option-${i}`} role="option" aria-selected={navigated && i === active}
               className={i === active ? (navigated ? 'is-active is-chosen' : 'is-active') : undefined} onMouseDown={e => e.preventDefault()}
@@ -438,7 +461,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
             </li>)}
           </ul>
         </div>
-        <button type="submit" className="song-button" disabled={checking}>{checking ? t("Leita…", "Searching…") : t("Giska", "Guess")}</button>
+        <button type="submit" className="song-button" disabled={checking || !guess.trim()}>{checking ? t("Leita…", "Searching…") : t("Giska", "Guess")}</button>
       </div>
       <p id="song-combo-help" className="song-sr-only">{t("Tillögur birtast þegar þú skrifar. Tab fyllir inn valda tillögu og örvar færa á milli.", "Suggestions appear as you type. Press Tab to fill in the selected song, or use the arrow keys to browse.")}</p>
       {open && !selection && !listOpen && !feedback && remoteState && <p className="song-status" role="status">
@@ -565,7 +588,13 @@ export default function SongGame() {
   if (!date) return <div className="song-panel" aria-busy="true"><p className="song-status" role="status">{t("Sæki lagið…", "Loading song…")}</p></div>;
 
   // Future dates stay locked so nobody can look ahead.
-  const pick = value => { if (isPlayableDate(value, today)) { setEndless(null); setDate(value); } };
+  const pick = value => {
+    if (!isPlayableDate(value, today)) return;
+    setEndless(null);
+    setDate(value);
+    if (archiveRef.current) archiveRef.current.open = false;
+    requestAnimationFrame(() => focusInView(document.querySelector(".song-intro h1")));
+  };
   // Any date from 1900 to 2199 hashes to a random chart song; nothing ties it to the calendar.
   const randomSeed = () => shiftDate('1900-01-01', Math.floor(Math.random() * 109572));
   const newRun = () => { const best = readBest(); setEndless({ seed: randomSeed(), round: 1, solved: 0, hintsLeft: ENDLESS_HINTS, over: false, best, startBest: best, record: false }); };
@@ -597,7 +626,12 @@ export default function SongGame() {
   return <>
     {endless
       ? <div className="song-toolbar"><button type="button" className="song-secondary" onClick={() => pick(today)}>{t("Aftur í Lag dagsins", "Back to Daily Song Guess")}</button></div>
-      : <details className="song-disclosure song-archive" ref={archiveRef}>
+      : null}
+    {endless
+      ? <DayGame key={`${endless.seed}:${endless.round}`} date={endless.seed} pool={pool} endless={fixRun(endless)} onContinue={endless.over ? newRun : nextRound} onFinish={finishRound} onHint={spendHint} />
+      : <DayGame key={date} date={date} pool={pool} onContinue={newRun} onArchive={openArchive}
+        onFinish={() => refreshArchive(n => n + 1)} />}
+    {!endless && <details className="song-disclosure song-archive" ref={archiveRef}>
       <summary>{t("Eldri lög", "Older songs")}{streak > 0 ? ' · ' + plural(streak, t('dagur','day'), t('dagar','days')) + t(' í röð',' in a row') : ''}</summary>
       <div className="song-dates" role="group" aria-label={t("Dagsetning", "Date")}>
       <button type="button" className="song-secondary" onClick={() => pick(shiftDate(date, -1))} aria-disabled={date <= FIRST_DATE}>
@@ -614,9 +648,5 @@ export default function SongGame() {
         </button></li>;
       })}</ul>
     </details>}
-    {endless
-      ? <DayGame key={`${endless.seed}:${endless.round}`} date={endless.seed} pool={pool} endless={fixRun(endless)} onContinue={endless.over ? newRun : nextRound} onFinish={finishRound} onHint={spendHint} />
-      : <DayGame key={date} date={date} pool={pool} onContinue={newRun} onArchive={openArchive}
-        onFinish={() => refreshArchive(n => n + 1)} />}
   </>;
 }

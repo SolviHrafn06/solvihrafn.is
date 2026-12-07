@@ -3,8 +3,9 @@
 import { useCopy } from '../site-locale';
 
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, loadPreviews, randomRace, raceShare, activeTime, filterLinks, titleKey, WIKI_ORIGIN } from './race.mjs';
+import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, loadPreviews, randomRace, raceShare, filterLinks, titleKey, WIKI_ORIGIN } from './race.mjs';
 import { NextDaily } from '../daily-ui';
+import { readWikiRun, packWikiRun, runElapsed, wikiResumeKey } from './resume.mjs';
 import { findWikiRoute, RouteSearchLimit } from './route-solver.mjs';
 
 const bestKey = race => 'wiki-hlaup:' + race.date + ':' + race.ids.join('-');
@@ -168,9 +169,65 @@ export default function WikiRace() {
   const switchMode = useRef(null);
   const raceTop = useRef(null);
 
-  useEffect(() => () => { controller.current?.abort(); solutionRequest.current?.abort(); }, []);
+  const active = useRef(null);
+
+  function persist() {
+    try {
+      if (active.current) localStorage.setItem(wikiResumeKey, packWikiRun(active.current, performance.now()));
+      else localStorage.removeItem(wikiResumeKey);
+    } catch {}
+  }
 
   useEffect(() => {
+    let saved = null;
+    try { saved = readWikiRun(localStorage.getItem(wikiResumeKey), new Date().toISOString().slice(0, 10)); } catch {}
+    if (saved) {
+      active.current = {...saved, started: document.hidden ? null : performance.now()};
+      if (saved.practice) {
+        setEndless(saved.race);
+        setPractice(true);
+      } else {
+        setToday(saved.race);
+        setBest(readBest(saved.race));
+        try { setDailyRevealed(localStorage.getItem(bestKey(saved.race) + ':revealed') === '1'); } catch {}
+      }
+      cache.current.set(titleKey(saved.article.title), saved.article);
+      setRun({...active.current, result:null});
+      setElapsed(saved.ms);
+    }
+
+    function pause() {
+      if (!active.current) return;
+      const ms = runElapsed(active.current, performance.now());
+      active.current = {...active.current, ms, started:null};
+      persist();
+    }
+    function resume(event) {
+      if (event?.persisted) {
+        active.current = null;
+        window.location.reload();
+        return;
+      }
+      if (active.current?.started === null && !controller.current && !document.hidden) {
+        active.current = {...active.current, started:performance.now()};
+      }
+    }
+    function visibility() { if (document.hidden) pause(); else resume(); }
+    window.addEventListener('pagehide', pause);
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      pause();
+      controller.current?.abort();
+      solutionRequest.current?.abort();
+      window.removeEventListener('pagehide', pause);
+      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (active.current && !active.current.practice) return;
     let current = true;
     const request = new AbortController();
     const deadline = setTimeout(() => request.abort(), 11000);
@@ -188,7 +245,7 @@ export default function WikiRace() {
   const playing = Boolean(run && !won && !surrender);
   useEffect(() => {
     if (!run || won || surrender || pending) return;
-    const update = () => { if (!controller.current) setElapsed(activeTime(run, performance.now())); };
+    const update = () => { if (active.current && !controller.current) setElapsed(runElapsed(active.current, performance.now())); };
     update();
     const timer = setInterval(update, 200);
     return () => clearInterval(timer);
@@ -218,8 +275,12 @@ export default function WikiRace() {
     if (!race || controller.current || (!starting && (!run || won || surrender || !run.article.links.has(titleKey(title))))) return;
     const request = new AbortController();
     controller.current = request;
-    const previousMs = run && !won ? activeTime(run, performance.now()) : 0;
-    if (run && !won) setElapsed(previousMs);
+    const previousMs = active.current ? runElapsed(active.current, performance.now()) : 0;
+    if (active.current) {
+      active.current = {...active.current, ms:previousMs, started:null};
+      setElapsed(previousMs);
+      persist();
+    }
     setPending(title);
     setError('');
     const deadline = setTimeout(() => request.abort(), 11000);
@@ -234,11 +295,11 @@ export default function WikiRace() {
       const ms = starting ? 0 : previousMs;
       const result = titleKey(next.title) === titleKey(race.to)
         ? { clicks: path.length - 1, ms } : null;
-      if (starting) {
-        setSurrender(null);
-        if (!practice && race.date) try { localStorage.setItem('wiki-hlaup:started:' + race.date, '1'); } catch {}
-      }
-      setRun({ article: next, path, ms, started: performance.now(), result });
+      if (starting) setSurrender(null);
+      const nextRun = { article:next, path, ms, started:document.hidden ? null : performance.now(), result };
+      active.current = result ? null : {...nextRun, race, practice};
+      persist();
+      setRun(nextRun);
       setElapsed(ms);
       setFilter('');
       setLimit(PAGE_SIZE);
@@ -248,7 +309,7 @@ export default function WikiRace() {
         try { localStorage.setItem(bestKey(race), JSON.stringify(result)); } catch {}
       }
     } catch {
-      if (run && !won && !surrender) setRun({ ...run, ms: previousMs, started: performance.now() });
+      if (active.current) active.current = {...active.current, started:document.hidden ? null : performance.now()};
       setError(t("Náði ekki að sækja greinina „", "Couldn’t load the article “") + title + '“.');
     } finally {
       clearTimeout(deadline);
@@ -260,6 +321,8 @@ export default function WikiRace() {
   }
 
   function resetRun() {
+    active.current = null;
+    persist();
     solutionRequest.current?.abort();
     solutionRequest.current = null;
     setSurrender(null);
@@ -317,6 +380,8 @@ export default function WikiRace() {
   async function revealRoute(extended = false) {
     if (!race || controller.current || won || solutionRequest.current) return;
     giveUp.current?.close();
+    active.current = null;
+    persist();
     const request = new AbortController();
     solutionRequest.current = request;
     setError('');

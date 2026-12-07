@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { gamesFor, localeHome } from './daily-catalog.js';
 import { useLocale, useCopy } from './site-locale';
-import { readDailyStatuses, statusLabels, prioritizeGames, gameProgressId } from './daily-progress.mjs';
+import { readDailyStatuses, statusLabels, prioritizeGames, gameProgressId, dailyOverview } from './daily-progress.mjs';
 
 function useDailyStatuses() {
   const [status, setStatus] = useState(null);
@@ -45,6 +45,27 @@ export function DailyGameList({ label, entries }) {
   return <ul className="daily-grid" aria-label={label}>
     {prioritizeGames(entries, status ?? {}).map(({id, card}) => <li key={id}>{card}</li>)}
   </ul>;
+}
+
+export function DailyOverview() {
+  const statuses = useContext(DailyProgress);
+  const locale = useLocale(), t = useCopy();
+  const games = gamesFor(locale);
+  const {finished, total, resume, next} = dailyOverview(games, locale, statuses ?? {});
+  const suggested = resume ?? (finished > 0 ? next : null);
+  return <section className="daily-overview" aria-label={t("Staðan í dag", "Today’s progress")}>
+    <div className="daily-overview-score">
+      <span>{t("Í dag", "Today")}</span>
+      {statuses && <strong>{finished}/{total} {t("lokið", "finished")}</strong>}
+      <div className="daily-overview-meter" aria-hidden="true">
+        {games.map((game, i) => <span key={game.id} data-filled={i < finished} />)}
+      </div>
+    </div>
+    {suggested && <Link className="daily-overview-action" href={suggested.href}>
+      <span>{resume ? t("Halda áfram:", "Continue:") : t("Næst:", "Next:")}</span>
+      <strong>{suggested.name}</strong><span className="daily-overview-arrow" aria-hidden="true">→</span>
+    </Link>}
+  </section>;
 }
 
 export function DailyStatus({ game }) {

@@ -30,3 +30,11 @@
 .connections-tile { text-transform: uppercase; }
 
 .connections-group .connections-group-note { font-size:.8rem; opacity:.82; }
+
+.connections-round-status { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-block:7px 10px; font-size:.875rem; }
+.connections-round-status .connections-mistakes { margin:0; gap:5px; }
+.connections-selected { font-weight:650; font-variant-numeric:tabular-nums; }
+.connections-play-actions { display:grid; grid-template-columns:minmax(0,1fr) auto auto; }
+.connections-play-actions .connections-submit { background:var(--ink); color:var(--paper); }
+.connections-play-actions .connections-submit:disabled { border-style:dashed; }
+.connections-feedback:empty { margin:0; min-height:0; }

@@ -64,3 +64,29 @@
 .song-share-dialog .song-button{margin-top:0}.song-share-dialog .song-share-status{margin:10px 0 0;color:var(--muted)}.song-share-dialog .song-share-status:empty{margin:0}
 
 .song-hints .song-hint-cover{padding-block:12px}.song-hint-cover .song-cover-frame{width:min(216px,100%);border-radius:8px}
+
+.song-intro { padding-block:clamp(22px,4vw,40px) 18px; }
+.song-intro h1 { margin-bottom:6px; }
+.song-intro p { line-height:1.4; }
+.song-panel { padding:clamp(14px,3vw,28px); background:#fbfaf5; }
+.song-panel > .song-date { margin-bottom:10px; }
+.song-panel > .song-listen { margin:0 0 14px; }
+.song-listen .song-free-clip { width:100%; min-height:54px; gap:10px; text-align:start; padding:9px 13px; }
+.song-free-clip small { margin-inline-start:auto; font-size:.78rem; white-space:nowrap; }
+.song-play-icon { font-size:.9rem; }
+.song-panel > .song-clues { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:0 0 12px; }
+.song-panel > .song-clues dt { margin-bottom:2px; color:var(--muted); }
+.song-panel > .song-clues dd { font-size:clamp(18px,4.8vw,26px); overflow-wrap:anywhere; }
+.song-row { flex-direction:row; gap:8px; }
+.song-row .song-button { flex:none; padding-inline:clamp(9px,3vw,18px); }
+.song-row .song-button:disabled { background:var(--panel); color:var(--muted); cursor:default; opacity:1; }
+.song-row input { font-size:16px; }
+.song-suggestions { max-height:min(260px,34dvh); }
+.song-archive { margin:14px 0 0; border-top:1px solid var(--line); }
+
+/* Suggestions take their own row, keeping Guess, hints and the archive clickable. */
+.song-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; }
+.song-row .song-combo { display:contents; }
+.song-row input { grid-area:1 / 1; }
+.song-row .song-button { grid-area:1 / 2; }
+.song-row .song-suggestions { position:static; grid-area:2 / 1 / auto / -1; box-shadow:none; }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chessShareText, nextDailyGame, readDailyStatuses, prioritizeGames, gameProgressId } from './daily-progress.mjs';
+import { chessShareText, nextDailyGame, readDailyStatuses, prioritizeGames, gameProgressId, dailyOverview } from './daily-progress.mjs';
 
 const date = '2026-12-05';
 const store = entries => {
@@ -46,4 +46,20 @@ test('homepage surfaces started games without changing the order of the rest', (
   assert.equal(gameProgressId('ord','en'),'slang');
   assert.equal(gameProgressId('ord','is'),'ord');
   assert.equal(gameProgressId('tengingar','en'),'word-groups');
+});
+
+test('Wiki card only says in progress when there is a resumable daily run', () => {
+  assert.equal(readDailyStatuses(store({'wiki-hlaup:started:2026-12-05':'1'}),date).wiki,'new');
+  const active = {race:{date,day:1,ids:[1,2],from:'One',to:'Two'},practice:false,
+    ms:5,path:['One'],article:{title:'One',html:'',links:['Two']}};
+  assert.equal(readDailyStatuses(store({'wiki-hlaup:active:v1':JSON.stringify(active)}),date).wiki,'started');
+  assert.equal(readDailyStatuses(store({'wiki-hlaup:active:v1':JSON.stringify({...active,practice:true})}),date).wiki,'new');
+});
+
+test('homepage counts local daily results and recommends a resumable game', () => {
+  const games = [{id:'ord'},{id:'tengingar'},{id:'sudoku'},{id:'lag'},{id:'putt'}];
+  const statuses = {ord:'solved', slang:'started', tengingar:'started', 'word-groups':'ended', sudoku:'solved', lag:'new', putt:'ended'};
+  assert.deepEqual(dailyOverview(games, 'en', statuses), {finished:3, total:5, resume:games[0], next:games[3]});
+  assert.deepEqual(dailyOverview(games, 'is', statuses), {finished:3, total:5, resume:games[1], next:games[3]});
+  assert.deepEqual(dailyOverview([], 'en', {}), {finished:0, total:0, resume:null, next:null});
 });
