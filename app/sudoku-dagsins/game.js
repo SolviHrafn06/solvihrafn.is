@@ -98,6 +98,7 @@ function Board({date}){
  }
 
  return <section className="sudoku-game" aria-label={t("Sudoku-borð dagsins", "Daily Sudoku board")}>
+  <div className="sudoku-board-area">
   <div className="sudoku-meta"><time dateTime={date}>{date.split('-').reverse().join('.')}</time><span>{filled}{t("/81 reitir fylltir", "/81 squares filled")}</span></div>
   <div className="sudoku-grid" role="grid" aria-label={t("Sudoku-borð", "Sudoku board")} onKeyDown={handleKey}>
    {padNumbers.map((r)=><div key={r} role="row" className="sudoku-row">
@@ -114,6 +115,8 @@ function Board({date}){
     })}
    </div>)}
   </div>
+  </div>
+  <div className="sudoku-side">
   {solved?<div className="sudoku-win">
    <p><strong>{t("Leyst!", "Solved!")}</strong>{t(" Ný þraut á miðnætti.", " New puzzle at midnight UTC.")}</p>
    <div className="sudoku-actions"><DailyShare value={shareText(date,t(false,true))}/><NextDaily current="sudoku"/></div>
@@ -125,12 +128,13 @@ function Board({date}){
     <button type="button" disabled={!history.length} onClick={undo}>{t("Afturkalla", "Undo")}</button>
     <button type="button" disabled={pristine} onClick={()=>resetDialog.current?.showModal()}>{t("Byrja upp á nýtt", "Start over")}</button>
    </div>
-   <details className="sudoku-help"><summary>{t("Stýringar", "Controls")}</summary><p>{t("Veldu reit og sláðu inn tölu. Notaðu örvarnar til að færa þig milli reita. Ýttu á N til að kveikja eða slökkva á glósum fyrir auða reiti.", "Choose a square and enter a number. Use the arrow keys to move, and press N to toggle notes.")}</p></details>
+   <details className="sudoku-help"><summary>{t("Reglur", "How to play")}</summary><p>{t("Veldu auðan reit og sláðu inn tölu. Notaðu glósur til að merkja tölur sem koma til greina. Örvatakkarnir færa þig milli reita og N kveikir eða slekkur á glósum.", "Choose an empty square and enter a number. Use Notes to pencil in possible answers. Arrow keys move between squares, and N toggles notes.")}</p></details>
    <dialog ref={resetDialog} className="sudoku-reset" aria-labelledby="sudoku-reset-title">
     <h2 id="sudoku-reset-title">{t("Byrja upp á nýtt?", "Start over?")}</h2><p>{t("Tölurnar og glósurnar þínar verða hreinsaðar.", "This will clear your numbers and notes.")}</p>
     <div className="sudoku-tools"><button autoFocus type="button" onClick={()=>resetDialog.current?.close()}>{t("Hætta við", "Cancel")}</button><button type="button" onClick={reset}>{t("Byrja upp á nýtt", "Start over")}</button></div>
    </dialog>
   </>}
+  </div>
   <p className="sudoku-sr" role="status">{updated}</p>
  </section>;
 }

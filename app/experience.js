@@ -32,8 +32,17 @@ export function SiteHeader() {
   const current = path?.replace(/\/?$/, '/') ?? '/';
   const paired = Object.values(gameVersions).find(game => current === game[locale]);
   const info = Object.keys(informationRoutes[locale]).find(key => informationRoutes[locale][key] === current);
-  const other = locale === 'en' ? 'is' : 'en';
-  const alternate = paired?.[other] || (info && informationRoutes[other][info]) || localeHome(other);
+  const [suffix, setSuffix] = useState('');
+  useEffect(() => {
+    const read = () => setSuffix(paired ? location.search + location.hash : '');
+    read();
+    window.addEventListener('popstate', read);
+    window.addEventListener('hashchange', read);
+    return () => {
+      window.removeEventListener('popstate', read);
+      window.removeEventListener('hashchange', read);
+    };
+  }, [current, paired]);
   useEffect(() => {
     if (current !== '/') return;
     try {
@@ -47,12 +56,18 @@ export function SiteHeader() {
       <nav className="games-nav" aria-label={t('Aðalvalmynd','Main navigation')}>
         {current !== home && <Link className="games-home-link" href={home}>{t('Allir leikir','All games')}</Link>}
         <div className="site-language" role="group" aria-label={t('Tungumál','Language')}>
-          <span aria-current="true" lang={locale}>{locale === 'en' ? 'EN' : 'ÍS'}</span>
-          <a href={alternate} lang={other} hrefLang={other} aria-label={other === 'en' ? 'English' : 'Íslenska'}
-            onClick={event => {
-              try { localStorage.setItem('sh-language', other); } catch {}
-              if (paired?.[other] && location.search) event.currentTarget.href = alternate + location.search;
-            }}>{other === 'en' ? 'EN' : 'ÍS'}</a>
+          {['en', 'is'].map(language => {
+            const name = language === 'en' ? 'English' : 'Íslenska';
+            const short = language === 'en' ? 'EN' : 'ÍS';
+            const href = (paired?.[language] || (info && informationRoutes[language][info]) || localeHome(language)) + suffix;
+            return language === locale
+              ? <span key={language} aria-current="true" lang={language} aria-label={name} title={name}>{short}</span>
+              : <a key={language} href={href} lang={language} hrefLang={language} aria-label={name} title={name}
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                    try { localStorage.setItem('sh-language', language); } catch {}
+                  }}>{short}</a>;
+          })}
         </div>
       </nav>
     </header>

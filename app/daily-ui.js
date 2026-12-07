@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { gamesFor, localeHome } from './daily-catalog.js';
 import { useLocale, useCopy } from './site-locale';
-import { readDailyStatuses, statusLabels } from './daily-progress.mjs';
+import { readDailyStatuses, statusLabels, prioritizeGames, gameProgressId } from './daily-progress.mjs';
 
 function useDailyStatuses() {
   const [status, setStatus] = useState(null);
@@ -40,10 +40,19 @@ export function DailyProgressProvider({ children }) {
   return <DailyProgress.Provider value={status}>{children}</DailyProgress.Provider>;
 }
 
+export function DailyGameList({ label, entries }) {
+  const status = useContext(DailyProgress);
+  return <ul className="daily-grid" aria-label={label}>
+    {prioritizeGames(entries, status ?? {}).map(({id, card}) => <li key={id}>{card}</li>)}
+  </ul>;
+}
+
 export function DailyStatus({ game }) {
   const locale = useLocale();
   const status = useContext(DailyProgress)?.[game];
-  return <span className="daily-card-status" data-status={status} aria-hidden={!status}>{status ? (locale === 'en' ? ({new:'Not played', started:'In progress', solved:'Solved', ended:'Played'}[status]) : statusLabels[status]) : ''}</span>;
+  if (!status || status === 'new') return null;
+  const labels = locale === 'en' ? {started:'In progress', solved:'Finished', ended:'Finished'} : statusLabels;
+  return <span className="daily-card-status" data-status={status}>{labels[status]}</span>;
 }
 
 export function NextDaily({ current }) {
@@ -51,7 +60,7 @@ export function NextDaily({ current }) {
   const locale = useLocale(), t = useCopy();
   const games = gamesFor(locale), at = games.findIndex(game => game.id === current);
   const rest = [...games.slice(at + 1), ...games.slice(0, Math.max(0, at))];
-  const next = rest.find(game => !['solved','ended'].includes(status?.[locale === 'en' && game.id === 'ord' ? 'slang' : locale === 'en' && game.id === 'tengingar' ? 'word-groups' : game.id]));
+  const next = rest.find(game => !['solved','ended'].includes(status?.[gameProgressId(game.id, locale)]));
   return <Link className="daily-next" href={next?.href ?? localeHome(locale)} prefetch={false}>
     {next ? <>{t('Næst:', 'Next:')} {next.name} <span aria-hidden="true">→</span></> : <>{t('Allir daglegir leikir', 'All daily games')} <span aria-hidden="true">→</span></>}
   </Link>;

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from './experience';
 import { gamesFor } from './daily-catalog.js';
-import { DailyStatus, DailyProgressProvider } from './daily-ui';
+import { gameProgressId } from './daily-progress.mjs';
+import { DailyStatus, DailyProgressProvider, DailyGameList } from './daily-ui';
 import './daily-home.css';
 
 
@@ -86,13 +87,13 @@ export default function Home({locale}) {
       <h1>{title}</h1>
       <p>{en ? "New puzzles every day. Play free, with no account." : "Nýjar þrautir á hverjum degi."}</p>
     </header>
-    <DailyProgressProvider><ul className="daily-grid" aria-label={title}>
-      {gamesFor(locale).map(game => <li key={game.id}>
+    <DailyProgressProvider><DailyGameList label={title} entries={gamesFor(locale).map(game => ({
+      id: gameProgressId(game.id, locale),
+      card:
         <Link className={'daily-tile daily-tile-' + game.id} href={game.href}>
           <div className="daily-art"><GameArt id={game.id} en={en} /></div>
-          <div className="daily-tile-copy"><div><h2>{game.name}</h2><p>{game.description}</p><DailyStatus game={en && game.id === 'ord' ? 'slang' : en && game.id === 'tengingar' ? 'word-groups' : game.id} /></div><span aria-hidden="true">→</span></div>
+          <div className="daily-tile-copy"><div><h2>{game.name}</h2><p>{game.description}</p><DailyStatus game={gameProgressId(game.id, locale)} /></div><span aria-hidden="true">→</span></div>
         </Link>
-      </li>)}
-    </ul></DailyProgressProvider>
+    }))}/></DailyProgressProvider>
   </main><SiteFooter /></>;
 }

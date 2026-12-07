@@ -67,3 +67,15 @@ export function chessShareText(date, progress, en = false) {
     '\n\nhttps://solvihrafn.is/skak-dagsins/';
 }
 
+
+export function gameProgressId(id, locale) {
+  if (locale === 'en' && id === 'ord') return 'slang';
+  if (locale === 'en' && id === 'tengingar') return 'word-groups';
+  return id;
+}
+
+export function prioritizeGames(entries, status) {
+  const next = [], rest = [];
+  for (const entry of entries) (status[entry.id] === 'started' ? next : rest).push(entry);
+  return [...next, ...rest];
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chessShareText, nextDailyGame, readDailyStatuses } from './daily-progress.mjs';
+import { chessShareText, nextDailyGame, readDailyStatuses, prioritizeGames, gameProgressId } from './daily-progress.mjs';
 
 const date = '2026-12-05';
 const store = entries => {
@@ -38,3 +38,12 @@ test('chess share includes outcome and counts but no position, moves, or answer'
   assert.equal(chessShareText(date,{result:'playing'}),'');
 });
 
+
+test('homepage surfaces started games without changing the order of the rest', () => {
+  const keys = ['sudoku','slang','wiki','word-groups','putt'];
+  const ordered = prioritizeGames(keys.map(id=>({id})),{wiki:'started',putt:'started',slang:'solved',sudoku:'new'});
+  assert.deepEqual(ordered.map(entry=>entry.id), ['wiki','putt','sudoku','slang','word-groups']);
+  assert.equal(gameProgressId('ord','en'),'slang');
+  assert.equal(gameProgressId('ord','is'),'ord');
+  assert.equal(gameProgressId('tengingar','en'),'word-groups');
+});

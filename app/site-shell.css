@@ -17,3 +17,10 @@ html{scroll-padding-top:74px}
 @media(max-width:600px){.games-header{height:56px}.games-footer{padding-block:20px}}
 @media(max-width:350px){.games-header{width:calc(100% - 24px)}}
 html[data-motion=off]{scroll-behavior:auto}
+
+.games-header .site-language{display:inline-grid;grid-template-columns:repeat(2,minmax(2.15rem,1fr));padding:2px;gap:2px;border:1px solid var(--line);border-radius:.55rem;background:var(--panel)}
+.games-header .site-language :is(a,span){justify-content:center;min-height:36px;padding:0 .32rem;border-radius:.36rem;font:700 .78rem var(--body);line-height:1}
+.games-header .site-language a{border:0;color:var(--ink)}
+.games-header .site-language a:hover{background:var(--paper);text-decoration:underline;text-underline-offset:3px}
+.games-header .site-language [aria-current]{background:var(--ink);color:var(--paper);opacity:1}
+.games-header .site-language a:focus-visible{outline-offset:2px}

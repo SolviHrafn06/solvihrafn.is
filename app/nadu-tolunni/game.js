@@ -115,7 +115,7 @@ function DailyRound({ date }) {
       {!done && <div className="numbers-actions">
         <button type="button" disabled={!moves.length} onClick={() => { clear(); save('started', moves.slice(0, -1)); }}>{t("Til baka", "Undo")}</button>
         <button type="button" disabled={!moves.length} onClick={() => { clear(); save('started', []); }}>{t("Byrja aftur", "Start over")}</button>
-        <button className="numbers-primary" type="button" disabled={!best} onClick={() => { clear(); save('ended', moves); }}>{t("Skila ", "Submit ")}{best?.value ?? 'svari'}</button>
+        <button className="numbers-primary" type="button" disabled={!best} onClick={() => { clear(); save('ended', moves); }}>{best ? t('Skila ', 'Submit ') + best.value : t('Skila svari', 'Submit answer')}</button>
       </div>}
     </section>
     {done && <section className="numbers-result" aria-label={t("Niðurstaða", "Result")}>

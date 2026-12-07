@@ -35,3 +35,30 @@
 .daily-tile-sudoku .daily-art { background:#276557; }
 .daily-tile-ord .daily-art { background:#684b7e; }
 .daily-tile-domino .daily-art { background:#965a32; }
+
+/* Let the illustrations identify the games without pushing the list below the fold. */
+.daily-home{padding-block:clamp(22px,4vw,44px) 42px}
+.daily-head{margin-bottom:clamp(15px,2.2vw,25px)}
+.daily-head h1{font-size:clamp(38px,6vw,65px)}
+.daily-head p{font-size:clamp(15px,2vw,18px)}
+.daily-grid{gap:12px}
+.daily-tile-copy{padding:11px 13px;align-items:center}
+.daily-tile-copy h2{font-size:clamp(18px,2.1vw,24px);line-height:1.12;margin-bottom:4px}
+.daily-tile-copy p{font-size:13px;line-height:1.35}
+.daily-tile-copy > span{font-size:17px}
+.daily-tile-copy .daily-card-status{display:inline-block;min-height:0;margin-top:5px;padding:2px 6px;border-radius:4px;background:var(--panel);line-height:1.2}
+@media(min-width:651px){
+  .daily-art{height:clamp(64px,7vw,88px);aspect-ratio:auto}
+}
+@media(max-width:650px){
+  .daily-grid{gap:7px}
+  .daily-tile{min-height:74px;grid-template-columns:clamp(65px,22vw,90px) minmax(0,1fr)}
+  .daily-tile-copy{padding:9px 10px}
+}
+
+@media(min-width:1200px){
+  .daily-home{max-width:1160px}
+  .daily-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .daily-art{height:78px}
+  .daily-tile-copy h2{font-size:clamp(20px,1.65vw,23px)}
+}

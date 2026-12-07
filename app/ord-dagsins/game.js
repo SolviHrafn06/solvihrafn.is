@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {DailyShare,NextDaily} from '../daily-ui';
 import data from './words.json';
 import {useCopy, useLocale} from '../site-locale';
@@ -55,6 +55,7 @@ function Board({date}){
  const read=useCallback(()=>{try{return restore(localStorage.getItem(storage),answer,dictionaryLex);}catch{return [];}},[storage,answer,dictionaryLex]);
  const [guesses,setGuesses]=useState(read);
  const [draft,setDraft]=useState('');
+ const hintDialog=useRef(null);
  const [message,setMessage]=useState('');
  const state=status(guesses,answer), over=state==='solved'||state==='ended';
  const input=useCallback((action)=>{
@@ -100,6 +101,13 @@ function Board({date}){
   if(rank[mark]>(rank[keys[letter]]??0))keys[letter]=mark;
  }));
  return <section className="ord-board" aria-label={t('Orð dagsins','Daily Slang')}>
+   {en && !over && <div className="ord-hint-bar">
+    <button type="button" className="ord-hint-button" aria-haspopup="dialog" onClick={()=>hintDialog.current?.showModal()}>Hint</button>
+    <dialog ref={hintDialog} className="ord-hint-dialog" aria-labelledby="ord-hint-title">
+      <h2 id="ord-hint-title">Hint</h2><p>{slangClues[answer]}</p>
+      <button type="button" autoFocus onClick={()=>hintDialog.current?.close()}>Back to puzzle</button>
+    </dialog>
+   </div>}
    <div className="ord-grid" role="grid" aria-label={t('Tilraunir','Guesses')}>
    {Array.from({length:tries},(_,i)=>{
     const shown=guesses[i]??(i===guesses.length?draft:'');
@@ -113,7 +121,6 @@ function Board({date}){
    })}
    </div>
    <p className="ord-status" role="status">{state==='solved'?t('Rétt!', 'Correct!'):state==='ended'?t('Orðið var ', 'The word was ') + answer.toUpperCase()+'.':message}</p>
-   {en && !over && <details className="ord-help"><summary>Need a hint?</summary><p>{slangClues[answer]}</p></details>}
    {en && over && <p className="ord-status">{slangClues[answer]} <a href={'https://en.wiktionary.org/wiki/' + encodeURIComponent(answer) + '#English'} target="_blank" rel="noreferrer">Look it up on Wiktionary ↗</a></p>}
    {over?<div className="ord-results"><DailyShare value={share(date,guesses,answer,en)}/><NextDaily current="ord"/></div>:
     <div className="ord-keys" aria-label={t('Lyklaborð','Keyboard')}>

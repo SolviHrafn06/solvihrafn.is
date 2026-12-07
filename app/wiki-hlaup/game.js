@@ -185,6 +185,7 @@ export default function WikiRace() {
   }, [dailyAttempt]);
 
   const won = run?.result;
+  const playing = Boolean(run && !won && !surrender);
   useEffect(() => {
     if (!run || won || surrender || pending) return;
     const update = () => { if (!controller.current) setElapsed(activeTime(run, performance.now())); };
@@ -201,7 +202,12 @@ export default function WikiRace() {
     if (!actualTitle) return;
     const heading = won ? resultsTop.current : articleTop.current;
     heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: !won && window.matchMedia('(max-width: 720px)').matches ? 'start' : 'nearest' });
+    if (!won && window.matchMedia('(max-width: 720px)').matches) {
+      // Bring the target, search, and opening links into view together.
+      window.scrollTo({top:0, behavior:'instant'});
+    } else {
+      heading?.scrollIntoView({block:'nearest'});
+    }
   }, [actualTitle, won]);
 
   const article = run?.article;
@@ -305,7 +311,7 @@ export default function WikiRace() {
     if (controller.current) return;
     drawPractice();
     resetRun();
-    raceTop.current?.focus();
+    requestAnimationFrame(() => raceTop.current?.focus());
   }
 
   async function revealRoute(extended = false) {
@@ -338,7 +344,8 @@ export default function WikiRace() {
   function follow(title) { if (!pending) travel(title); }
 
   return <>
-    <header className="wiki-intro"><h1>{t("Wiki-hlaup", "Daily Wikipedia Race")}</h1><p>{t("Frá einni Wikipedia-grein í aðra. Fæstir smellir vinna.", "Get from one Wikipedia article to another. Fewest clicks wins.")}</p></header>
+    <header className="wiki-intro" data-playing={playing}><h1>{t("Wiki-hlaup", "Daily Wikipedia Race")}</h1>{!playing && <p>{t("Frá einni Wikipedia-grein í aðra. Fæstir smellir vinna.", "Get from one Wikipedia article to another. Fewest clicks wins.")}</p>}</header>
+      {!playing && <>
       <div className="wiki-modes" role="group" aria-label={t("Veldu leik", "Choose a mode")}>
         <button type="button" className="wiki-btn" aria-pressed={!practice} disabled={Boolean(pending) || drawing} onClick={() => { if (practice) changeMode(); }}>{t("Wiki-hlaup dagsins", "Daily race")}</button>
         <button type="button" className="wiki-btn" aria-pressed={practice} disabled={Boolean(pending) || drawing} onClick={() => { if (!practice) changeMode(); }}>{t("Endalaust spil", "Endless play")}</button>
@@ -357,13 +364,7 @@ export default function WikiRace() {
           <div><dt>{t("Byrjun", "Start")}</dt><dd>{race.from}</dd></div>
           <div><dt>{t("Mark", "Target")}</dt><dd>{race.to}</dd></div>
         </dl>
-        {run && !won && !surrender ? <div className="wiki-live">
-          <span>{run.path.length - 1} {run.path.length === 2 ? t('smellur','click') : t('smellir','clicks')}</span>
-          <time aria-label={t("Tími", "Time")}>{formatTime(elapsed)}</time>
-          <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => restart.current?.showModal()}>{t("Byrja aftur", "Restart")}</button>
-          <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => giveUp.current?.showModal()}>{t("Gefast upp", "Give up")}</button>
-          {practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>{t("Sleppa leið", "Skip route")}</button>}
-        </div> : !run && !surrender && <>
+        {!run && !surrender && <>
           <p className="wiki-note">{t("Smelltu á hlekki í greininni til að komast í mark. Ef smellirnir eru jafn margir ræður tíminn.", "Follow links in the article to reach the target. If two runs take the same number of clicks, the faster run wins.")}</p>
           <div className="wiki-actions"><button className="wiki-btn wiki-primary" type="button" disabled={Boolean(pending)} onClick={start}>
             {pending ? t("Sæki greinina…", "Loading article…") : t("Byrja", "Start")}
@@ -371,9 +372,38 @@ export default function WikiRace() {
         </>}
         </>}
         {error && <p className="wiki-error" role="alert">{error} {run && !surrender ? t("Veldu hlekkinn aftur eða prófaðu annan.", "Select the link again or try a different one.") : race ? t("Prófaðu aftur.", "Try again.") : ''}</p>}
-      </section>
+      </section></>}
 
-      {run && <section className="wiki-progress" aria-label={t("Leiðin þín", "Your route")}>
+      {playing && <section className="wiki-live-panel" aria-label={t('Hlaup í gangi', 'Race in progress')}>
+        <div className="wiki-live-target">
+          <span>{t('Mark', 'Target')}</span>
+          <strong lang="en">{race.to}</strong>
+        </div>
+        <div className="wiki-live-meta">
+          <span>{run.path.length - 1} {run.path.length === 2 ? t('smellur','click') : t('smellir','clicks')}</span>
+          <time aria-label={t('Tími', 'Time')}>{formatTime(elapsed)}</time>
+        </div>
+        <div className="wiki-live-actions">
+          <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => restart.current?.showModal()}>{t('Byrja aftur', 'Restart')}</button>
+          <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => giveUp.current?.showModal()}>{t('Gefast upp', 'Give up')}</button>
+          <details className="wiki-live-options">
+            <summary>{t('Meira', 'More')}</summary>
+            <div className="wiki-options-body">
+              {practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>{t('Sleppa leið', 'Skip route')}</button>}
+              <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={changeMode}>
+                {practice ? t('Hlaup dagsins', 'Daily race') : t('Endalaust spil', 'Endless play')}
+              </button>
+              <RaceInfo key={JSON.stringify([race.from, race.to])} from={race.from} to={race.to} />
+              <div className="wiki-progress" aria-label={t('Leiðin þín', 'Your route')}>
+                <ol>{run.path.map((title, i) => <li key={i} lang="en" aria-current={i === run.path.length - 1 ? 'step' : undefined}>{title}</li>)}</ol>
+              </div>
+            </div>
+          </details>
+        </div>
+        {error && <p className="wiki-error" role="alert">{error} {t('Veldu hlekkinn aftur eða prófaðu annan.', 'Select the link again or try a different one.')}</p>}
+      </section>}
+
+      {run && !playing && <section className="wiki-progress" aria-label={t("Leiðin þín", "Your route")}>
         <ol>{run.path.map((title, i) => <li key={i} aria-current={i === run.path.length - 1 ? 'step' : undefined}>{title}</li>)}</ol>
       </section>}
 
@@ -409,7 +439,6 @@ export default function WikiRace() {
           {pending && <p className="wiki-note" role="status">{t("Sæki ", "Loading ")}{pending}…</p>}
         </div>
         <div className="wiki-find">
-          <p className="wiki-target"><strong>{t("Mark:", "Target:")}</strong> <span lang="en">{race.to}</span></p>
           <label htmlFor="wiki-filter">{t("Leita í hlekkjum", "Search links")}</label>
           <input id="wiki-filter" type="search" value={filter} autoComplete="off"
             onChange={e => { setFilter(e.target.value); setLimit(PAGE_SIZE); }} />
