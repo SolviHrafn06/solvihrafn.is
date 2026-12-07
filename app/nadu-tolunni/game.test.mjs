@@ -57,6 +57,15 @@ test('only legal and consistent saved records are restored', () => {
   assert.deepEqual(restore(puzzle, { status: 'started', moves: puzzle.solution }), { status: 'solved', moves: puzzle.solution });
 });
 
+test('giving up before the first move persists without counting as a win', () => {
+  const puzzle = dailyPuzzle('2026-12-07');
+  const state = { status: 'ended', moves: [], gaveUp: true };
+  assert.deepEqual(restore(puzzle, state), state);
+  assert.deepEqual(restore(puzzle, { status: 'ended', moves: [] }), { status: null, moves: [] });
+  assert.match(shareText(puzzle.date, 'ended', null, false, true), /Gafst upp/);
+  assert.match(shareText(puzzle.date, 'ended', null, true, true), /Gave up/);
+});
+
 test('sharing never includes target, best value or expression', () => {
   const result = shareText('2026-12-05', 'ended', { value: 301, distance: 2, expression: '300 + 1' });
   assert.match(result, /05\.12\.2026/);

@@ -8,8 +8,8 @@
 .connections-tile[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .connections-tile:focus-visible, .connections-actions button:focus-visible, .connections-giveup button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .connections-group { grid-column: 1/-1; min-height: clamp(54px,12vw,76px); padding: 8px; display: grid; place-content: center; text-align: center; border-radius: 8px; color: #231e17; }
-.connections-group h2, .connections-group p { margin: 0; }
-.connections-group h2 { font: 750 1rem/1.2 var(--body); }
+.connections-group h3, .connections-group p { margin: 0; }
+.connections-group h3 { font: 750 1rem/1.2 var(--body); }
 .connections-group p { margin-top: 4px; font-size: .875rem; }
 .connections-group[data-group="0"] { background: #f4dc87; }
 .connections-group[data-group="1"] { background: #c2dc94; }

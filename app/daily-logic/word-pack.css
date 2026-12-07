@@ -1,0 +1,18 @@
+.word-pack-clue { margin:12px 0; font-weight:650; }
+.word-pack-letters,.word-pack-trail,.word-pack-bank { display:flex; gap:.4rem; flex-wrap:wrap; }
+.word-pack-letters span { display:grid; place-items:center; min-width:clamp(33px,9vw,45px); min-height:44px; padding:0 4px; border:1px solid var(--line); border-radius:6px; background:var(--paper); font-size:1.25rem; font-weight:750; text-transform:uppercase; }
+.word-pack-letters span[data-hole] { border-style:dashed; color:var(--muted); }
+.word-pack-form { margin-top:14px; }
+.word-pack-form label { display:block; font-size:.9rem; }
+.word-pack .word-pack-form .logic-actions { margin-top:5px; }
+.word-pack-form input { flex:1 1 8rem; min-width:0; min-height:44px; font:inherit; padding:6px 10px; color:inherit; border:1px solid var(--line); border-radius:6px; background:var(--paper); }
+.word-pack input:focus-visible,.word-pack button:focus-visible,.word-pack summary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.word-pack-status { min-height:1.4em; margin:7px 0 0; color:var(--muted); font-size:.9rem; }
+.word-pack-trail { list-style:none; padding:0; margin:12px 0; }
+.word-pack-trail li { padding:3px 8px; border:1px solid var(--line); border-radius:5px; }
+.word-pack-trail li[aria-current] { font-weight:750; border-color:currentColor; }
+.word-pack-goal,.word-pack-trail li,.word-pack-bank button { text-transform:uppercase; letter-spacing:.03em; }
+.word-pack-bank button { min-height:44px; padding:4px 9px; font:inherit; color:inherit; background:var(--paper); border:1px solid var(--line); border-radius:5px; cursor:pointer; }
+.word-pack-bank button[data-legal] { border-color:currentColor; font-weight:650; }
+.word-pack-bank button:disabled { opacity:.5; cursor:default; }
+.word-pack summary { cursor:pointer; min-height:35px; align-content:center; }

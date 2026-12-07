@@ -41,10 +41,19 @@ export function DailyProgressProvider({ children }) {
 }
 
 export function DailyGameList({ label, entries }) {
-  const status = useContext(DailyProgress);
-  return <ul className="daily-grid" aria-label={label}>
-    {prioritizeGames(entries, status ?? {}).map(({id, card}) => <li key={id}>{card}</li>)}
-  </ul>;
+  const status = useContext(DailyProgress), t=useCopy();
+  const [category,setCategory] = useState("all");
+  const filters = [["all",t("Allir","All")],["words",t("Orð","Words")],["numbers",t("Tölur","Numbers")],
+    ["logic",t("Rökþrautir","Logic")],["other",t("Annað","Other")]];
+  const shown = category==="all" ? entries : entries.filter(game=>game.category===category);
+  return <>
+    <div className="daily-filters" role="group" aria-label={t("Flokkar","Game categories")}>
+      {filters.map(([id,name])=><button key={id} type="button" aria-pressed={category===id} onClick={()=>setCategory(id)}>{name}</button>)}
+    </div>
+    <ul className="daily-grid" aria-label={label}>
+      {prioritizeGames(shown, status ?? {}).map(({id,card})=><li key={id}>{card}</li>)}
+    </ul>
+  </>;
 }
 
 export function DailyOverview() {
@@ -57,7 +66,7 @@ export function DailyOverview() {
     <div className="daily-overview-score">
       <span>{t("Í dag", "Today")}</span>
       {statuses && <strong>{finished}/{total} {t("lokið", "finished")}</strong>}
-      <div className="daily-overview-meter" aria-hidden="true">
+      <div className="daily-overview-meter" aria-hidden="true" style={{"--daily-total":total}}>
         {games.map((game, i) => <span key={game.id} data-filled={i < finished} />)}
       </div>
     </div>
@@ -110,3 +119,34 @@ export function DailyShare({ value }) {
   </>;
 }
 
+
+export function GiveUp({ onConfirm, disabled, className = '', description }) {
+  const t = useCopy();
+  const dialog = useRef(null), opener = useRef(null), cancel = useRef(null);
+  const titleId = useId(), noteId = useId();
+  return <>
+    <button ref={opener} type="button" className={'daily-give-up ' + className} disabled={disabled} aria-haspopup="dialog"
+      onClick={() => { dialog.current?.showModal(); cancel.current?.focus(); }}>{t('Gefast upp', 'Give up')}</button>
+    <dialog ref={dialog} className="daily-reveal-dialog" aria-labelledby={titleId} aria-describedby={noteId}
+      onClose={() => opener.current?.focus({ preventScroll: true })}>
+      <h2 id={titleId}>{t('Gefast upp?', 'Give up?')}</h2>
+      <p id={noteId}>{description ?? t('Þú sérð lausnina en færð ekki skráð að þú hafir leyst þrautina.', 'You’ll see the solution, but it won’t count as a win.')}</p>
+      <div className="daily-reveal-actions">
+        <button ref={cancel} type="button" onClick={() => dialog.current?.close()}>{t('Spila áfram', 'Keep playing')}</button>
+        <button type="button" onClick={() => { dialog.current?.close(); onConfirm(); }}>{t('Sýna lausn', 'Show solution')}</button>
+      </div>
+    </dialog>
+  </>;
+}
+
+export function SolutionReveal({ children, title, focus = false }) {
+  const t = useCopy();
+  const id = useId(), heading = useRef(null);
+  useEffect(() => {
+    if (focus) heading.current?.focus();
+  }, [focus]);
+  return <section className="daily-reveal daily-feedback" aria-labelledby={id}>
+    <h2 id={id} tabIndex={-1} ref={heading}>{title ?? t('Lausnin', 'Solution')}</h2>
+    {children}
+  </section>;
+}

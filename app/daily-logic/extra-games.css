@@ -1,0 +1,19 @@
+.daily-maze-board { display:block; width:min(100%,430px); aspect-ratio:1; margin:0 auto 12px; color:#395c48; background:#e8eee0; border-radius:7px; }
+.daily-maze-step { cursor:pointer; }
+.daily-maze-controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:0 0 10px; }
+.daily-maze-controls button { font-size:1.25rem; padding:5px; }
+.daily-maze-controls button:not([aria-disabled=true]) { background:#315c4b; color:#fff; border-color:#315c4b; }
+.daily-peg-board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(4px,1.5vw,9px); max-width:380px; margin:0 auto; }
+.daily-peg-board .daily-peg-cell { display:grid; place-items:center; aspect-ratio:1; min-height:0; padding:0; background:#eee6d5; border-color:#d2bea0; }
+.daily-peg-cell span { width:54%; aspect-ratio:1; border-radius:50%; background:#d5c3a6; box-shadow:inset 0 2px 5px #6a472529; }
+.daily-peg-cell[data-peg=true] span { background:#a85b35; box-shadow:inset 0 2px #efb27e, 0 2px 2px #5d3b3466; }
+.daily-peg-cell[aria-pressed=true] { outline:2px solid #8d482a; outline-offset:-3px; }
+.daily-peg-board .daily-peg-cell[data-landing=true] { background:#e3eddc; border-color:#6b8b69; }
+.daily-peg-cell[data-landing=true] span { border:2px dashed #63815c; box-shadow:none; background:none; }
+.daily-peg-board .daily-peg-cell:disabled { opacity:1; }
+.daily-peg-hint { font-size:.9rem; color:var(--muted); margin:12px 0; }
+.daily-peg-board .daily-peg-cell[data-next=true] { outline:3px solid #527e62; outline-offset:-4px; }
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=off]) .daily-maze-player { transition:transform 115ms ease-out; }
+  html:not([data-motion=off]) .daily-peg-cell span { transition:background-color 145ms ease-out, box-shadow 145ms ease-out; }
+}

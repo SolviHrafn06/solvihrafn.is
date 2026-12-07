@@ -106,7 +106,7 @@
   .daily-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 @media (min-width:1160px) {
-  .daily-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; }
+  .daily-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
 }
 
 .daily-overview {
@@ -131,7 +131,7 @@
 }
 .daily-overview-score > span { color:var(--muted); }
 .daily-overview-score strong { font-variant-numeric:tabular-nums; }
-.daily-overview-meter { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; grid-column:1/-1; }
+.daily-overview-meter { display:grid; grid-template-columns:repeat(var(--daily-total),1fr); gap:4px; grid-column:1/-1; }
 .daily-overview-meter span { height:5px; border-radius:2px; background:#d1cfc2; }
 .daily-overview-meter [data-filled=true] { background:#38604e; }
 .daily-overview-action {
@@ -153,3 +153,27 @@
   .daily-overview-score { max-width:none; flex-basis:100%; }
   .daily-overview-action { width:100%; }
 }
+
+.daily-tile-code .daily-art { background:#5d455b; }
+.daily-tile-lights .daily-art { background:#293f49; }
+
+.daily-tile-picture .daily-art { background:#644a68; }
+.daily-tile-slide .daily-art { background:#315c4b; }
+
+.daily-tile-maze .daily-art { background:#3c6050; }
+.daily-tile-pegs .daily-art { background:#7d4d3c; }
+
+.daily-filters { display:flex; flex-wrap:wrap; column-gap:6px; row-gap:5px; margin-bottom:13px; }
+.daily-filters button { min-height:44px; padding:5px clamp(8px,2.2vw,13px); border:1px solid var(--line); border-radius:6px; color:var(--ink); background:#fbfaf5; font:650 .82rem var(--body); cursor:pointer; }
+.daily-filters button[aria-pressed=true] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+.daily-filters button:focus-visible { outline-offset:2px; }
+@media (min-width:1160px) { .daily-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+.daily-tile-scrambles .daily-art { background:#80504a; }
+.daily-tile-missing .daily-art { background:#65465c; }
+.daily-tile-ladder .daily-art { background:#75553e; }
+.daily-tile-totals .daily-art { background:#3d626b; }
+.daily-tile-balance .daily-art { background:#785d40; }
+.daily-tile-binary .daily-art { background:#374f65; }
+.daily-tile-mines .daily-art { background:#3b635c; }
+.daily-tile-queens .daily-art { background:#54456d; }
+.daily-tile-bridges .daily-art { background:#2e6260; }

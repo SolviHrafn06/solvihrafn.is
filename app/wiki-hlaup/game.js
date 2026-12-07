@@ -4,7 +4,7 @@ import { useCopy } from '../site-locale';
 
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, loadPreviews, randomRace, raceShare, filterLinks, titleKey, WIKI_ORIGIN } from './race.mjs';
-import { NextDaily } from '../daily-ui';
+import { GiveUp, NextDaily } from '../daily-ui';
 import { readWikiRun, packWikiRun, runElapsed, wikiResumeKey } from './resume.mjs';
 import { findWikiRoute, RouteSearchLimit } from './route-solver.mjs';
 
@@ -163,7 +163,6 @@ export default function WikiRace() {
   const articleTop = useRef(null);
   const resultsTop = useRef(null);
   const restart = useRef(null);
-  const giveUp = useRef(null);
   const solutionRequest = useRef(null);
   const surrenderTop = useRef(null);
   const switchMode = useRef(null);
@@ -241,6 +240,17 @@ export default function WikiRace() {
     return () => { current = false; clearTimeout(deadline); request.abort(); };
   }, [dailyAttempt]);
 
+  useEffect(() => {
+    if (!race || practice || active.current) return;
+    try {
+      const path = JSON.parse(localStorage.getItem(bestKey(race) + ':solution'));
+      if (Array.isArray(path) && path.length > 1 && path.every(title => typeof title === 'string') &&
+          titleKey(path[0]) === titleKey(race.from) && titleKey(path.at(-1)) === titleKey(race.to)) {
+        setSurrender({status:'found', path, restored:true});
+      }
+    } catch {}
+  }, [race, practice]);
+
   const won = run?.result;
   const playing = Boolean(run && !won && !surrender);
   useEffect(() => {
@@ -252,7 +262,7 @@ export default function WikiRace() {
   }, [run, won, surrender, pending]);
 
   const gaveUp = Boolean(surrender);
-  useEffect(() => { if (gaveUp) surrenderTop.current?.focus(); }, [gaveUp]);
+  useEffect(() => { if (gaveUp && !surrender.restored) surrenderTop.current?.focus(); }, [gaveUp]);
 
   const actualTitle = run?.article.title;
   useEffect(() => {
@@ -379,7 +389,6 @@ export default function WikiRace() {
 
   async function revealRoute(extended = false) {
     if (!race || controller.current || won || solutionRequest.current) return;
-    giveUp.current?.close();
     active.current = null;
     persist();
     const request = new AbortController();
@@ -394,7 +403,10 @@ export default function WikiRace() {
       setSurrender(path ? { status: 'found', path } : { status: 'not-found' });
       if (path && !practice) {
         setDailyRevealed(true);
-        try { localStorage.setItem(bestKey(race) + ':revealed', '1'); } catch {}
+        try {
+          localStorage.setItem(bestKey(race) + ':revealed', '1');
+          localStorage.setItem(bestKey(race) + ':solution', JSON.stringify(path));
+        } catch {}
       }
     } catch (failure) {
       if (solutionRequest.current !== request) return;
@@ -433,7 +445,7 @@ export default function WikiRace() {
           <p className="wiki-note">{t("Smelltu á hlekki í greininni til að komast í mark. Ef smellirnir eru jafn margir ræður tíminn.", "Follow links in the article to reach the target. If two runs take the same number of clicks, the faster run wins.")}</p>
           <div className="wiki-actions"><button className="wiki-btn wiki-primary" type="button" disabled={Boolean(pending)} onClick={start}>
             {pending ? t("Sæki greinina…", "Loading article…") : t("Byrja", "Start")}
-          </button>{practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>{t("Ný leið", "New route")}</button>}<button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => giveUp.current?.showModal()}>{t("Gefast upp", "Give up")}</button>{!practice && best && <span className="wiki-note">{t("Met: ", "Best: ")}{best.clicks}{t(" smellir · ", " clicks · ")}{formatTime(best.ms)}</span>}</div>
+          </button>{practice && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={newRoute}>{t("Ný leið", "New route")}</button>}<GiveUp className="wiki-btn" disabled={Boolean(pending)} onConfirm={() => revealRoute()} description={t("Hlaupinu lýkur og við leitum að stystu leiðinni.", "This ends your race and starts a search for the shortest route.")} />{!practice && best && <span className="wiki-note">{t("Met: ", "Best: ")}{best.clicks}{t(" smellir · ", " clicks · ")}{formatTime(best.ms)}</span>}</div>
         </>}
         </>}
         {error && <p className="wiki-error" role="alert">{error} {run && !surrender ? t("Veldu hlekkinn aftur eða prófaðu annan.", "Select the link again or try a different one.") : race ? t("Prófaðu aftur.", "Try again.") : ''}</p>}
@@ -450,7 +462,7 @@ export default function WikiRace() {
         </div>
         <div className="wiki-live-actions">
           <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => restart.current?.showModal()}>{t('Byrja aftur', 'Restart')}</button>
-          <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={() => giveUp.current?.showModal()}>{t('Gefast upp', 'Give up')}</button>
+          <GiveUp className="wiki-btn" disabled={Boolean(pending)} onConfirm={() => revealRoute()} description={t("Hlaupinu lýkur og við leitum að stystu leiðinni.", "This ends your race and starts a search for the shortest route.")} />
           <details className="wiki-live-options">
             <summary>{t('Meira', 'More')}</summary>
             <div className="wiki-options-body">
@@ -472,12 +484,12 @@ export default function WikiRace() {
         <ol>{run.path.map((title, i) => <li key={i} aria-current={i === run.path.length - 1 ? 'step' : undefined}>{title}</li>)}</ol>
       </section>}
 
-      {surrender ? <section className="wiki-result">
+      {surrender ? <section className="wiki-result daily-feedback">
         <h2 tabIndex={-1} ref={surrenderTop}>{t("Gafst upp", "Gave up")}</h2>
         {surrender.status === 'searching' && <p className="wiki-note" role="status">{t("Leita að stystu leið…", "Looking for the shortest route…")}</p>}
         {surrender.status === 'found' && <>
           <p className="wiki-note">{t("Stysta leið: ", "Shortest route: ")}{surrender.path.length - 1} {surrender.path.length === 2 ? t('smellur','click') : t('smellir','clicks')}</p>
-          <ol className="wiki-solution" lang="en">{surrender.path.map((title, i) => <li key={i}>{title}</li>)}</ol>
+          <ol className="wiki-solution daily-feedback" lang="en">{surrender.path.map((title, i) => <li key={i}>{title}</li>)}</ol>
         </>}
         {surrender.status === 'not-found' && <p className="wiki-note">{t("Engin leið fannst á milli greinanna.", "No route was found between the articles.")}</p>}
         {surrender.status === 'limited' && <p className="wiki-note">{t("Leitin tók of langan tíma. Ekki tókst að finna stystu leiðina.", "The search timed out before finding the shortest route.")}</p>}
@@ -489,7 +501,7 @@ export default function WikiRace() {
           {surrender.status !== 'searching' && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={start}>{!practice && dailyRevealed ? t("Æfa sig", "Practise") : t("Spila aftur", "Play again")}</button>}
           {!practice && surrender.status !== 'searching' && <NextDaily current="wiki" />}
         </div>
-      </section> : won ? <section className="wiki-result">
+      </section> : won ? <section className="wiki-result daily-feedback">
         <h2 tabIndex={-1} ref={resultsTop}>{t("Komst í mark!", "You made it!")}</h2>
         <p className="wiki-score">{won.clicks} {won.clicks === 1 ? t('smellur','click') : t('smellir','clicks')} <span>·</span> {formatTime(won.ms)}</p>
         {!practice && best && <p className="wiki-note">{t("Met: ", "Best: ")}{best.clicks}{t(" smellir · ", " clicks · ")}{formatTime(best.ms)}</p>}
@@ -499,7 +511,7 @@ export default function WikiRace() {
           {!practice && <NextDaily current="wiki" />}
         </div>
       </section> : article && <article className="wiki-article" aria-busy={Boolean(pending)}>
-        <div className="wiki-article-head">
+        <div className="wiki-article-head daily-feedback" key={article.title}>
           <h2 tabIndex={-1} ref={articleTop} lang="en">{article.title}</h2>
           {pending && <p className="wiki-note" role="status">{t("Sæki ", "Loading ")}{pending}…</p>}
         </div>
@@ -527,14 +539,6 @@ export default function WikiRace() {
       <div className="wiki-actions">
         <button className="wiki-btn" type="button" autoFocus onClick={() => switchMode.current?.close()}>{t("Hætta við", "Cancel")}</button>
         <button className="wiki-btn wiki-primary" type="button" onClick={changeMode}>{t("Skipta", "Switch")}</button>
-      </div>
-    </dialog>
-    <dialog className="wiki-dialog" ref={giveUp} aria-labelledby="wiki-give-up-title">
-      <h2 id="wiki-give-up-title">{t("Gefast upp?", "Give up?")}</h2>
-      <p>{t("Hlaupinu lýkur og við leitum að stystu leiðinni.", "This ends your race and starts a search for the shortest route.")}</p>
-      <div className="wiki-actions">
-        <button className="wiki-btn" type="button" autoFocus onClick={() => giveUp.current?.close()}>{t("Hætta við", "Cancel")}</button>
-        <button className="wiki-btn wiki-primary" type="button" onClick={() => revealRoute()}>{t("Gefast upp og sjá leiðina", "Give up and show the route")}</button>
       </div>
     </dialog>
     <dialog className="wiki-dialog" ref={restart} aria-labelledby="wiki-restart-title">

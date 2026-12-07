@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import bank from './words.json' with {type:'json'};
 import dictionary from './ino-headwords.json' with {type:'json'};
 import {headwords} from './import-ino.mjs';
-import {dayKey,dailyAnswer,grade,restore,share,status,word} from './logic.mjs';
+import {dayKey,dailyAnswer,grade,restore,restoreRound,share,status,word} from './logic.mjs';
 const lex=new Set([...bank.guesses,...Object.keys(dictionary.headwords)]);
 test('five-letter Icelandic answer bank has broad indexed guesses',()=>{
  assert.ok(lex.size>24000&&bank.answers.length>300);
@@ -42,4 +42,15 @@ test('valid progress resumes, and share strings contain no guesses or answer',()
  assert.match(share('2026-12-05',['falla',answer],answer),/2\/6\n/);
  assert.doesNotMatch(share('2026-12-05',['falla',answer],answer),/falla|borða/);
  assert.match(share('2026-12-05',Array(6).fill('falla'),answer),/X\/6/);
+});
+test('giving up resumes as ended without fabricating guesses or leaking the answer',()=>{
+ const answer='borða', day='2026-12-05';
+ for (const guesses of [[],['falla']]) {
+  const saved=restoreRound(JSON.stringify({guesses,gaveUp:true,status:'ended'}),answer,lex);
+  assert.deepEqual(saved,{guesses,gaveUp:true});
+  assert.equal(status(saved.guesses,answer,saved.gaveUp),'ended');
+  assert.match(share(day,saved.guesses,answer,false,saved.gaveUp),/X\/6/);
+  assert.doesNotMatch(share(day,saved.guesses,answer,false,saved.gaveUp),/borða|falla/);
+ }
+ assert.deepEqual(restoreRound(JSON.stringify({guesses:[answer],gaveUp:true}),answer,lex),{guesses:[answer],gaveUp:false});
 });

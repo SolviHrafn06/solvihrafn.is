@@ -34,3 +34,4 @@
 .numbers-result h2:focus { outline:2px solid #3b6856; outline-offset:4px; scroll-margin-top:6rem; }
 .numbers-result .numbers-history p { margin:9px 0 3px; }
 .numbers-result .numbers-history summary { min-height:44px; align-content:center; }
+.numbers-play>.daily-give-up{margin-top:10px}.numbers-solution-steps{padding-inline-start:1.4em;margin-bottom:0}

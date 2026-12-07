@@ -1,12 +1,68 @@
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from './experience';
-import { gamesFor } from './daily-catalog.js';
+import { gameCategory, gamesFor } from './daily-catalog.js';
 import { gameProgressId } from './daily-progress.mjs';
 import { DailyStatus, DailyProgressProvider, DailyGameList, DailyOverview } from './daily-ui';
 import './daily-home.css';
 
 
 function GameArt({ id, en }) {
+  if (id === 'code') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    {[0,1,2,3].map(i => <g key={i} transform={"translate("+(62+i*35)+",42)"}>
+      <rect width="30" height="36" rx="5" fill={i===2 ? "#f3cf85" : "#e6d8e6"}/>
+      <text x="15" y="25" textAnchor="middle" fontSize="21" fontWeight="700" fill="#4a344a">{['4','·','2','·'][i]}</text>
+    </g>)}
+  </svg>;
+  if (id === 'lights') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    {Array.from({length:15}, (_, i) => <rect key={i} x={57+i%5*30} y={18+Math.floor(i/5)*29} width="24" height="24" rx="5" fill={[1,4,5,7,8,12,13].includes(i) ? "#f1ca6e" : "#48616c"}/>)}
+  </svg>;
+  if (id === 'scrambles' || id === 'missing' || id === 'ladder') {
+    const tiles = id === 'scrambles' ? (en ? ['R','A','T','S'] : ['T','A','K','S']) : id === 'missing' ? (en ? ['T','·','L','E'] : ['S','·','L']) : (en ? ['C','A','T'] : ['M','Á','L']);
+    return <svg viewBox="0 0 260 120" aria-hidden="true">
+      {id === "ladder" && <path d="M94 19v83m71-83v83M94 47h71m-71 27h71" fill="none" stroke="#e2cbb4" strokeWidth="4"/>}
+      {tiles.map((letter,i)=><g key={i} transform={"translate("+(130-(tiles.length*33)/2+i*33)+","+(id==="ladder"?43:i%2?48:39)+")"}>
+        <rect width="29" height="32" rx="5" fill={letter==="·"?"#e1c49f":"#f6ead9"}/>
+        <text x="14.5" y="22" textAnchor="middle" fontSize="18" fontWeight="750" fill="#503640">{letter}</text>
+      </g>)}
+    </svg>;
+  }
+  if (id === 'totals' || id === 'binary') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    {Array.from({length:9},(_,i)=><g key={i} transform={"translate("+(85+i%3*30)+","+(15+Math.floor(i/3)*30)+")"}>
+      <rect width="26" height="26" rx="4" fill={i===4?"#edcf81":"#def0e3"}/>
+      <text x="13" y="18" textAnchor="middle" fontSize="15" fontWeight="750" fill="#264c4f">{(id==="binary"?["1","0","·","0","·","1","·","1","0"]:["3","·","6","·","+","·","9","·","4"])[i]}</text>
+    </g>)}
+  </svg>;
+  if (id === 'balance') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <path d="M66 51h128m-64 0v38m-18 0h36M78 51l-13 28h26zm104 0l-13 28h26z" stroke="#fbecd4" strokeWidth="4" fill="none" strokeLinejoin="round"/>
+    <circle cx="130" cy="51" r="7" fill="#eec77d"/>
+  </svg>;
+  if (id === 'mines') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <rect x="82" y="19" width="96" height="81" rx="9" fill="#e8f0eb"/><path d="M114 19v81m32-81v81M82 46h96m-96 26h96" stroke="#89a99c" strokeWidth="2"/>
+    <path d="M126 66V53l15 3-15 5" fill="#ac5653" stroke="#ac5653" strokeWidth="2"/><text x="98" y="40" textAnchor="middle" fontSize="17" fontWeight="750" fill="#325d54">2</text>
+  </svg>;
+  if (id === 'queens') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <path d="M96 40l16 12 18-27 18 27 16-12-8 39h-52zM104 88h52" fill="#e9cc79" stroke="#f9e8b2" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/>
+    {[96,130,164].map((x,i)=><circle key={x} cx={x} cy={i===1?24:39} r="5" fill="#f9e8b2"/>)}
+  </svg>;
+  if (id === 'bridges') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <path d="M72 55h58m0 0h58m-58 0v32M72 63h58" stroke="#f4e5bd" strokeWidth="4"/>
+    {[[72,59,2],[130,59,4],[188,59,1],[130,89,1]].map(([x,y,n],i)=><g key={i}><circle cx={x} cy={y} r="14" fill="#e1e9cf" stroke="#9db68a" strokeWidth="2"/><text x={x} y={y+5} textAnchor="middle" fontSize="15" fontWeight="750" fill="#315a51">{n}</text></g>)}
+  </svg>;
+  if (id === 'maze') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    <path d="M80 20h100v80H80zM100 20v60h20V40h20v40h20V20" fill="none" stroke="#e3e8c9" strokeWidth="4" strokeLinejoin="round"/>
+    <path d="M90 35v55h38V51h4v39h39V39" fill="none" stroke="#e6b963" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round"/>
+    <circle cx="90" cy="35" r="4" fill="#e6b963"/><path d="M170 50V30l12 4-12 5" fill="#e6b963" stroke="#e6b963" strokeWidth="2"/>
+  </svg>;
+  if (id === 'pegs') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    {Array.from({length:15},(_,i)=><circle key={i} cx={72+i%5*29} cy={30+Math.floor(i/5)*30} r="9" fill={[1,2,4,6,7,11,13].includes(i) ? "#f1c481" : "#945f48"}/>)}
+    <path d="M102 60q27-31 55 0m-11-1 11 1-3-10" fill="none" stroke="#fff3d6" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>;
+  if (id === 'picture') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    {Array.from({length:25}, (_, i) => <rect key={i} x={85+i%5*19} y={15+Math.floor(i/5)*19} width="16" height="16" rx="2" fill={[2,6,7,8,10,11,12,13,14,17,22].includes(i) ? "#f1d9ec" : "#8e7092"}/>)}
+  </svg>;
+  if (id === 'slide') return <svg viewBox="0 0 260 120" aria-hidden="true">
+    {[1,4,3,6,0,2,7,5,8].map((n,i) => <g key={n}><rect x={87+i%3*30} y={17+Math.floor(i/3)*30} width="25" height="25" rx="4" fill={n ? "#d9eadc" : "#5e8271"}/><text x={99+i%3*30} y={35+Math.floor(i/3)*30} textAnchor="middle" fontSize="15" fontWeight="700" fill="#275542">{n || ""}</text></g>)}
+  </svg>;
   if (id === 'sudoku') return <svg viewBox="0 0 260 120" aria-hidden="true">
     <rect x="85" y="15" width="90" height="90" rx="6" fill="#deeee1"/>
     <path d="M115 15v90m30-90v90M85 45h90M85 75h90" stroke="#457063" strokeWidth="2"/>
@@ -89,6 +145,7 @@ export default function Home({locale}) {
     </header>
     <DailyProgressProvider><DailyOverview /><DailyGameList label={title} entries={gamesFor(locale).map(game => ({
       id: gameProgressId(game.id, locale),
+      category: gameCategory(game.id),
       card:
         <Link className={'daily-tile daily-tile-' + game.id} href={game.href}>
           <div className="daily-art"><GameArt id={game.id} en={en} /></div>

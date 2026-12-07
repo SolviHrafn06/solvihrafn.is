@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { challenge, holes, inside, pullAim, shot } from './engine.mjs';
+import { challenge, holes, inside, pullAim, shot, solution } from './engine.mjs';
 const routes = [
   [[281,270],[280,185],[82,184],[80,70]],
   [[75,234],[286,232],[284,143],[89,142],[86,64]],
@@ -55,3 +55,18 @@ test('Walls bounce, not clip', () => {
   assert.ok(min < 291 && r.point[1] > min + 10);
 });
 
+
+for (const hole of holes) test('Reveal is playable from the tee: ' + hole.name, () => {
+  const guide = solution(hole);
+  let point = hole.tee;
+  for (const [i, step] of guide.entries()) {
+    assert.ok(Number.isInteger(step.angle) && step.angle >= 0 && step.angle <= 359);
+    assert.ok(Number.isInteger(step.power) && step.power >= 4 && step.power <= 100);
+    const next = shot(hole, point, step.angle, step.power);
+    assert.deepEqual(step.frames, next.frames);
+    assert.ok(step.frames.every(frame => inside(frame, hole)));
+    assert.equal(next.hit, i === guide.length - 1);
+    point = next.point;
+  }
+  assert.deepEqual(point, hole.cup);
+});

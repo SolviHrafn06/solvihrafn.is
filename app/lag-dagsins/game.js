@@ -4,7 +4,7 @@ import { useCopy } from '../site-locale';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API, loadSong, todayKey, isCorrect, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, maskTitle, suggest, duration, cleanTitle, normalize, compareGuess, resolveGuess, MAX_GUESS_LENGTH, MAX_TRIES, FIRST_DATE, isPlayableDate, formatShareResult, lookupGuess, trackSuggestion } from './song-game.mjs';
-import { NextDaily } from '../daily-ui';
+import { GiveUp, NextDaily } from '../daily-ui';
 import dailySongs from './daily-songs.json';
 
 const empty = { guesses: [], shown: 0, solved: false, gaveUp: false, actions: [] };
@@ -161,7 +161,6 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
   const [selection, setSelection] = useState(null);
   const [checking, setChecking] = useState(false);
   const lookupController = useRef(null);
-  const giveUpRef = useRef(null);
   const [feedback, setFeedback] = useState('');
   const [remote, setRemote] = useState([]);
   const [remoteState, setRemoteState] = useState('');
@@ -366,7 +365,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
     if (clip) play(clip.seconds);
   }
 
-  function giveUp() { giveUpRef.current?.close(); finishedHere.current = true; save(p => ({ ...p, gaveUp: true })); closeList(); play(); }
+  function giveUp() { finishedHere.current = true; save(p => ({ ...p, gaveUp: true })); closeList(); play(); }
 
   if (error) return <div className="song-panel"><p className="song-error" role="alert">{error}</p>
     <button type="button" className="song-button" onClick={() => setAttempt(n => n + 1)}>{t("Reyna aftur", "Try again")}</button></div>;
@@ -470,7 +469,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
           : t("Ekkert fannst.", "No matches.")}
       </p>}
       {selection && <p className="song-status song-picked">{t("Valið: ", "Selected: ")}{selection.title} · {selection.artist}</p>}
-      <p id="song-feedback" className="song-feedback" aria-live="polite">{feedback}</p>
+      <p id="song-feedback" className="song-feedback" aria-live="polite">{feedback && <span className="daily-feedback" key={feedback}>{feedback}</span>}</p>
       <div className="song-actions">
         <button type="button" className="song-secondary" aria-disabled={hintLocked || checking} onClick={nextHint}>
           {progress.shown >= groups.length ? t("Engar fleiri vísbendingar fyrir þetta lag", "No more hints for this song")
@@ -478,7 +477,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
             : triesLeft <= 1 ? t("Ein tilraun eftir", "One guess left")
             : hintLabel(groups[progress.shown].label) + t(' · 1 tilraun', ' · 1 attempt')}
         </button>
-        <button type="button" className="song-secondary" disabled={checking} aria-haspopup="dialog" onClick={() => giveUpRef.current?.showModal()}>{t("Sjá svarið", "Show answer")}</button>
+        <GiveUp onConfirm={giveUp} disabled={checking} description={endless ? t("Þá er leikurinn búinn.", "This will end your run.") : undefined} />
       </div>
       <div className="song-status">
         <p className="song-hint-count"><strong>{endless ? t("Giskanir", "Guesses") : t("Tilraunir", "Attempts")}{t(' eftir: ', ' left: ')}{triesLeft}</strong>
@@ -489,16 +488,6 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
     </form>}
     {!done && hints}
 
-    <dialog ref={giveUpRef} className="song-rules" aria-labelledby="song-give-up-title">
-      <div className="song-rules-body">
-        <h2 id="song-give-up-title">{t("Sjá svarið?", "Show the answer?")}</h2>
-        <p>{endless ? t("Þá er leikurinn búinn.", "This will end your run.") : t("Eftir það geturðu ekki giskað á lagið.", "You won’t be able to guess after that.")}</p>
-        <div className="song-result-actions">
-          <button type="button" className="song-button" autoFocus onClick={() => giveUpRef.current?.close()}>{t("Giska áfram", "Keep guessing")}</button>
-          <button type="button" className="song-secondary" onClick={giveUp}>{t("Sjá svarið", "Show answer")}</button>
-        </div>
-      </div>
-    </dialog>
     {/* Native dialog: keeps focus inside, Escape closes it and focus returns to the button. */}
     <dialog ref={rulesRef} className="song-rules" aria-labelledby="song-rules-title" onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
       <div className="song-rules-body">
@@ -507,7 +496,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
           <p>{t("Giskaðu á eins mörg lög í röð og þú getur. Þú færð eitt stig fyrir hvert lag sem þú nærð.", "Guess as many songs in a row as you can. You get one point for each song you guess.")}</p>
           <ul>
             <li>{t("Þú mátt giska ", "You can make ")}{ENDLESS_TRIES}{t(" sinnum á hvert lag.", " guesses per song.")}</li>
-            <li>{t("Leikurinn er búinn ef þú nærð ekki lagi eða velur „Sjá svarið“.", "Your run ends if you miss a song or choose Show answer.")}</li>
+            <li>{t("Leikurinn er búinn ef þú nærð ekki lagi eða gefst upp.", "Your run ends if you miss a song or give up.")}</li>
             <li>{t("Þú færð ", "You get ")}{ENDLESS_HINTS}{t(" vísbendingar í leiknum. Þær teljast ekki sem gisk. Þú getur notað allt að þrjár á hvert lag.", " hints per run. They don’t count as guesses. You can use up to three per song.")}</li>
             <li>{t("Metið geymist í vafranum.", "Your best score is saved in this browser.")}</li>
           </ul>

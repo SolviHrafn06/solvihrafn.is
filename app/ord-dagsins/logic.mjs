@@ -22,8 +22,8 @@ export function grade(guess,answer){
  }
  return result;
 }
-export function status(guesses,answer){
- return guesses.at(-1)===answer?'solved':guesses.length>=tries?'ended':guesses.length?'started':'new';
+export function status(guesses,answer,gaveUp=false){
+ return guesses.at(-1)===answer?'solved':(gaveUp||guesses.length>=tries)?'ended':guesses.length?'started':'new';
 }
 export function restore(raw,answer,dictionary){
  try {
@@ -37,10 +37,22 @@ export function restore(raw,answer,dictionary){
   return result;
  }catch{return [];}
 }
-export function share(date,guesses,answer,en=false){
- const state=status(guesses,answer);
+export function restoreRound(raw,answer,dictionary){
+ const guesses=restore(raw,answer,dictionary);
+ let gaveUp=false;
+ try{
+  const saved=JSON.parse(raw);
+  gaveUp=saved?.gaveUp===true&&Array.isArray(saved.guesses)&&saved.guesses.length===guesses.length&&status(guesses,answer)!=='solved';
+ }catch{}
+ return {guesses,gaveUp};
+}
+export function share(date,guesses,answer,en=false,gaveUp=false){
+ const state=status(guesses,answer,gaveUp);
  if(state==='new'||state==='started')return '';
  const symbols={exact:'🟩',present:'🟨',absent:'⬜'};
- return (en?'Daily Slang · ':'Orð dagsins · ')+date.split('-').reverse().join('.')+' · '+(state==='solved'?guesses.length:'X')+'/6\n'+
-  guesses.map(guess=>grade(guess,answer).map(mark=>symbols[mark]).join('')).join('\n')+'\nhttps://solvihrafn.is/'+(en?'daily-slang/':'ord-dagsins/');
+ return [
+  (en?'Daily Slang · ':'Orð dagsins · ')+date.split('-').reverse().join('.')+' · '+(state==='solved'?guesses.length:'X')+'/6',
+  ...guesses.map(guess=>grade(guess,answer).map(mark=>symbols[mark]).join('')),
+  'https://solvihrafn.is/'+(en?'daily-slang/':'ord-dagsins/'),
+ ].join('\n');
 }

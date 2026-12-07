@@ -1,0 +1,33 @@
+.spatial-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;max-width:375px;margin:0 auto 12px}
+.spatial-tools{margin-bottom:10px}
+.logic-panel .spatial-tools button[aria-pressed=true]{background:#2d5149;color:#fff;border-color:#2d5149}
+.logic-panel .spatial-grid button{min-height:0;aspect-ratio:1;padding:0;display:grid;place-items:center;font-size:clamp(15px,4.5vw,25px);line-height:1}
+.logic-panel .spatial-grid button:disabled{opacity:1}
+.logic-panel .mine-square{background:#dae5e3;border-color:#a9beba;color:#173e50}
+.logic-panel .mine-square[data-shown=true]{background:#f3f2ea;border-color:#d8dbd2;color:#1b4056}
+.logic-panel .mine-square[data-flag=true]{color:#73421b;background:#f3ddaa}
+.logic-panel .mine-square[data-mine=true]{background:#993f38;color:#fff}
+.logic-panel .mine-square[data-start=true]{border:2px solid #376d57;font-weight:800;color:#254e37}
+.logic-panel .queen-square{background:#f1e7d6;border-color:#bdb19c;color:#403554;font-size:clamp(22px,6vw,35px)!important}
+.logic-panel .queen-square[data-dark=true]{background:#d8c6b5}
+.logic-panel .queen-square[data-block=true]{color:#6b625b;background:#e3e0d9;border-color:#c6c2b6;font-size:1.15rem!important}
+.logic-panel .queen-square[aria-pressed=true]{box-shadow:inset 0 0 0 2px #584676}
+.logic-panel .queen-square[data-clash=true]{box-shadow:inset 0 0 0 2px #a74337;color:#973629}
+.bridges-board{position:relative;width:min(100%,360px);margin:0 auto 10px;aspect-ratio:1;border:1px solid #b3cbc9;border-radius:9px;background:#eaf2ee;isolation:isolate}
+.bridges-board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bridges-board line{stroke:#3b6664;stroke-width:1;stroke-linecap:round}
+.bridges-board line[data-guide=true]{stroke:#63807c;stroke-width:.5;stroke-dasharray:1 2}
+.logic-panel .bridges-island{position:absolute;transform:translate(-50%,-50%);padding:0;width:clamp(39px,11vw,48px);height:clamp(39px,11vw,48px);min-height:0;border-radius:50%;background:#fffdf5;color:#24464e;border:2px solid #607e7d;font-size:1rem}
+.logic-panel .bridges-island[aria-pressed=true]{outline:3px solid #3b566f;outline-offset:1px;z-index:1}
+.logic-panel .bridges-island[data-count=matched]{background:#cbe1c7;border-color:#426c52}
+.logic-panel .bridges-island[data-count=over]{background:#f6d7c6;border-color:#9c3e32;color:#6c2f22}
+.logic-panel .bridges-island:disabled{opacity:1}
+.spatial-panel .logic-feedback+.logic-actions{margin-top:12px}
+.queens-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+
+@media (prefers-reduced-motion:no-preference){
+ html:not([data-motion='off']) .spatial-grid button,html:not([data-motion='off']) .bridges-island{transition:background-color .16s,border-color .16s,color .16s,box-shadow .16s}
+ html:not([data-motion='off']) .bridges-board line{animation:spatial-bridge-in .17s ease-out both}
+}
+@keyframes spatial-bridge-in{from{opacity:0}to{opacity:1}}
+.spatial-giveup{margin-top:12px}

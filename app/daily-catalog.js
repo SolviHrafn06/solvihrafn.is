@@ -9,6 +9,21 @@ export const dailyGames = [
   { id: 'tengingar', href: '/tengingar/', name: 'Tengingar', description: 'Finndu fjóra hópa af fjórum orðum.' },
   { id: 'tolur', href: '/nadu-tolunni/', name: 'Náðu tölunni', description: 'Notaðu sex tölur til að ná markinu.' },
   { id: 'putt', href: '/putt-dagsins/', name: 'Pútt dagsins', description: 'Komdu boltanum í holuna í sem fæstum höggum.' },
+  { id: "code", href: "/kodi-dagsins/", name: "Kóði dagsins", description: "Finndu fjögurra stafa kóðann í sex tilraunum." },
+  { id: "lights", href: "/slokktu-ljosin/", name: "Slökktu ljósin", description: "Ýttu á reitina þar til slökkt er á öllum ljósunum." },
+  {"id":"picture","href":"/myndagata-dagsins/","name":"Myndagáta dagsins","description":"Notaðu tölurnar við raðirnar og dálkana til að finna myndina."},
+  {"id":"slide","href":"/rennithraut-dagsins/","name":"Renniþraut dagsins","description":"Færðu tölurnar inn á auða reitinn og raðaðu þeim frá 1 til 8."},
+  {"id":"maze","href":"/volundarhus-dagsins/","name":"Völundarhús dagsins","description":"Finndu stystu leiðina að fánanum."},
+  {"id":"pegs","href":"/pinnathraut-dagsins/","name":"Pinnaþraut dagsins","description":"Hoppaðu yfir pinnana þar til bara einn er eftir."},
+  {"id":"scrambles","href":"/stafarugl-dagsins/","name":"Stafarugl dagsins","description":"Raðaðu stöfunum og finndu orðin."},
+  {"id":"missing","href":"/stafir-sem-vantar/","name":"Hvaða stafi vantar?","description":"Notaðu vísbendingarnar til að fylla í eyðurnar."},
+  {"id":"ladder","href":"/ordastigi-dagsins/","name":"Orðastigi dagsins","description":"Komdu þér á milli orða. Breyttu einum staf í einu."},
+  {"id":"totals","href":"/talnakross-dagsins/","name":"Talnakross dagsins","description":"Finndu tölurnar sem passa við summurnar."},
+  {"id":"balance","href":"/jafnvaegi-dagsins/","name":"Jafnvægi dagsins","description":"Skiptu tölunum þannig að báðar hliðar vegi jafnt."},
+  {"id":"binary","href":"/tviundarthraut-dagsins/","name":"Tvíundarþraut dagsins","description":"Fylltu út í reitina með 0 og 1."},
+  {"id":"mines","href":"/minasopur-dagsins/","name":"Mínasópur dagsins","description":"Opnaðu öruggu reitina og merktu mínurnar."},
+  {"id":"queens","href":"/drottningar-dagsins/","name":"Drottningar dagsins","description":"Komdu drottningunum fyrir svo þær ógni ekki hver annarri."},
+  {"id":"bridges","href":"/bryr-dagsins/","name":"Brýr dagsins","description":"Tengdu allar eyjarnar. Tölurnar segja til um fjölda brúa."},
 ];
 
 const versions = [
@@ -65,7 +80,7 @@ const versions = [
     "tengingar",
     "tengingar",
     "daily-word-groups",
-    "Daily Word Groups",
+    "Daily Connections",
     "Find four groups of four related words."
   ],
   [
@@ -81,7 +96,22 @@ const versions = [
     "daily-mini-golf",
     "Daily Mini Golf",
     "Sink the ball in as few strokes as possible."
-  ]
+  ],
+  ["code","kodi-dagsins","daily-codebreaker","Daily Codebreaker","Crack a four-digit code in six guesses."],
+  ["lights","slokktu-ljosin","daily-lights-out","Daily Lights Out","Flip the tiles and turn every light off."],
+  ["picture","myndagata-dagsins","daily-nonogram","Daily Nonogram","Use the row and column clues to reveal the picture."],
+  ["slide","rennithraut-dagsins","daily-sliding-puzzle","Daily Sliding Puzzle","Slide tiles into the empty space to put 1–8 in order."],
+  ["maze","volundarhus-dagsins","daily-maze","Daily Maze","Find the shortest route through the maze."],
+  ["pegs","pinnathraut-dagsins","daily-peg-solitaire","Daily Peg Solitaire","Jump over pegs until only one remains."],
+  ["scrambles","stafarugl-dagsins","daily-anagrams","Daily Anagrams","Unscramble the letters to find the words."],
+  ["missing","stafir-sem-vantar","daily-missing-letters","Daily Missing Letters","Use the clues to fill in the missing letters."],
+  ["ladder","ordastigi-dagsins","daily-word-ladder","Daily Word Ladder","Change one letter at a time to reach the final word."],
+  ["totals","talnakross-dagsins","daily-number-cross","Daily Number Cross","Fill the grid so the numbers match the totals."],
+  ["balance","jafnvaegi-dagsins","daily-balance","Daily Balance","Split the numbers so both sides have the same total."],
+  ["binary","tviundarthraut-dagsins","daily-binary-grid","Daily Binary Grid","Fill the grid with zeros and ones that follow the rules."],
+  ["mines","minasopur-dagsins","daily-mini-mines","Daily Mini Mines","Use the clues to clear the safe tiles."],
+  ["queens","drottningar-dagsins","daily-queens","Daily Queens","Place the queens so none can attack each other."],
+  ["bridges","bryr-dagsins","daily-bridges","Daily Bridges","Connect all the islands with the right number of bridges."],
 ];
 export const gameVersions = Object.fromEntries(versions.map(([id, is, en, name, description]) => [id, {is: '/' + is + '/', en: en && '/' + en + '/', name, description}]));
 export function gamesFor(locale) {
@@ -97,3 +127,6 @@ export function gameMetadata(id, locale) {
   const languages = routes.en ? {en: routes.en, is: routes.is, 'x-default': routes.en} : {is: routes.is};
   return {title: game.name, description: game.description, alternates: {canonical: game.href, languages}};
 }
+
+const categories = {words:['ord','tengingar','scrambles','missing','ladder'], numbers:['sudoku','tolur','code','totals','balance'], logic:['domino','wiki','lights','picture','slide','maze','pegs','binary','mines','queens','bridges']};
+export const gameCategory = id => Object.keys(categories).find(group=>categories[group].includes(id)) ?? 'other';

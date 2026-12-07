@@ -22,13 +22,13 @@ test('homepage reads real daily progress and ignores earlier days and endless pl
     'skak-dagsins:2026-12-05:abcdef:result': '{"result":"revealed"}',
     'skak-dagsins:2026-12-05:abcdef': '{"result":"playing","cursor":3}',
   }), date);
-  assert.deepEqual(statuses,{sudoku:'solved',ord:'started',domino:'new',lag:'started',wiki:'solved',skak:'ended',fyrst:'new',tengingar:'new',tolur:'new',putt:'new',slang:'new','word-groups':'new'});
-  assert.deepEqual(readDailyStatuses(store({}),date),{sudoku:'new',ord:'new',domino:'new',lag:'new',wiki:'new',skak:'new',fyrst:'new',tengingar:'new',tolur:'new',putt:'new',slang:'new','word-groups':'new'});
+  assert.deepEqual(statuses,{sudoku:'solved',ord:'started',domino:'new',lag:'started',wiki:'solved',skak:'ended',fyrst:'new',tengingar:'new',tolur:'new',putt:'new',code:'new',lights:'new',picture:'new',slide:'new',maze:'new',pegs:'new',"scrambles":'new',"missing":'new',"ladder":'new',"totals":'new',"balance":'new',"binary":'new',"mines":'new',"queens":'new',"bridges":'new',"scrambles-en":'new',"missing-en":'new',"ladder-en":'new',slang:'new','word-groups':'new'});
+  assert.deepEqual(readDailyStatuses(store({}),date),{sudoku:'new',ord:'new',domino:'new',lag:'new',wiki:'new',skak:'new',fyrst:'new',tengingar:'new',tolur:'new',putt:'new',code:'new',lights:'new',picture:'new',slide:'new',maze:'new',pegs:'new',"scrambles":'new',"missing":'new',"ladder":'new',"totals":'new',"balance":'new',"binary":'new',"mines":'new',"queens":'new',"bridges":'new',"scrambles-en":'new',"missing-en":'new',"ladder-en":'new',slang:'new','word-groups':'new'});
 });
 test('next game skips completed dailies and never links back to the current game', () => {
   assert.equal(nextDailyGame('lag',{wiki:'ended',skak:'started'}),'skak');
-  assert.equal(nextDailyGame('skak',{lag:'solved',wiki:'started',fyrst:'ended',tengingar:'ended',tolur:'ended',putt:'ended',sudoku:'ended',ord:'ended',domino:'ended'}),'wiki');
-  assert.equal(nextDailyGame('wiki',{lag:'solved',skak:'ended',fyrst:'solved',tengingar:'ended',tolur:'solved',putt:'ended',sudoku:'ended',ord:'ended',domino:'ended'}),null);
+  assert.equal(nextDailyGame('skak',{lag:'solved',wiki:'started',fyrst:'ended',tengingar:'ended',tolur:'ended',putt:'ended',sudoku:'ended',ord:'ended',domino:'ended',code:'ended',lights:'ended',picture:'ended',slide:'ended',maze:'ended',pegs:'ended',scrambles:'ended',missing:'ended',ladder:'ended',totals:'ended',balance:'ended',binary:'ended',mines:'ended',queens:'ended',bridges:'ended'}),'wiki');
+  assert.equal(nextDailyGame('wiki',{lag:'solved',skak:'ended',fyrst:'solved',tengingar:'ended',tolur:'solved',putt:'ended',sudoku:'ended',ord:'ended',domino:'ended',code:'ended',lights:'ended',picture:'ended',slide:'ended',maze:'ended',pegs:'ended',scrambles:'ended',missing:'ended',ladder:'ended',totals:'ended',balance:'ended',binary:'ended',mines:'ended',queens:'ended',bridges:'ended'}),null);
 });
 test('chess share includes outcome and counts but no position, moves, or answer', () => {
   const value = chessShareText(date,{result:'solved',mistakes:1,hints:2,alternate:'e2e4'});
@@ -62,4 +62,19 @@ test('homepage counts local daily results and recommends a resumable game', () =
   assert.deepEqual(dailyOverview(games, 'en', statuses), {finished:3, total:5, resume:games[0], next:games[3]});
   assert.deepEqual(dailyOverview(games, 'is', statuses), {finished:3, total:5, resume:games[1], next:games[3]});
   assert.deepEqual(dailyOverview([], 'en', {}), {finished:0, total:0, resume:null, next:null});
+});
+
+test('new word dailies count only in the language played',()=>{
+  const status=readDailyStatuses(store({['daily-game:ladder-en:'+date]:'{\"status\":\"solved\"}'}),date);
+  assert.equal(status[gameProgressId('ladder','en')],'solved');
+  assert.equal(status[gameProgressId('ladder','is')],'new');
+});
+
+test('revealing a solution finishes the daily without recording a win', () => {
+  const statuses = readDailyStatuses(store({
+    ['fyrst:' + date + ':result']: JSON.stringify({order:['a','b','c','d','e'],score:null,gaveUp:true}),
+    ['daily-game:sudoku:' + date]: JSON.stringify({status:'ended',revealed:true}),
+  }), date);
+  assert.equal(statuses.fyrst,'ended');
+  assert.equal(statuses.sudoku,'ended');
 });

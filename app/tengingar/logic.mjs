@@ -85,7 +85,7 @@ export function restore(puzzle, value) {
 }
 
 export function shareText(puzzle, state, day, link, en = false) {
-  const title = (en ? 'Daily Word Groups • ' : 'Tengingar • ') + day.split('-').reverse().join('.');
+  const title = (en ? 'Daily Connections • ' : 'Tengingar • ') + day.split('-').reverse().join('.');
   const grid = state.guesses.map(row => row.map(group => emoji[group]).join(''));
   return [title, state.solved.length + '/4', ...grid, link].join('\n');
 }

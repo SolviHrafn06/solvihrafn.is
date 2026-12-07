@@ -61,3 +61,8 @@
 .pips-placement-piece{width:2.9rem;height:1.45rem}
 .pips-placement-piece[data-vertical=true]{width:1.45rem;height:2.9rem}
 .pips-placement-piece>[data-anchor=true]{outline:2px solid #fffaf0;outline-offset:-4px;border-radius:.2rem}
+
+@media (prefers-reduced-motion:no-preference){
+ html:not([data-motion='off']) .pips-piece[data-piece]:not([data-moving='true']){animation:domino-settled .15s ease-out both}
+}
+@keyframes domino-settled{from{opacity:.67;scale:.96}to{opacity:1;scale:1}}

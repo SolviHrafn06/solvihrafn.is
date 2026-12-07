@@ -17,3 +17,21 @@
 .portfolio-jump { display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:10px; }
 .portfolio-jump a { display:inline-flex; align-items:center; min-height:44px; padding:5px 9px; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
 
+
+.daily-give-up,.daily-reveal-actions button{font:inherit;font-size:.9rem;font-weight:650;border:1px solid var(--line,#ccc);border-radius:.55rem;background:transparent;color:inherit;padding:.58rem .82rem;min-height:40px;cursor:pointer}
+.daily-give-up:disabled{opacity:.5;cursor:not-allowed}
+.daily-give-up:not(:disabled):hover,.daily-reveal-actions button:first-child:hover{background:var(--panel,#eee)}
+.daily-reveal-dialog{box-sizing:border-box;width:min(28rem,calc(100% - 2rem));border:1px solid var(--line,#ccc);border-radius:.9rem;padding:1.25rem;background:var(--paper,#f4f1e9);color:var(--ink,#242720);box-shadow:0 12px 50px #17171435}
+.daily-reveal-dialog::backdrop{background:#13181788}
+.daily-reveal-dialog h2,.daily-reveal h2{margin:0 0 .65rem;font:700 1.2rem var(--display, sans-serif);letter-spacing:normal}
+.daily-reveal-dialog p{line-height:1.5;margin-bottom:1rem}
+.daily-reveal-actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
+.daily-reveal-actions button:last-child{background:var(--ink,#242720);color:var(--paper,#f4f1e9)}
+.daily-reveal{margin-block:.9rem;border:1px solid var(--line,#ccc);border-radius:.8rem;padding:clamp(.7rem,3vw,1.1rem);min-width:0;overflow-wrap:anywhere}
+.daily-overview-meter span{transition:background-color 180ms ease-out}
+@keyframes daily-appear{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion="off"]) .daily-feedback,
+  html:not([data-motion="off"]) .daily-reveal-dialog[open]{animation:daily-appear 180ms cubic-bezier(.2,.65,.35,1) both}
+}
+html[data-motion="off"] .daily-overview-meter span{transition:none}

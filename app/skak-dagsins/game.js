@@ -3,7 +3,7 @@
 import { useCopy } from '../site-locale';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DailyShare as ChessShare, NextDaily } from '../daily-ui';
+import { DailyShare as ChessShare, NextDaily, GiveUp } from '../daily-ui';
 import { chessShareText } from '../daily-progress.mjs';
 import { Chess } from 'chess.js';
 import puzzles from './puzzles.json';
@@ -58,8 +58,8 @@ function Puzzle({ puzzle }) {
   const [pending, setPending] = useState(null);
   const [wrong, setWrong] = useState(null);
   const [replay, setReplay] = useState(null);
+  const [motionStep, setMotionStep] = useState(null);
   const [promotion, setPromotion] = useState(null);
-  const [confirm, setConfirm] = useState(false);
   const [focus, setFocus] = useState(0);
   const [ghost, setGhost] = useState(null);
   const [line, setLine] = useState(null);
@@ -74,8 +74,6 @@ function Puzzle({ puzzle }) {
   const [preview, setPreview] = useState(null);
   const markGesture = useRef(null);
   const squaresRef = useRef([]);
-  const confirmRef = useRef(null);
-  const giveUpRef = useRef(null);
   const resultRef = useRef(null);
   const timeout = useRef(null);
   const drag = useRef(null);
@@ -92,7 +90,7 @@ function Puzzle({ puzzle }) {
   const finished = progress.result !== 'playing';
   const explanation = useMemo(() => finished ? explainSolution(puzzle, progress.alternate, t(false,true)) : null,
     [finished, puzzle, progress.alternate, t]);
-  const blocked = !planning && (finished || pending !== null || confirm);
+  const blocked = !planning && (finished || pending !== null);
   const canDrag = !blocked && !promotion && !markMode;
   const hintedMove = !planning && progress.hint && !finished && pending === null ? puzzle.moves[progress.cursor] : null;
   const hint = hintedMove?.slice(0, 2);
@@ -113,7 +111,7 @@ function Puzzle({ puzzle }) {
         setDailyProgress(saved);
         if (!practicing && !planning) {
           window.clearTimeout(timeout.current);
-          setPending(null); setReplay(null); setConfirm(false);
+          setPending(null); setReplay(null); setMotionStep(null);
           setSelected(null); setWrong(null); setPromotion(null); setMarkMode(null);
           setMarks([]); setMarkStart(null); setPreview(null); setGhost(null);
           markGesture.current = null; drag.current = null;
@@ -150,7 +148,7 @@ function Puzzle({ puzzle }) {
     setDailyProgress(saved.progress);
     if (!saved.applied) {
       window.clearTimeout(timeout.current);
-      setPending(null); setReplay(null); setConfirm(false);
+      setPending(null); setReplay(null); setMotionStep(null);
       setMode(null);
       resetBoardInput();
     }
@@ -160,6 +158,7 @@ function Puzzle({ puzzle }) {
   function goToReplay(step) {
     setMode(null);
     resetBoardInput();
+    setMotionStep(step === cursor + 1 ? step : null);
     setReplay(step);
   }
 
@@ -167,7 +166,7 @@ function Puzzle({ puzzle }) {
     window.clearTimeout(timeout.current);
     setPending(null);
     setReplay(null);
-    setConfirm(false);
+    setMotionStep(null);
     setPlanning(false);
     setLine(null);
     setMarkMode(null);
@@ -197,7 +196,7 @@ function Puzzle({ puzzle }) {
     setMarks(items => toggleMark(items, { from, to, color }));
   }
 
-  function submit(uci) {
+  function submit(uci, animateOwn = true) {
     if (planning) {
       setLine(current => branchMove(current, uci));
       resetBoardInput();
@@ -214,18 +213,22 @@ function Puzzle({ puzzle }) {
     }
     setSelected(null);
     setWrong(null);
-    if (next.result === 'playing' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-        document.documentElement.dataset.motion !== 'off') {
+    const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.motion !== 'off';
+    setMotionStep(motion && animateOwn ? progress.cursor + 1 : null);
+    if (next.result === 'playing' && motion) {
       setPending(progress.cursor + 1);
-      timeout.current = window.setTimeout(() => setPending(null), 240);
+      timeout.current = window.setTimeout(() => {
+        setMotionStep(next.cursor);
+        setPending(null);
+      }, 190);
     }
   }
-  function move(from, to) {
+  function move(from, to, animateOwn = true) {
     if (!from || !to || !canDrag) return false;
     const choices = board.moves({ square: from, verbose: true }).filter(m => m.to === to);
     if (!choices.length) return false;
     if (choices[0].promotion) setPromotion({ from, to });
-    else submit(from + to);
+    else submit(from + to, animateOwn);
     return true;
   }
   function choose(square) {
@@ -307,7 +310,7 @@ function Puzzle({ puzzle }) {
     setGhost(null);
     skipClick.current = true;
     const to = boardSquareAt(event);
-    if (!canceled && to !== data.from) move(data.from, to);
+    if (!canceled && to !== data.from) move(data.from, to, false);
   }
   function onSquareKey(event, i) {
     if (event.key === 'Escape') { setMarkMode(null); resetBoardInput(); return; }
@@ -320,10 +323,9 @@ function Puzzle({ puzzle }) {
   }
   function reveal() {
     setProgress({ ...progress, cursor: puzzle.moves.length, result: 'revealed', hint: 0 });
-    setConfirm(false);
     setMode(null);
     resetBoardInput();
-    resultRef.current?.focus();
+    requestAnimationFrame(() => resultRef.current?.focus());
   }
 
   const status = planning ? (board.isCheckmate() ? t("Mát", "Checkmate") : board.isStalemate() ? t("Patt", "Stalemate") : localColors[turn] + t(" á leik", " to move")) :
@@ -336,7 +338,7 @@ function Puzzle({ puzzle }) {
     localColors[player] + t(" á leik", " to move");
 
   function replyStyle(square) {
-    if (planning || finished || cursor < 3 || cursor % 2 !== 1 || last?.to !== square) return undefined;
+    if (planning || cursor !== motionStep || cursor < 2 || last?.to !== square) return undefined;
     const direction = blackBottom ? -1 : 1;
     return {
       '--skak-x': direction * (files.indexOf(last.from[0]) - files.indexOf(last.to[0])) * 100 + '%',
@@ -355,7 +357,7 @@ function Puzzle({ puzzle }) {
         {Array.from({ length: count }, (_, i) => <i key={i} data-done={i < done} />)}
       </div>}
       <button className="skak-draw-toggle" type="button" aria-label={t("Teikna á borð", "Draw on board")} aria-pressed={!!markMode}
-        title={t("Teikna á borð", "Draw on board")} disabled={!!promotion || confirm || pending !== null} onClick={() => setMode(markMode ? null : 'arrow')}>
+        title={t("Teikna á borð", "Draw on board")} disabled={!!promotion || pending !== null} onClick={() => setMode(markMode ? null : 'arrow')}>
         <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M4 15.8l.8-3.8L13.9 3l3.1 3.1-9.1 9.1-3.9.6zM12.4 4.6l3.1 3.1"
             fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -424,7 +426,7 @@ function Puzzle({ puzzle }) {
       <button type="button" onClick={changePlanning}>{t("Í þrautina", "Back to puzzle")}</button>
     </div> : finished ? <>
       <div className="skak-tools">
-        <div className="skak-result">
+        <div className="skak-result daily-feedback">
           {progress.result === 'solved' ? (progress.mistakes || progress.hints ?
             t("Mistök: ", "Mistakes: ") + progress.mistakes + t(" · Vísbendingar: ", " · Hints: ") + progress.hints : t("Leyst án mistaka eða vísbendinga.", "Solved without mistakes or hints.")) :
             t("Farðu í gegnum leikina.", "Step through the moves.")}
@@ -443,24 +445,12 @@ function Puzzle({ puzzle }) {
       {!practice && <div className="daily-chess-actions"><ChessShare value={chessShareText(puzzle.date, dailyProgress, t(false,true))} /><NextDaily current="skak" /></div>}
     </> : <>
       <div className="skak-tools">
-        {confirm ? <>
-          <span>{t("Sýna lausnina?", "Show the solution?")}</span>
-          <div className="skak-actions" onKeyDown={event => { if (event.key === 'Escape') { setConfirm(false); requestAnimationFrame(() => giveUpRef.current?.focus()); } }}>
-            <button ref={confirmRef} type="button" onClick={reveal}>{t("Sýna", "Show")}</button>
-            <button type="button" onClick={() => { setConfirm(false); requestAnimationFrame(() => giveUpRef.current?.focus()); }}>{t("Spila áfram", "Keep playing")}</button>
-          </div>
-        </> : <>
-          <button className="skak-hint-button" type="button" disabled={progress.hint >= 2 || pending !== null || !!promotion}
-            onClick={() => { setMode(null); setWrong(null); setProgress(takeHint(progress)); }}>
-            <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M7.5 15v-2a5 5 0 1 1 5 0v2m-5 0h5m-4 3h3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            {progress.hint === 0 ? t("Vísbending", "Hint") : progress.hint === 1 ? t("Sýna endareit", "Show destination") : t("Endareitur sýndur", "Destination shown")}
-          </button>
-          <button className="skak-quiet" ref={giveUpRef} type="button" disabled={pending !== null || !!promotion} onClick={() => {
-            setMode(null);
-            setConfirm(true);
-            requestAnimationFrame(() => confirmRef.current?.focus());
-          }}>{t("Gefast upp", "Give up")}</button>
-        </>}
+        <button className="skak-hint-button" type="button" disabled={progress.hint >= 2 || pending !== null || !!promotion}
+          onClick={() => { setMode(null); setWrong(null); setProgress(takeHint(progress)); }}>
+          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M7.5 15v-2a5 5 0 1 1 5 0v2m-5 0h5m-4 3h3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          {progress.hint === 0 ? t("Vísbending", "Hint") : progress.hint === 1 ? t("Sýna endareit", "Show destination") : t("Endareitur sýndur", "Destination shown")}
+        </button>
+        <GiveUp className="skak-quiet" disabled={pending !== null || !!promotion} onConfirm={reveal} />
       </div>
     </>}
     {planning && <div className="skak-line-options">
@@ -476,7 +466,7 @@ function Puzzle({ puzzle }) {
       </div>}
     </div>}
     <div className="skak-secondary">
-      {!planning && <button type="button" disabled={pending !== null || confirm || !!promotion} onClick={changePlanning}>{t("Prófa leiki", "Try moves")}</button>}
+      {!planning && <button type="button" disabled={pending !== null || !!promotion} onClick={changePlanning}>{t("Prófa leiki", "Try moves")}</button>}
       {!planning && finished && <button type="button" onClick={() => changePractice(newProgress())}>{t("Reyna aftur", "Try again")}</button>}
       {!planning && practice && <button type="button" onClick={() => changePractice(null)}>{t("Í þraut dagsins", "Back to today’s puzzle")}</button>}
       <button type="button" aria-expanded={showTools} onClick={() => setShowTools(!showTools)}>{t("Borðstillingar", "Board settings")}</button>

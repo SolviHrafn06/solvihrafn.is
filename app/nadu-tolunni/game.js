@@ -3,7 +3,7 @@
 import { useCopy } from '../site-locale';
 
 import { useEffect, useRef, useState } from 'react';
-import { DailyShare, NextDaily } from '../daily-ui';
+import { DailyShare, GiveUp, NextDaily, SolutionReveal } from '../daily-ui.js';
 import { combineTiles, dailyPuzzle, dateKey, replay, restore, shareText, storageKey } from './game-engine.mjs';
 
 const choices = [
@@ -41,6 +41,7 @@ function DailyRound({ date }) {
   const [op, setOp] = useState(null);
   const [error, setError] = useState('');
   const resultHeading = useRef(null);
+  const [revealFocus, setRevealFocus] = useState(false);
 
   useEffect(() => {
     let saved;
@@ -52,12 +53,14 @@ function DailyRound({ date }) {
   const moves = record?.moves ?? [];
   const { tiles, steps, best } = replay(puzzle, moves);
   const done = record?.status === 'solved' || record?.status === 'ended';
-  const answer = done ? replay(puzzle, puzzle.solution).best : null;
+  const gaveUp = record?.gaveUp === true;
+  const solution = done ? replay(puzzle, puzzle.solution) : null;
+  const answer = solution?.best;
 
-  function save(status, updated) {
-    const next = { status, moves: updated };
+  function save(status, updated, gaveUp = false) {
+    const next = { status, moves: updated, ...(gaveUp ? { gaveUp } : {}) };
     setRecord(next);
-    if (status !== 'started') window.requestAnimationFrame(() => resultHeading.current?.focus());
+    if (status !== 'started' && !gaveUp) window.requestAnimationFrame(() => resultHeading.current?.focus());
     try {
       window.localStorage.setItem(storageKey(date), JSON.stringify(next));
       window.dispatchEvent(new Event('storage'));
@@ -92,18 +95,22 @@ function DailyRound({ date }) {
     first === null ? t("Veldu tölu.", "Pick a number.") : op === null ? t("Veldu reikniaðgerð.", "Pick an operation.") : t("Veldu aðra tölu.", "Pick another number.");
 
   if (done) return <section className="numbers-result" aria-labelledby="numbers-result-title">
-    <h2 id="numbers-result-title" ref={resultHeading} tabIndex={-1}>{record.status === 'solved' ? t("Nákvæmlega!", "Exactly right!") : t("Svarið þitt: ", "Your answer: ") + best.value}</h2>
-    <p>{t("Tala dagsins: ", "Today’s target: ")}{puzzle.target}{best.distance > 0 && <>{t(" · Munur: ", " · Difference: ")}{best.distance}</>}</p>
+    <h2 id="numbers-result-title" ref={resultHeading} tabIndex={-1}>{gaveUp ? t('Gafst upp', 'Gave up') : record.status === 'solved' ? t("Nákvæmlega!", "Exactly right!") : t("Svarið þitt: ", "Your answer: ") + best?.value}</h2>
+    <p>{t("Tala dagsins: ", "Today’s target: ")}{puzzle.target}{best?.distance > 0 && <>{t(" · Munur: ", " · Difference: ")}{best.distance}</>}</p>
     <div className="numbers-result-actions">
-      <DailyShare value={shareText(date, record.status, best, t(false, true))} />
+      <DailyShare value={shareText(date, record.status, best, t(false, true), gaveUp)} />
       <NextDaily current="tolur" />
     </div>
-    <details className="numbers-history">
+    {gaveUp && <SolutionReveal focus={revealFocus}>
+      <p className="numbers-solution">{answer.expression} = {puzzle.target}</p>
+      <ol className="numbers-solution-steps">{solution.steps.map(({id,equation}) => <li key={id}>{equation}</li>)}</ol>
+    </SolutionReveal>}
+    {!gaveUp && <details className="numbers-history">
       <summary>{t("Útreikningar", "Calculations")}</summary>
       {steps.length > 0 && <ol>{steps.map(({ id, equation }) => <li key={id}>{equation}</li>)}</ol>}
       <p>{record.status === 'solved' ? t("Þín lausn", "Your solution") : t("Ein leið að tölunni", "One way to reach the target")}</p>
       <p className="numbers-solution">{(record.status === 'solved' ? best : answer).expression} = {puzzle.target}</p>
-    </details>
+    </details>}
   </section>;
 
   return <>
@@ -111,10 +118,10 @@ function DailyRound({ date }) {
     <section className="numbers-play" aria-label={t("Talnaþraut dagsins", "Daily number puzzle")} aria-busy={!record}>
       <div className="numbers-target"><span>{t("Tala dagsins", "Today’s target")}</span><strong>{puzzle.target}</strong></div>
       <div className="numbers-prompt" role="status">
-        {error || instruction}
+        {error ? <span className="daily-feedback">{error}</span> : instruction}
       </div>
       <div className="numbers-tiles" role="group" aria-label={t("Tölur í boði", "Available numbers")}>
-        {tiles.map(tile => <button key={tile.id} type="button" aria-pressed={first === tile.id}
+        {tiles.map(tile => <button key={tile.id} type="button" className={tile.original ? undefined : 'daily-feedback'} aria-pressed={first === tile.id}
           disabled={!record || tiles.length === 1} onClick={() => chooseTile(tile.id)}
           title={tile.original ? undefined : tile.expression}>{tile.value}</button>)}
       </div>
@@ -134,6 +141,7 @@ function DailyRound({ date }) {
         <button type="button" disabled={!moves.length} onClick={() => { clear(); save('started', []); }}>{t("Byrja aftur", "Start over")}</button>
         <button className="numbers-primary" type="button" disabled={!best} onClick={() => { clear(); save('ended', moves); }}>{best ? t('Skila ', 'Submit ') + best.value : t('Skila svari', 'Submit answer')}</button>
       </div>
+      <GiveUp disabled={!record} onConfirm={() => { clear(); setRevealFocus(true); save('ended', moves, true); }} />
     </section>
     <details className="numbers-rules">
       <summary>{t("Reglur", "Rules")}</summary>

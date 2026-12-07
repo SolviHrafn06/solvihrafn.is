@@ -5,8 +5,8 @@ const englishHoles={'Krókurinn':'The Hook','Sikksakk':'Zigzag','Eyjan':'The Isl
 import { useCopy } from '../site-locale';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DailyShare, NextDaily } from '../daily-ui';
-import { BALL, CUP, HEIGHT, WIDTH, challenge, inside, pullAim, shot } from './engine.mjs';
+import { DailyShare, GiveUp, NextDaily, SolutionReveal } from '../daily-ui.js';
+import { BALL, CUP, HEIGHT, WIDTH, challenge, inside, pullAim, shot, solution } from './engine.mjs';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const key = date => 'daily-game:putt:' + date;
@@ -55,6 +55,7 @@ function Round({ date }) {
   const [pull, setPull] = useState(null);
   const [rolling, setRolling] = useState(false);
   const [controls, setControls] = useState(false);
+  const [focusSolution, setFocusSolution] = useState(false);
   const board = useRef(null), frame = useRef(0), dragging = useRef(null), busy = useRef(false);
   const controlsPanel = useRef(null), angleInput = useRef(null), controlsToggle = useRef(null);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -73,7 +74,9 @@ function Round({ date }) {
     controlsToggle.current?.focus({ preventScroll: true });
   }
   const aim = pull ?? (controls ? { angle, power } : null);
-  const locked = game.finished || rolling;
+  const ended = game.finished || game.revealed;
+  const locked = ended || rolling;
+  const guide = useMemo(() => game.revealed ? solution(hole) : [], [game.revealed, hole]);
   const heading = aim?.angle;
   const strength = aim?.power;
   const preview = useMemo(() => {
@@ -94,7 +97,7 @@ function Round({ date }) {
   }, [hole, game.point, locked, heading, strength]);
 
   function swing(heading, strength) {
-    if (game.finished || busy.current || strength < 4) return;
+    if (ended || busy.current || strength < 4) return;
     busy.current = true;
     const { frames, point: end, hit } = shot(hole, game.point, heading, strength);
     const strokes = game.strokes + 1;
@@ -107,7 +110,7 @@ function Round({ date }) {
       setRolling(false);
       busy.current = false;
     };
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+    if (document.documentElement.dataset.motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
     setRolling(true);
     const duration = Math.min(1550, Math.max(140, (frames.length - 1) * 7));
     let start;
@@ -148,6 +151,16 @@ function Round({ date }) {
       swing(angle, power);
     }
   }
+  function giveUp() {
+    if (locked || busy.current) return;
+    dragging.current = null;
+    setPull(null);
+    setControls(false);
+    setFocusSolution(true);
+    const next = { ...game, revealed: true, status: game.best ? 'solved' : 'ended' };
+    setGame(next);
+    save(date, next);
+  }
   function reset() {
     if (busy.current) return;
     dragging.current = null;
@@ -162,7 +175,7 @@ function Round({ date }) {
       <h2>{holeName}</h2>
       <p><b>{game.strokes + Number(rolling)}</b>{t(" högg", " strokes")}</p>
     </div>
-    <div className="golf-course">
+    <div className="golf-course" id="golf-course" tabIndex={game.revealed ? -1 : undefined}>
       <svg ref={board} viewBox={'0 0 ' + WIDTH + ' ' + HEIGHT} role="img" aria-label={t("Golfvöllur: ", "Golf course: ") + holeName}>
         <defs>
           <clipPath id="putt-hedge-bounds"><rect x="3" y="3" width={WIDTH - 6} height={HEIGHT - 6} rx="7" /></clipPath>
@@ -194,7 +207,15 @@ function Round({ date }) {
         <circle cx={hole.cup[0]} cy={hole.cup[1]} r={CUP} fill="#152920" stroke="#97d8a0" strokeWidth="2" />
         <path d={'M'+hole.cup[0]+','+hole.cup[1]+' v-24 l17,5 l-17,6'} fill="#f4c17f" stroke="#f4c17f" strokeWidth="1.5" strokeLinejoin="round" />
         {preview.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i === preview.length - 1 ? 2.6 : 1.8} fill="#fff5cc" opacity={Math.max(.45, 1 - i * .035)} />)}
-        {!game.finished && <g>
+        {game.revealed && <g className="golf-guide" aria-hidden="true">
+          {guide.map(({ frames }, i) => <polyline key={i} points={frames.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ")} />)}
+          <circle className="golf-guide-start" cx={hole.tee[0]} cy={hole.tee[1]} r="7" />
+          {guide.map(({ point: [x,y] }, i) => <g key={i}>
+            <circle cx={x} cy={y} r="9" />
+            <text x={x} y={y} dy=".35em" textAnchor="middle">{i + 1}</text>
+          </g>)}
+        </g>}
+        {!ended && <g>
           <circle cx={point[0]} cy={point[1] + 2} r={BALL + 1} fill="#072a1f" opacity=".58" />
           <circle cx={point[0]} cy={point[1]} r={BALL} fill="#fffafa" />
         </g>}
@@ -209,12 +230,12 @@ function Round({ date }) {
         } }} />}
       {pull && <span className="golf-pull" aria-hidden="true">{pull.power}%</span>}
     </div>
-    <p className="golf-live" role="status">{game.finished ? <>{t("Í holu! ", "In the hole! ")}<strong>{game.strokes}{t(" högg.", " strokes.")}</strong></> : rolling ? t("Boltinn rúllar…", "Ball rolling…") : t("Dragðu boltann aftur og slepptu.", "Pull back from the ball and release.")}</p>
+    <p className="golf-live" role="status">{game.revealed ? t("Lausnin er sýnd á vellinum.", "The solution is shown on the course.") : game.finished ? <>{t("Í holu! ", "In the hole! ")}<strong>{game.strokes}{t(" högg.", " strokes.")}</strong></> : rolling ? t("Boltinn rúllar…", "Ball rolling…") : t("Dragðu boltann aftur og slepptu.", "Pull back from the ball and release.")}</p>
     {game.best > 0 && <p className="golf-best">{t("Best í dag: ", "Best today: ")}{game.best}{t(" högg.", " strokes.")}</p>}
-    {!game.finished && <div className="golf-actions">
+    {!ended && <div className="golf-actions">
       <button type="button" ref={controlsToggle} aria-expanded={controls} aria-controls="golf-keyboard" onClick={() => controls ? closeControls() : setControls(true)}>{t("Stilla högg", "Shot controls")}</button>
     </div>}
-    {!game.finished && controls && <fieldset ref={controlsPanel} className="golf-controls" id="golf-keyboard" disabled={rolling}
+    {!ended && controls && <fieldset ref={controlsPanel} className="golf-controls" id="golf-keyboard" disabled={rolling}
       onKeyDown={e => { if (e.key === 'Escape') {
         e.stopPropagation();
         closeControls();
@@ -230,11 +251,19 @@ function Round({ date }) {
       <button type="button" onClick={() => swing(angle, power)}>{t("Slá", "Putt")}</button>
       <p className="golf-sr-only">{t("Staða á velli (frá efra vinstra horni): bolti ", "Course positions (from the top-left corner): ball ")}{point.map(Math.round).join(', ')}{t("; hola ", "; hole ")}{hole.cup.join(', ')}. {hole.walls.map((w,i) => t("Veggur ", "Wall ") + (i+1) + ': ' + w.x + ', ' + w.y + ', ' + w.w + ' × ' + w.h + '.').join(' ')}</p>
     </fieldset>}
-    {(game.finished || game.strokes > 0 || game.best > 0) && <div className="golf-actions">
-      {game.finished || game.strokes > 0 ? <button type="button" onClick={reset} disabled={rolling}>{game.finished ? t("Spila aftur", "Play again") : t("Byrja upp á nýtt", "Start over")}</button> : null}
+    {(!ended || game.finished || game.best > 0) && <div className="golf-actions">
+      {!game.revealed && (game.finished || game.strokes > 0) ? <button type="button" onClick={reset} disabled={rolling}>{game.finished ? t("Spila aftur", "Play again") : t("Byrja upp á nýtt", "Start over")}</button> : null}
+      {!ended && <GiveUp onConfirm={giveUp} disabled={rolling} />}
       {game.best > 0 && <DailyShare value={t("⛳ Pútt dagsins · ", "⛳ Daily Mini Golf · ") + date + '\n' + game.best + t(' högg\nhttps://solvihrafn.is/putt-dagsins/', (game.best === 1 ? ' stroke' : ' strokes') + '\nhttps://solvihrafn.is/daily-mini-golf/')} />}
     </div>}
-    {game.best > 0 && <NextDaily current="putt" />}
+    {game.revealed && <SolutionReveal focus={focusSolution}>
+      <p>{t("Svona má koma boltanum í holuna frá upphafsreit. Tölurnar á vellinum sýna hvar boltinn stoppar eftir hvert högg.", "One way to putt from the tee. The numbers on the course mark where each shot ends.")}</p>
+      <p><a href="#golf-course">{t("Sjá leiðina á vellinum", "See the route on the course")}</a></p>
+      <ol className="golf-solution-list">
+        {guide.map(({ angle, power }, i) => <li key={i}>{t("Stefna: ", "Angle: ")}{angle}° · {t("Kraftur: ", "Power: ")}{power}%</li>)}
+      </ol>
+    </SolutionReveal>}
+    {(game.best > 0 || game.revealed) && <NextDaily current="putt" />}
   </>;
 }
 

@@ -100,12 +100,21 @@ export function restore(puzzle, data) {
   if (!data || !['started', 'solved', 'ended'].includes(data.status) || !Array.isArray(data.moves) || data.moves.length > 5 ||
     data.moves.some(move => !move || typeof move !== 'object')) return blank;
   const board = replay(puzzle, data.moves);
+  if (data.status === 'ended' && data.gaveUp === true && board && board.best?.distance !== 0) {
+    return { status: 'ended', moves: data.moves, gaveUp: true };
+  }
   if (!board || (data.status === 'solved' && board.best?.distance !== 0) ||
     (data.status === 'ended' && (!board.best || board.best.distance === 0))) return blank;
   return { status: board.best?.distance === 0 ? 'solved' : data.status, moves: data.moves };
 }
 
-export function shareText(date, status, best, en = false) {
+export function shareText(date, status, best, en = false, gaveUp = false) {
+  if (status === 'ended' && gaveUp) {
+    const header = en ? 'Daily Number Puzzle · ' + date : 'Náðu tölunni · ' + date.split('-').reverse().join('.');
+    const result = en ? 'Gave up' : 'Gafst upp';
+    const route = en ? 'daily-number-puzzle' : 'nadu-tolunni';
+    return header + '\n◻️ ' + result + '\n\nhttps://solvihrafn.is/' + route + '/';
+  }
   if (!best || (status !== 'solved' && status !== 'ended')) return '';
   if (en) return 'Daily Number Puzzle · ' + date + '\n' + (status === 'solved' ? '🎯 Hit the target!' : '🟨 Difference: ' + best.distance) + '\n\nhttps://solvihrafn.is/daily-number-puzzle/';
   const score = status === 'solved' ? '🎯 Hitti á töluna!' : '🟨 Munur: ' + best.distance;

@@ -2,7 +2,7 @@
 
 import { useCopy } from '../site-locale';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {DailyShare,NextDaily} from '../daily-ui';
+import {DailyShare,NextDaily,GiveUp,SolutionReveal} from '../daily-ui.js';
 import {LEVELS,dayKey,dailyPuzzle,xy,neighbor,makeBoard,clueText,badge} from './logic.mjs';
 
 import {opposite,contactAngle,turnStep} from './gesture.mjs';
@@ -21,10 +21,12 @@ function read(date){
  try{const data=JSON.parse(localStorage.getItem('daily-game:domino:'+date));return data?.levels??{};}
  catch{return {};}
 }
-function write(date,level,places,solved){
+function write(date,level,places,solved,revealed=false){
  try{
-  const levels={...read(date),[level]:{places,status:solved?'solved':'started'}};
-  localStorage.setItem('daily-game:domino:'+date,JSON.stringify({levels,status:Object.values(levels).some(v=>v.status==='solved')?'solved':'started'}));
+  const levels={...read(date),[level]:{places,revealed,status:revealed?'ended':solved?'solved':'started'}};
+  const saved=Object.values(levels);
+  const status=saved.some(v=>v.status==='solved')?'solved':saved.some(v=>v.status==='started')?'started':'ended';
+  localStorage.setItem('daily-game:domino:'+date,JSON.stringify({levels,status}));
  }catch{}
 }
 export default function Game(){
@@ -62,7 +64,8 @@ function Board({date,level}){
  const [cursor,setCursor]=useState(puzzle.cells[0]),[hover,setHover]=useState(null),[note,setNote]=useState('');
  const buttons=useRef({}), pending=useRef(null), blockClick=useRef(0);
  const [drag,setDrag]=useState(null),[holding,setHolding]=useState(false);
- const board=makeBoard(puzzle,places);
+ const [revealed,setRevealed]=useState(()=>read(date)[level]?.revealed===true);
+ const board=makeBoard(puzzle,revealed?puzzle.solution:places);
  const groups=new Map(puzzle.regions.flatMap((region,id)=>region.cells.map(c=>[c,id])));
  const xs=puzzle.cells.map(c=>xy(c)[0]),ys=puzzle.cells.map(c=>xy(c)[1]);
  const minX=Math.min(...xs),minY=Math.min(...ys);
@@ -209,6 +212,11 @@ function Board({date,level}){
   if(target>=0){setCursor(target);buttons.current[target]?.focus();}
  }
  function finishDragUp(e){finishDrag(e);}
+ function giveUp(){
+  setTile(null);setNote('');
+  write(date,level,places,false,true);
+  setRevealed(true);
+ }
  function undo(){
   if(!hist.length)return;
   const last=hist.at(-1);setHist(h=>h.slice(0,-1));setTile(null);save(last,false);
@@ -216,7 +224,8 @@ function Board({date,level}){
  return <section className="pips-wrap" onKeyDown={keyboard} onClickCapture={suppressClick}
   data-touch-holding={holding} onPointerDownCapture={startContact} onPointerMove={moveDrag} onPointerUp={finishDragUp} onPointerCancel={e=>finishDrag(e,true)}
   onLostPointerCapture={e=>finishDrag(e,true)} aria-label={t(LEVELS,LEVELS_EN)[level]}>
-  <div className="pips-board-header"><b>{board.solved?t("Leyst!", "Solved!"):done+t(' af ',' of ')+places.length+t(" dómínóum", " dominoes placed")}</b><span>{t(LEVELS,LEVELS_EN)[level]}</span></div>
+  {revealed&&<SolutionReveal focus><p>{t('Svona passa öll dómínóin á borðið.','Here is a placement that satisfies every clue.')}</p></SolutionReveal>}
+  <div className="pips-board-header"><b key={done+':'+revealed} className="daily-feedback">{revealed?t('Lausn','Solution'):board.solved?t("Leyst!", "Solved!"):done+t(' af ',' of ')+places.length+t(" dómínóum", " dominoes placed")}</b><span>{t(LEVELS,LEVELS_EN)[level]}</span></div>
 
   <div className="pips-board" aria-label={t("Dómínóborð", "Domino board")} style={{'--cols':cols,'--rows':rows}} onMouseLeave={()=>setHover(null)}>
    {puzzle.cells.map(c=>{
@@ -274,10 +283,12 @@ function Board({date,level}){
     </span>}
     <button type="button" disabled={!hist.length} onClick={undo}>{t("Afturkalla", "Undo")}</button>
     <button type="button" disabled={!done} onClick={()=>{setTile(null);save(empty(puzzle));}}>{t("Byrja aftur", "Start over")}</button>
+    <GiveUp disabled={Boolean(drag)} onConfirm={giveUp}/>
    </div>
    <p className="pips-touch-hint">{t("Þú getur líka dregið kubbinn og snúið honum með tveimur fingrum.", "You can also drag the tile and twist it with two fingers.")}</p>
   </>}
   <p className="pips-status" role="status">{note||(drag?.touch?t("Snúðu kubbnum með tveimur fingrum.", "Twist with two fingers to rotate."):!board.solved&&(tile===null?(regionsWrong?t("Svæði merkt rauðu standast ekki reglurnar.", "The regions marked in red don’t match their clues."):t("Dragðu dómínó á borðið eða veldu kubb.", "Drag a domino onto the board or select one.")) :puzzle.tiles[tile].join(t(' og ',' and '))+t(" punktar valdir. Seinni helmingurinn fer ", " dots selected. Second half points ")+t(direction,directionEn)[dir]+'.'))}</p>
-  {board.solved&&<div className="pips-actions"><DailyShare value={t("Dómínó dagsins · ", "Daily Dominoes · ")+date.split('-').reverse().join('.')+'\n'+t(LEVELS,LEVELS_EN)[level]+t(' ✓\nhttps://solvihrafn.is/domino-dagsins/',' ✓\nhttps://solvihrafn.is/daily-dominoes/')}/><NextDaily current="domino"/></div>}
+  {board.solved&&!revealed&&<div className="pips-actions"><DailyShare value={t("Dómínó dagsins · ", "Daily Dominoes · ")+date.split('-').reverse().join('.')+'\n'+t(LEVELS,LEVELS_EN)[level]+t(' ✓\nhttps://solvihrafn.is/domino-dagsins/',' ✓\nhttps://solvihrafn.is/daily-dominoes/')}/><NextDaily current="domino"/></div>}
+  {revealed&&<div className="pips-actions"><NextDaily current="domino"/></div>}
  </section>
 }

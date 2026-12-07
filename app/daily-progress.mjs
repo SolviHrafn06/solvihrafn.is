@@ -3,11 +3,13 @@ import { MAX_TRIES } from './lag-dagsins/song-game.mjs';
 import { dailyGames } from './daily-catalog.js';
 
 export const dailyOrder = dailyGames.map(game => game.id);
+const separateWordGames = ['scrambles','missing','ladder'];
+const progressIds = [...dailyOrder, 'slang', 'word-groups', ...separateWordGames.map(id => id + '-en')];
 export const statusLabels = { new: 'Óspilað', started: 'Í gangi', solved: 'Leyst', ended: 'Lokið' };
 const parse = value => { try { return JSON.parse(value); } catch { return null; } };
 
 export function readDailyStatuses(storage, date) {
-  const status = Object.fromEntries([...dailyOrder, 'slang', 'word-groups'].map(id => [id, 'new']));
+  const status = Object.fromEntries(progressIds.map(id => [id, 'new']));
   if (!storage) return status;
   const rank = { new: 0, started: 1, ended: 2, solved: 3 };
   const record = (id, value) => { if (rank[value] > rank[status[id]]) status[id] = value; };
@@ -22,7 +24,8 @@ export function readDailyStatuses(storage, date) {
   if (wikiRun && !wikiRun.practice) record('wiki', 'started');
   const timeline = 'fyrst:' + date;
   const timelineResult = parse(storage.getItem(timeline + ':result'));
-  if (Array.isArray(timelineResult?.order) && timelineResult.order.length === 5 &&
+  if (timelineResult?.gaveUp === true && Array.isArray(timelineResult.order) && timelineResult.order.length === 5) record('fyrst', 'ended');
+  else if (Array.isArray(timelineResult?.order) && timelineResult.order.length === 5 &&
       Number.isInteger(timelineResult.score) && timelineResult.score >= 0 && timelineResult.score <= 5) {
     record('fyrst', timelineResult.score === 5 ? 'solved' : 'ended');
   } else if (Array.isArray(parse(storage.getItem(timeline)))) record('fyrst', 'started');
@@ -44,7 +47,7 @@ export function readDailyStatuses(storage, date) {
       else if (v?.result === 'playing' && (v.cursor > 1 || v.mistakes > 0 || v.hints > 0)) record('skak', 'started');
     }
   }
-  for (const id of [...dailyOrder, 'slang', 'word-groups']) {
+  for (const id of progressIds) {
     const entry = parse(storage.getItem('daily-game:' + id + ':' + date));
     if (['started', 'solved', 'ended'].includes(entry?.status)) record(id, entry.status);
   }
@@ -73,6 +76,7 @@ export function chessShareText(date, progress, en = false) {
 export function gameProgressId(id, locale) {
   if (locale === 'en' && id === 'ord') return 'slang';
   if (locale === 'en' && id === 'tengingar') return 'word-groups';
+  if (locale === 'en' && separateWordGames.includes(id)) return id + '-en';
   return id;
 }
 

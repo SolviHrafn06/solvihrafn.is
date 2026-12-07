@@ -17,9 +17,25 @@ Planning: right-click a square or right-drag an arrow on desktop. Shift, Alt and
 - Tengingar, Náðu tölunni, and Pútt dagsins are static routes. Their homepage badges read the daily-game records saved in the player's browser.
 - To run all game tests in PowerShell: $tests = Get-ChildItem app,server -Recurse -File -Filter '*.test.mjs' | ForEach-Object FullName; node --test @tests
 
+- Daily Codebreaker / Kóði dagsins: crack a four-digit code made of distinct digits from 1 to 6. Guesses show counts for correct positions and misplaced digits.
+- Daily Lights Out / Slökktu ljósin: solve a new 5×5 board each UTC day. The displayed target is the mathematically shortest solution, computed locally.
+
+- Daily Nonogram / Myndagáta dagsins: solve a 5×5 board from row and column clues. Each day’s clues have a unique solution.
+- Daily Sliding Puzzle / Renniþraut dagsins: slide the 1–8 tiles into order. The daily shuffle uses legal moves, so the board is always solvable.
+
+- Daily Maze / Völundarhús dagsins: a new maze with a connected path each UTC day. The step target is the shortest route to the flag.
+- Daily Peg Solitaire / Pinnaþraut dagsins: jump over pegs until exactly one remains. Each board is made by reversing legal jumps from a one-peg finish.
+
+## Nine more daily puzzles
+
+- **Words:** Daily Anagrams, Daily Missing Letters, and Daily Word Ladder. Icelandic and English use separate boards and saves.
+- **Numbers:** Daily Number Cross, Daily Balance, and Daily Binary Grid. Number Cross matches the row and column sums, Balance splits eight numbers evenly, and Binary Grid fills a six-by-six grid with zeros and ones.
+- **Grid logic:** Daily Mini Mines, Daily Queens, and Daily Bridges. Mini Mines has a marked safe start, Queens uses a seven-by-seven board with blocked squares, and Bridges must connect every island without crossing.
+- All 25 dailies are visible by default; category filters only change the homepage view, not daily progress or the public routes.
+
 ## English and Icelandic versions
 
-- English is at `/`. Icelandic is at `/is/`, and the original Icelandic game URLs still work. The language toggle takes you to the corresponding game. Both versions share daily progress where the puzzle is the same; Daily Slang and Daily Word Groups use separate saves.
+- English is at `/`. Icelandic is at `/is/`, and the original Icelandic game URLs still work. The language toggle takes you to the corresponding game. Both versions share daily progress where the puzzle is the same; Daily Slang and Daily Connections use separate saves.
 - Add new game pairs in `app/daily-catalog.js` so navigation, localized metadata, and the sitemap stay in sync. Stable game URLs are listed in `/sitemap.xml`.
 - Daily Slang uses a reviewed answer list and original clues. The accepted guesses combine the MIT-licensed `word-list` v4.1.0 (license included) with a separate snapshot of English Wiktionary five-letter headwords under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [Daily Slang data notes](app/ord-dagsins/README.md) for attribution and refresh instructions. Nothing is fetched while a player guesses.
 

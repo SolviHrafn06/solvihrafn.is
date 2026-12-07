@@ -62,3 +62,28 @@ export function pullAim(point, pointer) {
   return { angle: (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360, power: Math.min(100, Math.round(Math.hypot(dx, dy) / 0.85)) };
 }
 
+
+// One playable route per hole, in catalog order.
+const solutionShots = [
+  [[66,57],[0,45],[270,48],[359,29],[88,49]],
+  [[2,32],[89,51],[0,33],[271,48],[359,20],[89,48]],
+  [[290,28],[359,55],[84,27],[3,9]],
+  [[358,34],[78,13],[359,21],[76,41]],
+  [[167,60],[92,29],[12,59]],
+  [[1,21],[2,23],[270,90],[358,32]],
+  [[170,56],[93,45],[356,57]],
+  [[52,33],[2,22],[86,27],[358,28]],
+  [[7,63],[88,37],[180,53],[103,28]],
+  [[356,32],[89,47],[1,25],[271,43],[358,21],[88,48]],
+  [[150,23],[80,19],[1,37],[88,26],[165,21]],
+  [[63,35],[0,22],[270,87],[2,26],[70,31]]
+];
+
+export function solution(hole) {
+  let point = hole.tee;
+  return (solutionShots[holes.indexOf(hole)] ?? []).map(([angle, power]) => {
+    const result = shot(hole, point, angle, power);
+    point = result.point;
+    return { angle, power, ...result };
+  });
+}

@@ -2,8 +2,8 @@
 import {useCopy} from '../site-locale';
 import {englishEvents} from './english-events.mjs';
 
-import { useEffect, useRef, useState } from 'react';
-import { DailyShare, NextDaily } from '../daily-ui';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { DailyShare, GiveUp, NextDaily } from '../daily-ui';
 import { chronologyRound, dayKey, grade, moveEvent, readOrder, roundKey, shareLine } from './chronology.mjs';
 
 export default function TimelineGame() {
@@ -28,12 +28,16 @@ function Round({ round }) {
   const key = roundKey(round.date);
   const original = round.cards.map(event => event.id);
   const [order, setOrder] = useState(() => read(key));
-  const [result, setResult] = useState(() => read(key + ':result'));
+  const [result, setResult] = useState(readResult);
+  const [gaveUp, setGaveUp] = useState(readReveal);
   const [selected, select] = useState(null);
   const [dragged, setDragged] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const [message, setMessage] = useState('');
   const resultHeading = useRef(null);
+  const list = useRef(null);
+  const previousPositions = useRef(null);
+  const reorderAnimations = useRef([]);
   const visibleOrder = result ?? order ?? original;
   const scored = result ? grade(result, round) : null;
   const cards = Object.fromEntries(round.cards.map(card => [card.id, card]));
@@ -44,11 +48,30 @@ function Round({ round }) {
     try { return readOrder(window.localStorage.getItem(name), round); } catch { return null; }
   }
 
+  function readResult() { return read(key + ':result'); }
+  function readReveal() {
+    try { return JSON.parse(window.localStorage.getItem(key + ':result'))?.gaveUp === true; } catch { return false; }
+  }
+
+  useLayoutEffect(() => {
+    const before = previousPositions.current;
+    previousPositions.current = null;
+    if (!before || !list.current || document.documentElement.dataset.motion === 'off' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    reorderAnimations.current = [...list.current.children].flatMap(card => {
+      const delta = before.get(card.dataset.event) - card.getBoundingClientRect().top;
+      return delta ? [card.animate([{transform: 'translateY(' + delta + 'px)'}, {transform: 'translateY(0)'}], {
+        duration: 180, easing: 'cubic-bezier(.2,.65,.35,1)'
+      })] : [];
+    });
+  }, [visibleOrder]);
+  useEffect(() => () => reorderAnimations.current.forEach(animation => animation.cancel()), []);
+
   useEffect(() => {
     const sync = event => {
       if (event?.type === 'storage' && event.key !== key && event.key !== key + ':result' && event.key !== null) return;
       const locked = read(key + ':result');
-      if (locked) { setResult(locked); select(null); return; }
+      if (locked) { setGaveUp(readReveal()); setResult(locked); select(null); return; }
       const saved = read(key);
       if (saved) setOrder(saved);
     };
@@ -59,9 +82,13 @@ function Round({ round }) {
 
   function move(from, to) {
     const locked = read(key + ':result');
-    if (locked) { setResult(locked); return; }
+    if (locked) { setGaveUp(readReveal()); setResult(locked); return; }
     const next = moveEvent(visibleOrder, from, to);
     if (next === visibleOrder || result) return;
+    if (list.current) {
+      previousPositions.current = new Map([...list.current.children].map(card => [card.dataset.event, card.getBoundingClientRect().top]));
+      reorderAnimations.current.forEach(animation => animation.cancel());
+    }
     setOrder(next);
     select(null);
     setMessage(eventText(cards[visibleOrder[from]]) + t(" Sæti ", " Position ") + (to + 1) + '.');
@@ -73,18 +100,19 @@ function Round({ round }) {
     else select(selected === id ? null : id);
   }
 
-  function lock() {
+  function lock(reveal = false) {
     const saved = read(key + ':result');
     const next = saved ?? visibleOrder;
+    setGaveUp(saved ? readReveal() : reveal);
     setResult(next);
     select(null);
-    if (!saved) try { window.localStorage.setItem(key + ':result', JSON.stringify({ order: next, score: grade(next, round).score })); } catch {}
+    if (!saved) try { window.localStorage.setItem(key + ':result', JSON.stringify({ order: next, score: reveal ? null : grade(next, round).score, gaveUp: reveal })); } catch {}
     window.requestAnimationFrame(() => resultHeading.current?.focus());
   }
 
-  if (result) return <section className="timeline-result" aria-labelledby="timeline-result-title">
-    <h2 id="timeline-result-title" ref={resultHeading} tabIndex={-1}>{scored.score === 5 ? t("Allt rétt!", "All correct!") : scored.score + t(" af 5 í réttum sætum", " out of 5 in the right position")}</h2>
-    <div className="daily-chess-actions"><DailyShare value={shareLine(result, round, en)} /><NextDaily current="fyrst" /></div>
+  if (result) return <section className="timeline-result daily-feedback" aria-labelledby="timeline-result-title">
+    <h2 id="timeline-result-title" ref={resultHeading} tabIndex={-1}>{gaveUp ? t("Lausnin", "Solution") : scored.score === 5 ? t("Allt rétt!", "All correct!") : scored.score + t(" af 5 í réttum sætum", " out of 5 in the right position")}</h2>
+    <div className="daily-chess-actions">{!gaveUp && <DailyShare value={shareLine(result, round, en)} />}<NextDaily current="fyrst" /></div>
     <h3 className="timeline-solution-title">{t("Rétt röð", "Correct order")}</h3>
     <ol className="timeline-solution" aria-label={t("Rétt röð", "Correct order")}>
       {round.solution.map(event => <li key={event.id}><time dateTime={String(event.year)}>{event.year}</time><span>{eventText(event)}</span>
@@ -111,7 +139,7 @@ function Round({ round }) {
     <section className="timeline-play" aria-label={t("Röðin þín", "Your order")} aria-describedby="timeline-move-help">
       <p className="timeline-move-help" id="timeline-move-help">{selected ? t("Veldu sætið sem þú vilt færa spjaldið í.", "Choose where to move the card.") : t("Notaðu ↑ og ↓, dragðu spjaldið eða ýttu fyrst á það og svo á sætið.", "Use the arrows, drag a card, or tap the card and then its new position.")}</p>
       <div className="timeline-direction"><span aria-hidden="true">↓</span><span>{t("Gerðist fyrst", "Earliest")}</span></div>
-      <ol className="timeline-cards">
+      <ol className="timeline-cards" ref={list}>
         {visibleOrder.map((id, i) => <li key={id} data-event={id}
           data-drop={dropTarget === id && dragged !== id ? (visibleOrder.indexOf(dragged) < i ? 'after' : 'before') : undefined}
           onDragOver={e => { if (dragged) { e.preventDefault(); setDropTarget(id); } }}
@@ -133,7 +161,8 @@ function Round({ round }) {
       </ol>
       <div className="timeline-direction timeline-direction-end"><span aria-hidden="true">↓</span><span>{t("Gerðist síðast", "Most recent")}</span></div>
       <div className="timeline-controls">
-        <button className="timeline-submit" type="button" onClick={lock}>{t("Athuga röð", "Check order")}</button>
+        <GiveUp onConfirm={() => lock(true)} />
+        <button className="timeline-submit" type="button" onClick={() => lock()}>{t("Athuga röð", "Check order")}</button>
       </div>
       <span className="sr-only" role="status">{message}</span>
     </section>

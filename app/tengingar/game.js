@@ -1,8 +1,8 @@
 'use client';
 
 import { useCopy } from '../site-locale';
-import { useEffect, useState } from 'react';
-import { DailyShare, NextDaily } from '../daily-ui';
+import { useEffect, useRef, useState } from 'react';
+import { DailyShare, GiveUp, NextDaily, SolutionReveal } from '../daily-ui';
 import { apply, dateKey, fresh, puzzleFor, restore, shareText, shuffle, storageKey } from './logic.mjs';
 
 const feedbackEn = {'Þú hefur þegar prófað þetta.':'You already tried that group.', 'Rétt!':'Correct!', 'Eitt orð er vitlaust.':'One word away.', 'Þessi orð passa ekki saman.':'Those words don’t go together.'};
@@ -14,7 +14,7 @@ function Round({ day, puzzle, preview }) {
   const [chosen, setChosen] = useState([]);
   const [shuffles, setShuffles] = useState(0);
   const [feedback, setFeedback] = useState('');
-  const [confirming, setConfirming] = useState(false);
+  const reveal = useRef(false), success = useRef(null);
 
   useEffect(() => {
     function load() {
@@ -22,7 +22,7 @@ function Round({ day, puzzle, preview }) {
       catch { /* Storage may be disabled. */ }
     }
     function sync(event) {
-      if (event.key === key) { load(); setChosen([]); setConfirming(false); }
+      if (event.key === key) { load(); setChosen([]); }
     }
     load();
     window.addEventListener('storage', sync);
@@ -38,7 +38,8 @@ function Round({ day, puzzle, preview }) {
     const next = apply(puzzle, current, action);
     setState(next.state);
     setFeedback(en ? (feedbackEn[next.feedback] ?? '') : (next.feedback ?? ''));
-    setConfirming(false);
+    if (next.state.status === 'ended' && current.status !== 'ended') reveal.current = true;
+    if (next.state.status === 'solved' && current.status !== 'solved') window.requestAnimationFrame(() => success.current?.focus());
     if (next.state !== state) {
       try { window.localStorage.setItem(key, JSON.stringify({ ...next.state, boardId: puzzle.id })); }
       catch { /* Continue in memory. */ }
@@ -56,21 +57,33 @@ function Round({ day, puzzle, preview }) {
     ? (state.status === 'solved' ? t('Þú fannst allar tengingarnar!', 'You found all four groups!') : t('Svona tengdust orðin.', 'Here’s how the words fit together.'))
     : feedback;
 
+  const actions = <div className="connections-actions">
+    {!preview && <DailyShare value={shareText(puzzle, state, day, t('https://solvihrafn.is/tengingar/', 'https://solvihrafn.is/daily-word-groups/'), en)} />}
+    <NextDaily current="tengingar" />
+  </div>;
+  const groups = revealed.map(i => <article key={i} className="connections-group" data-group={i}>
+    <h3>{puzzle.groups[i].name}</h3>
+    <p>{puzzle.groups[i].words.join(', ')}</p>
+    {puzzle.groups[i].note && <p className="connections-group-note">{puzzle.groups[i].note}</p>}
+  </article>);
   return <>
     <p className="connections-date">{preview ? t('Prufuþraut · ', 'Preview · ') : ''}<time dateTime={day}>{day.split('-').reverse().join('.')}</time></p>
+    {state.status === 'ended' ? <>
+      <SolutionReveal title={note} focus={reveal.current}>
+        <div className="connections-grid" aria-label={t('Réttir flokkar', 'Correct groups')}>{groups}</div>
+      </SolutionReveal>
+      {actions}
+    </> : <>
+    {done && <h2 className="connections-feedback" tabIndex={-1} ref={success}>{note}</h2>}
     <div className="connections-grid" aria-label={t('Orð og flokkar','Words and groups')}>
-      {revealed.map(i => <article key={i} className="connections-group" data-group={i}>
-        <h2>{puzzle.groups[i].name}</h2>
-        <p>{puzzle.groups[i].words.join(', ')}</p>
-        {puzzle.groups[i].note && <p className="connections-group-note">{puzzle.groups[i].note}</p>}
-      </article>)}
+      {groups}
       {visibleWords.map(word => <button type="button" key={word} className="connections-tile"
         aria-pressed={chosen.includes(word)} onClick={() => {
           setFeedback('');
           setChosen(old => old.includes(word) ? old.filter(item => item !== word) : old.length < 4 ? [...old, word] : old);
         }}>{word}</button>)}
     </div>
-    <p className="connections-feedback" role="status">{note}</p>
+    {!done && <p className="connections-feedback" role="status">{note && <span className="daily-feedback" key={state.actions.length + ':' + note}>{note}</span>}</p>}
     {!done ? <>
       <div className="connections-round-status">
         <span className="connections-selected" aria-live="polite">{chosen.length}/4 {t("valin", "selected")}</span>
@@ -84,17 +97,9 @@ function Round({ day, puzzle, preview }) {
         <button type="button" onClick={() => setShuffles(n => n + 1)}>{t("Stokka", "Shuffle")}</button>
         <button type="button" disabled={!chosen.length} onClick={() => { setChosen([]); setFeedback(""); }}>{t("Hreinsa", "Clear")}</button>
       </div>
-      <div className="connections-giveup">
-        {!confirming ? <button type="button" onClick={() => setConfirming(true)}>{t('Gefast upp', 'Give up')}</button> : <>
-          <p>{t('Viltu sjá svörin?', 'Show the answers?')}</p>
-          <button type="button" onClick={() => commit('give-up')}>{t('Já, sýna svörin', 'Show answers')}</button>
-          <button type="button" onClick={() => setConfirming(false)}>{t('Halda áfram', 'Keep playing')}</button>
-        </>}
-      </div>
-    </> : <div className="connections-actions">
-      {!preview && <DailyShare value={shareText(puzzle, state, day, t('https://solvihrafn.is/tengingar/', 'https://solvihrafn.is/daily-word-groups/'), en)} />}
-      <NextDaily current="tengingar" />
-    </div>}
+      <GiveUp onConfirm={() => commit('give-up')} />
+    </> : actions}
+    </>}
   </>;
 }
 
@@ -121,7 +126,7 @@ export default function ConnectionsGame() {
     return () => { window.clearInterval(timer); window.removeEventListener('focus', update); };
   }, [en]);
   return <>
-    <h1>{t('Tengingar', 'Daily Word Groups')}</h1>
+    <h1>{t('Tengingar', 'Daily Connections')}</h1>
     <p className="connections-intro">{t('Veldu fjögur orð sem eiga eitthvað sameiginlegt. Finndu alla fjóra flokkana.', 'Choose four words that have something in common. Find all four groups.')}</p>
     {round ? <Round key={round.day} {...round} /> : <p className="connections-date">{t('Sæki þraut dagsins…', 'Loading today’s puzzle…')}</p>}
   </>;

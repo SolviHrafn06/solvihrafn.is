@@ -45,3 +45,4 @@
   .sudoku-reset .sudoku-tools{display:flex}
 }
 @media(min-width:760px) and (max-height:540px){.sudoku-game{grid-template-columns:minmax(17rem,1fr) minmax(12rem,15rem)}.sudoku-grid{max-width:22rem}}
+.sudoku-give-up{margin-top:.55rem}

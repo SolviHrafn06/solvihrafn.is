@@ -92,7 +92,7 @@
 .skak-piece-detail { fill: none; stroke: var(--piece-detail); stroke-width: 1.35; }
 .skak-piece-body > path:first-child.skak-piece-detail { stroke: var(--piece-edge); stroke-width: 2.3; }
 .skak-square.reply { z-index: 1; }
-.skak-square.reply .skak-man { animation: skak-slide 150ms ease-out both; }
+.skak-square.reply .skak-man { animation: skak-slide 165ms cubic-bezier(.2,.65,.35,1) both; }
 @keyframes skak-slide { from { transform: translate(var(--skak-x), var(--skak-y)); } }
 [data-motion="off"] .skak-square.reply .skak-man { animation: none; }
 @media (prefers-reduced-motion: reduce) { .skak-square.reply .skak-man { animation: none; } }
@@ -226,3 +226,6 @@
 .skak-explanation strong { color:var(--ink); }
 @media(max-width:375px) { .skak-replay button { padding-inline:6px; } }
 
+
+.skak-turn,.skak-square,.skak-steps i{transition:background-color 145ms ease-out, color 145ms ease-out, box-shadow 145ms ease-out}
+html[data-motion="off"] :is(.skak-turn,.skak-square,.skak-steps i){transition:none}
