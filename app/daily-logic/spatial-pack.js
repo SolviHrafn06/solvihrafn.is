@@ -7,8 +7,7 @@ import {read,record,Result} from './shared';
 import {dailyMines,replayMines,dailyQueens,replayQueens,qSize,dailyBridges,replayBridges} from './spatial-pack.mjs';
 import './spatial-pack.css';
 
-const cells=Array.from({length:36},(_,i)=>i);
-const spot=(i,size=6)=>'ABCDEFG'[i%size]+(1+Math.floor(i/size));
+const spot=(i,size=6)=>'ABCDEFGH'[i%size]+(1+Math.floor(i/size));
 const queenCells=Array.from({length:qSize*qSize},(_,i)=>i);
 function Controls({active,undo,reset,giveup}) {
  const t=useCopy();
@@ -21,19 +20,21 @@ function Controls({active,undo,reset,giveup}) {
 function Rules({children}){
  const t=useCopy();return <details className="daily-game-guide"><summary>{t('Reglur','Rules')}</summary><p>{children}</p></details>;
 }
-function useRevealed(id,day) {
+function useRevealed(id,day,v) {
  const [revealed,setRevealed]=useState(()=>read(id,day)?.revealed===true);
- return [revealed,moves=>{record(id,day,{moves,status:'ended',revealed:true});setRevealed(true);}];
+ return [revealed,moves=>{record(id,day,{v,moves,status:'ended',revealed:true});setRevealed(true);}];
 }
 export function MinesRound({day}){
- const t=useCopy(), puzzle=useMemo(()=>dailyMines(day),[day]);
+ const version=useMemo(()=>{const saved=read('mines',day);return saved&&saved.v!==2?1:2;},[day]);
+ const t=useCopy(), puzzle=useMemo(()=>dailyMines(day,version),[day,version]);
+ const size=puzzle.size??6, squares=Array.from({length:size*size},(_,i)=>i), safe=squares.length-puzzle.mines.length;
  const [state,setState]=useState(()=>replayMines(puzzle,read('mines',day)?.moves));
  const [mode,setMode]=useState('open');
- const [revealed,reveal]=useRevealed('mines',day);
+ const [revealed,reveal]=useRevealed('mines',day,version);
  const {open,flags,won,lost,history}=state;
  function update(moves){
   const next=replayMines(puzzle,moves);
-  setState(next);record('mines',day,next.history.length?{moves:next.history,status:next.won?'solved':next.lost?'ended':'started'}:null);
+  setState(next);record('mines',day,next.history.length?{v:version,moves:next.history,status:next.won?'solved':next.lost?'ended':'started'}:null);
  }
  function act(i,tool){update([...history,[i,tool]]);}
  return <>
@@ -41,17 +42,17 @@ export function MinesRound({day}){
   {!revealed&&lost&&<Result id="mines" day={day} title={t('Þarna var mína!','That was a mine!')} text={t('Þú getur reynt aftur á sama borði.','You can try again on the same board.')} share={'⬜ '+t('Mína','Hit a mine')}/>}
   {revealed&&<SolutionReveal focus><p>{t('Mínurnar eru merktar á borðinu.','The mines are marked on the board.')}</p></SolutionReveal>}
   <section className="logic-panel spatial-panel">
-   <div className="logic-topline"><b>{revealed?30:open.length}/30 {t('opnir','revealed')}</b><span>⚑ {flags.length}/6</span></div>
+   <div className="logic-topline"><b>{revealed?safe:open.length}/{safe} {t('opnir','revealed')}</b><span>⚑ {flags.length}/{puzzle.mines.length}</span></div>
    {!won&&!lost&&!revealed&&<div className="logic-actions spatial-tools" role="group" aria-label={t('Verkfæri','Tools')}>
     <button type="button" aria-pressed={mode==='open'} onClick={()=>setMode('open')}>{t('Opna','Reveal')}</button>
     <button type="button" aria-pressed={mode==='flag'} onClick={()=>setMode('flag')}>⚑ {t('Merkja','Flag')}</button>
    </div>}
-   <div className="spatial-grid mines-grid" aria-label={t('Mínuborð','Mines board')}>
-    {cells.map(i=>{
+   <div className="spatial-grid mines-grid" data-size={size} aria-label={t('Mínuborð','Mines board')}>
+    {squares.map(i=>{
      const start=!open.length&&puzzle.start===i, mine=(lost||revealed)&&puzzle.mines.includes(i), shown=(revealed&&!mine)||open.includes(i), flag=!revealed&&flags.includes(i);
      const label=mine?t('mína','mine'):shown?(puzzle.clues[i]||0)+' '+t('mínur í kring','adjacent mines'):flag?t('merkt','flagged'):start?t('öruggur byrjunarreitur','safe starting square'):t('lokað','covered');
      return <button key={i} type="button" className="mine-square" data-cell={i} data-start={start} data-shown={shown} data-mine={mine} data-flag={flag}
-      aria-label={spot(i)+': '+label} disabled={won||lost||revealed}
+      aria-label={spot(i,size)+': '+label} disabled={won||lost||revealed}
       onContextMenu={e=>{e.preventDefault();act(i,'flag');}} onClick={()=>act(i,mode)}>
       {mine?'✹':flag?'⚑':shown?puzzle.clues[i]||'':start?'○':''}
      </button>;
@@ -94,16 +95,17 @@ export function QueensRound({day}){
  </>;
 }
 
-const coord=x=>10+20*x;
 export function BridgesRound({day}){
- const t=useCopy(), puzzle=useMemo(()=>dailyBridges(day),[day]);
+ const version=useMemo(()=>{const saved=read('bridges',day);return saved&&saved.v!==2?1:2;},[day]);
+ const t=useCopy(), puzzle=useMemo(()=>dailyBridges(day,version),[day,version]);
+ const size=puzzle.size??5, pad=size>5?7:10, coord=x=>pad+(100-2*pad)/(size-1)*x;
  const [state,setState]=useState(()=>replayBridges(puzzle,read('bridges',day)?.moves));
  const [first,setFirst]=useState(null),[message,setMessage]=useState('');
- const [revealed,reveal]=useRevealed('bridges',day);
+ const [revealed,reveal]=useRevealed('bridges',day,version);
  const {values,history,placed,connected,matched,won}=revealed?replayBridges(puzzle,puzzle.answer.flatMap((v,i)=>Array(v).fill(i))):state;
  function update(moves){
   const next=replayBridges(puzzle,moves);
-  setState(next);record('bridges',day,next.history.length?{moves:next.history,status:next.won?'solved':'started'}:null);
+  setState(next);record('bridges',day,next.history.length?{v:version,moves:next.history,status:next.won?'solved':'started'}:null);
   setMessage('');
  }
  function pick(i){
@@ -120,7 +122,7 @@ export function BridgesRound({day}){
   {revealed&&<SolutionReveal focus><p>{t('Svona tengjast allar eyjarnar.','Here is how all the islands connect.')}</p></SolutionReveal>}
   <section className="logic-panel spatial-panel">
    <div className="logic-topline"><b>{matched}/{puzzle.points.length} {t('eyjur með réttan fjölda','islands matched')}</b></div>
-   <div className="bridges-board" aria-label={t('Eyjar og brýr','Islands and bridges')}>
+   <div className="bridges-board" data-size={size} aria-label={t('Eyjar og brýr','Islands and bridges')}>
     <svg viewBox="0 0 100 100" aria-hidden="true">
      {puzzle.edges.map((e,i)=>{
       const count=values[i],possible=!revealed&&(first===e.a||first===e.b),horizontal=e.y===e.v;

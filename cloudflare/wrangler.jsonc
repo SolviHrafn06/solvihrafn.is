@@ -1,0 +1,19 @@
+{
+  "name": "solvihrafn-preview",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../out",
+    "binding": "ASSETS",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/admin", "/admin/*", "/api/game-settings/*"]
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "solvihrafn-preview",
+    "database_id": "00000000-0000-0000-0000-000000000000"
+  }]
+}

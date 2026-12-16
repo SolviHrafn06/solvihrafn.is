@@ -5,9 +5,18 @@ function random(seed) {
 function mix(items,rng){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 export const n=6;
 const all=Array.from({length:n*n},(_,i)=>i);
-export const around=i=>all.filter(j=>j!==i&&Math.abs(i%6-j%6)<=1&&Math.abs((i/6|0)-(j/6|0))<=1);
-const adjacency=all.map(around);
+const boards=new Map();
+// Cells and neighbour lists for a w-by-w minefield.
+function board(w=n){
+ if(!boards.has(w)){
+  const cells=Array.from({length:w*w},(_,i)=>i);
+  boards.set(w,{cells,adjacency:cells.map(i=>cells.filter(j=>j!==i&&Math.abs(i%w-j%w)<=1&&Math.abs((i/w|0)-(j/w|0))<=1))});
+ }
+ return boards.get(w);
+}
+export const around=(i,w=n)=>board(w).adjacency[i];
 function flood(puzzle,at,visible,flags){
+ const {adjacency}=board(puzzle.size);
  const marked=new Set(visible), blocked=new Set(flags), work=[at];
  for(let i=0;i<work.length;i++){
   const cell=work[i];
@@ -18,8 +27,9 @@ function flood(puzzle,at,visible,flags){
  return [...marked];
 }
 export function deduceMines(puzzle){
+ const {adjacency,cells}=board(puzzle.size);
  let open=flood(puzzle,puzzle.start,[],[]), flags=[];
- for(let i=0;i<36;i++){
+ for(let i=0;i<cells.length;i++){
   const before=open.length+flags.length;
   for(const at of open){
    const near=adjacency[at],unknown=near.filter(j=>!open.includes(j)&&!flags.includes(j));
@@ -27,12 +37,28 @@ export function deduceMines(puzzle){
    if(!remaining)for(const j of unknown)open=flood(puzzle,j,open,flags);
    else if(remaining===unknown.length)flags.push(...unknown);
   }
-  if(open.length===36-puzzle.mines.length)return true;
+  if(open.length===cells.length-puzzle.mines.length)return true;
   if(before===open.length+flags.length)return false;
  }
  return false;
 }
-export function dailyMines(day){
+export const bigMinesSize=8, bigMinesCount=12;
+// v2: 8x8 with 12 mines, where the opening clears less than half the board. Saves from before v2 keep v1.
+export function dailyMines(day,version=2){
+ if(version!==2)return dailyMinesV1(day);
+ const rng=random('mines:v2:'+day), w=bigMinesSize, {cells,adjacency}=board(w);
+ for(let i=0;i<4000;i++){
+  const start=(2+Math.floor(rng()*4))*w+2+Math.floor(rng()*4);
+  const legal=cells.filter(c=>c!==start&&!adjacency[start].includes(c));
+  const mines=mix(legal,rng).slice(0,bigMinesCount);
+  const puzzle={size:w,start,mines,clues:cells.map(c=>adjacency[c].filter(j=>mines.includes(j)).length)};
+  const opened=flood(puzzle,start,[],[]).length;
+  if(opened<=0.45*(cells.length-bigMinesCount)&&deduceMines(puzzle))return puzzle;
+ }
+ return dailyMinesV1(day);
+}
+function dailyMinesV1(day){
+ const {adjacency}=board(n);
  const rng=random('mines:v1:'+day);
  const start=14+Math.floor(rng()*2)+Math.floor(rng()*2)*6;
  const legal=all.filter(i=>i!==start&&!adjacency[start].includes(i));
@@ -45,7 +71,8 @@ export function dailyMines(day){
  return make([0,1,2,3,4,5]);
 }
 export function minesStep(puzzle,state,at,mode){
- if(!Number.isInteger(at)||at<0||at>=36||state.won||state.lost||!['flag','open'].includes(mode)||state.open.includes(at))return state;
+ const total=(puzzle.size??n)**2;
+ if(!Number.isInteger(at)||at<0||at>=total||state.won||state.lost||!['flag','open'].includes(mode)||state.open.includes(at))return state;
  if(mode==='flag'){
   const already=state.flags.includes(at);
   if(!already&&state.flags.length>=puzzle.mines.length)return state;
@@ -55,7 +82,7 @@ export function minesStep(puzzle,state,at,mode){
  if(!state.open.length&&at!==puzzle.start)return state;
  if(puzzle.mines.includes(at))return {...state,lost:true};
  const open=flood(puzzle,at,state.open,state.flags);
- return {...state,open,won:open.length===36-puzzle.mines.length};
+ return {...state,open,won:open.length===total-puzzle.mines.length};
 }
 export function replayMines(puzzle,moves){
  let state={open:[],flags:[],won:false,lost:false}, history=[];
@@ -151,7 +178,41 @@ export function countBridges(p,limit=2){
  }
  dfs(0);return count;
 }
-export function dailyBridges(day){
+export const bridgesSize=7;
+// v2 grows a random island chain on a 7x7 grid; saves made before v2 keep their v1 board.
+export function dailyBridges(day,version=2){
+ if(version!==2)return dailyBridgesV1(day);
+ const rng=random('bridges:v2:'+day), S=bridgesSize, steps=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(let attempt=0;attempt<400;attempt++){
+  const used=new Set(), points=[[Math.floor(rng()*S),Math.floor(rng()*S)]], links=[];
+  used.add(points[0].join());
+  const goal=10+Math.floor(rng()*4);
+  for(let tries=0;points.length<goal&&tries<300;tries++){
+   const from=Math.floor(rng()*points.length),[dx,dy]=steps[Math.floor(rng()*4)],len=2+Math.floor(rng()*3);
+   const [x,y]=points[from],tx=x+dx*len,ty=y+dy*len;
+   if(tx<0||ty<0||tx>=S||ty>=S)continue;
+   const path=Array.from({length:len},(_,k)=>[x+dx*(k+1),y+dy*(k+1)].join());
+   if(path.some(c=>used.has(c)))continue;
+   path.forEach(c=>used.add(c));
+   points.push([tx,ty]);links.push([from,points.length-1,rng()<.4?2:1]);
+  }
+  if(points.length<goal)continue;
+  const order=points.map((p,i)=>i).sort((a,b)=>points[a][1]-points[b][1]||points[a][0]-points[b][0]);
+  const arr=order.map(i=>points[i]), at=order.map((_,i)=>order.indexOf(i));
+  const edges=bridgeGraph(arr), answer=edges.map(()=>0);
+  for(const [a,b,count] of links){
+   const i=edges.findIndex(e=>(e.a===at[a]&&e.b===at[b])||(e.a===at[b]&&e.b===at[a]));
+   if(i===-1)break;
+   answer[i]=count;
+  }
+  if(answer.reduce((s,n)=>s+(n>0),0)!==links.length||!answer.includes(2))continue;
+  const totals=arr.map(()=>0);edges.forEach((e,i)=>{totals[e.a]+=answer[i];totals[e.b]+=answer[i];});
+  const puzzle={size:S,points:arr.map(([x,y],i)=>({x,y,need:totals[i]})),edges,answer};
+  if(countBridges(puzzle)===1)return puzzle;
+ }
+ return dailyBridgesV1(day);
+}
+function dailyBridgesV1(day){
  const rng=random('bridges:v1:'+day);
  for(let attempt=0;attempt<300;attempt++){
   const flipX=rng()<.5,flipY=rng()<.5,swap=rng()<.5;

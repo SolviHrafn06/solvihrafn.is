@@ -3,7 +3,45 @@ import test from 'node:test';
 import {existsSync} from 'node:fs';
 import {hundredDailies} from './catalog.mjs';
 import {puzzleFor,mosaicSolutions,applySwitches,bestFence,relayOptions,ringSolutions,deepSolved} from './puzzles.mjs';
-import {legalMoves} from './routes.mjs';
+import {canReachFinish,legalMoves} from './routes.mjs';
+
+test('legal moves can strand the player, but Undo returns to a route to the flag',()=>{
+  const cell=name=>(Number(name[1])-1)*6+'ABCDEF'.indexOf(name[0]);
+  for(const [id,day,start,bad,good] of [
+    ['arrow-trail','2026-12-16','E6','F6','E5'],
+    ['color-hop','2026-12-17','A4','A3','B4'],
+  ]){
+    const board=puzzleFor(id,day);
+    assert.equal(board.start,cell(start));
+    const moves=legalMoves(board,board.start);
+    assert.ok(moves.some(move=>move.to===cell(bad)));
+    assert.ok(moves.some(move=>move.to===cell(good)));
+    assert.equal(canReachFinish(board,cell(bad)),false);
+    assert.equal(canReachFinish(board,cell(good)),true);
+    assert.equal(canReachFinish(board,board.start),true);
+    assert.equal(canReachFinish(board,board.end),true);
+  }
+});
+
+test('Compound Words has ten days of separate prompts per language and keeps legacy boards',()=>{
+  for(const is of [false,true]){
+    const old=puzzleFor('compound','2026-12-16',is);
+    assert.deepEqual(old,puzzleFor('compound','2026-12-16',is,true));
+    const legacy=puzzleFor('compound','2026-12-17',is,true);
+    assert.notDeepEqual(legacy,puzzleFor('compound','2026-12-17',is));
+    const prompts=new Set();
+    for(let i=0;i<10;i++){
+      const day='2026-12-'+(17+i);
+      for(const q of puzzleFor('compound',day,is).questions){
+        assert.ok(!prompts.has(q.prompt),q.prompt);
+        prompts.add(q.prompt);
+        assert.equal(q.options[q.correct],q.answer);
+        assert.equal(new Set(q.options).size,4);
+      }
+    }
+    assert.equal(prompts.size,50);
+  }
+});
 
 const labels=value=>JSON.stringify(value);
 const replacements = new Set(["market-rush","laser-lab","rare-answers","water-lab","robot-program","lock-and-key","shape-fit","thermometers","train-sort","food-atlas","wild-talents","iceland-uncovered","game-worlds","space-files","invention-desk","soundcheck","fact-or-fox","password-puzzle","hidden-fleet","black-box","ink-battle","corner-tactics","last-edge","parcel-run"]);

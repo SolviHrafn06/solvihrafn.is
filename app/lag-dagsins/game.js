@@ -183,7 +183,19 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
   useEffect(() => {
     const controller = new AbortController();
     setError('');
-    loadSong(date, { fetchImpl: jsonp, signal: controller.signal, snapshot: !endless && dailySongs[date] }).then(loaded => {
+    async function load() {
+      let snapshot = !endless && dailySongs[date];
+      if (!endless && process.env.NEXT_PUBLIC_CLOUDFLARE_PREVIEW === '1') {
+        try {
+          const response = await fetch('/api/game-settings/song?date=' + encodeURIComponent(date),
+            { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(2500)]) });
+          if (response.ok) snapshot = (await response.json()).song ?? snapshot;
+        } catch {}
+      }
+      controller.signal.throwIfAborted();
+      return loadSong(date, { fetchImpl: jsonp, signal: controller.signal, snapshot });
+    }
+    load().then(loaded => {
       setSong(loaded);
       if (endless) { setProgress(empty); return; }
       try {

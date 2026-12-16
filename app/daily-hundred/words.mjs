@@ -54,6 +54,102 @@ const compound={
   ['___poki · ___herbergi','svefn','fugla glóðar laxa'],
  ]
 };
+const extraCompounds={
+ en:`steam boat engine|rain silk yard
+tea pot spoon|rain chalk boat
+camp fire site|neck gold pink
+sea shell horse|tent lime cup
+black board bird|card lamp doll
+blue berry print|bean book clay
+green house belt|coat pencil pea
+gold fish smith|iron quick sweet
+star fish light|pond bowl motor
+honey bee moon|pink tin lake
+butter fly milk|shelf sweet clay
+wind mill shield|milk chalk gold
+water fall proof|button lemon desk
+ice berg box|clock silver brick
+horse shoe fly|peach river room
+dragon fly fruit|chair card side
+pine cone apple|pumpkin feather lock
+straw berry hat|tape chair peach
+air port plane|chalk horn plant
+ship wreck yard|rose flame moth
+light house bulb|pencil plate tent
+table cloth top|pine brush bell
+key board hole|shore rose green
+lawn mower chair|moth chain spoon
+mail box man|cotton knife pipe
+news paper room|rocket bowl stone
+note book pad|shirt shorts sand
+ear ring drum|phone chalk clay
+hand bag shake|wave wool lead
+cow boy bell|tin tree bell
+farm house land|tea chalk blue
+fish bowl hook|rope cloth nail
+basket ball maker|dress fork tree
+foot ball print|bread sheep window
+door mat knob|sun floor pipe
+school bag yard|bread pea iron
+flower bed pot|elephant bike cloud
+sand box castle|mail iron bee`,
+ is:`sjó maður fugl|hesta húsa gler
+flug vél völlur|gler brauð skipa
+sjón varp auki|borð gata stein
+út varp hurð|skó sól hús
+bíl lykill belti|glasið járn bolla
+hjól dekk stóll|steins rúm bolla
+skóla taska stofa|fjalls glers korns
+leik hús völlur|brauð vötn skil
+sund laug bolur|músar poka skápa
+gler augu krukka|skálar gúmmí gat
+garð slanga stóll|mána gler hliðar
+fjall ganga toppur|stól húsa tafla
+fjöru borð ferð|síma reið glas
+fjár hús hirðir|dúka stiga tóma
+hesta hús kerra|korn ljósa tóma
+dýra garður læknir|auga bolla poka
+fugla söngur fræ|glasa hlaupa bolta
+kattar matur sandur|poka hesta bolla
+hunda ól matur|kanna skála stiga
+ís skápur björn|bíla bóka sófa
+mjólkur glas kýr|poka hjóla hesta
+kaffi bolli vél|stóla fugla hesta
+te kanna poki|járn bíl stól
+brauð rist hnífur|múr gata skúffa
+smjör hnífur líki|snjó bíla kennslu
+osta bakki búð|síma fugla snjó
+kletta belti veggur|bolla laufa salt
+lita bók blýantur|skápa kinnar grá
+pappírs poki flugvél|kaffi gólf bíla
+skrif borð stofa|teppi trjá snjó
+vinnu staður dagur|borði bolla lýsa
+sófa borð púði|bréfa skíða þoka
+veg skilti kantur|bóta sól blóm
+ljós pera mynd|hús spegla reið
+stjörnu kort fræði|brauð múr sóló
+staf róf setning|stíga borða síma
+tölvu mús leikur|glas nætur ost
+járn braut smiður|bolla trjá snjó`,
+};
+
+export function compoundQuestions(day,is,deckRandom,optionRandom,shuffle){
+  const lang=is?'is':'en';
+  const added=extraCompounds[lang].split('\n').map(row=>{
+    const [clue,choices]=row.split('|'), [answer,a,b]=clue.split(' ');
+    return ['___'+a+' · ___'+b,answer,choices];
+  });
+  const shuffled=shuffle(added,deckRandom);
+  const debut=shuffled.splice(0,5);
+  const deck=[...debut,...shuffle([...compound[lang],...shuffled],deckRandom)];
+  const dayIndex=(Date.parse(day+'T00:00:00Z')-Date.UTC(2026,11,17))/86400000;
+  return Array.from({length:5},(_,i)=>{
+    const [prompt,answer,choices]=deck[(dayIndex*5+i)%deck.length];
+    const options=shuffle([answer,...choices.split(' ')],optionRandom);
+    return {prompt,answer,options,correct:options.indexOf(answer)};
+  });
+}
+
 export function wordQuestion(id,r,is,shuffle){
   const pick=xs=>xs[r(0,xs.length-1)];
   const words=[...new Set(is?isWords:en)];

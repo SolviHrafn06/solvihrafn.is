@@ -37,8 +37,8 @@ export function legalMoves(board,from) {
   }
   return result;
 }
-function reach(board){
-  const queue=[board.start], paths=new Map([[board.start,[]]]);
+function reach(board,start=board.start){
+  const queue=[start], paths=new Map([[start,[]]]);
   for(let x=0;x<queue.length;x++){
     const from=queue[x];
     for(const move of legalMoves(board,from)){
@@ -48,6 +48,8 @@ function reach(board){
   }
   return paths;
 }
+export const canReachFinish=(board,from)=>reach(board,from).has(board.end);
+
 export function makeRoute(id,r,shuffle){
   let best=null;
   for(let attempt=0;attempt<80;attempt++){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { binaryPuzzle, binarySolve, binaryWon, balancePuzzle, balanceSolutions, balanceWon,
+import { binaryPuzzle, binarySolve, binaryWon, balancePuzzle, balanceSolutions, balanceSplits, balanceWon,
   totalsPuzzle, crossCount, crossWon, validBinaryLine } from './number-pack.mjs';
 
 const day = '2026-12-07';
@@ -21,7 +21,7 @@ test('Number Cross uses each digit once and has one solution across a year', () 
 test('Balance has exactly one partition, mirrored, and requires four distinct tiles', () => {
   const distinct = new Set();
   for (const date of days) {
-    const p = balancePuzzle(date);
+    const p = balancePuzzle(date, 1);
     const answers = balanceSolutions(p.values, p.target);
     assert.equal(answers.length, 2, date);
     assert.equal(p.values.reduce((a,b)=>a+b,0), 2 * p.target);
@@ -33,6 +33,23 @@ test('Balance has exactly one partition, mirrored, and requires four distinct ti
   }
   assert.ok(distinct.size > 350);
   assert.deepEqual(balancePuzzle(day), balancePuzzle(day));
+});
+test('v2 Balance splits ten numbers one way, with sides of any size', () => {
+  const distinct = new Set();
+  for (const date of days) {
+    const p = balancePuzzle(date);
+    assert.equal(p.size, 10, date);
+    assert.equal(new Set(p.values).size, 10);
+    assert.ok(p.values.every(v => v >= 11 && v <= 99));
+    assert.equal(balanceSplits(p.values, p.target).length, 2, date);
+    assert.ok(balanceWon(p, p.solution));
+    const other = p.values.map((_, i) => i).filter(i => !p.solution.includes(i));
+    assert.ok(balanceWon(p, other));
+    assert.ok(!balanceWon(p, []));
+    assert.ok(!balanceWon(p, p.values.map((_, i) => i)));
+    distinct.add(p.values.join(','));
+  }
+  assert.ok(distinct.size > 350);
 });
 test('Binary Grid has a single solution and enough empty cells throughout a year', () => {
   const distinct = new Set();

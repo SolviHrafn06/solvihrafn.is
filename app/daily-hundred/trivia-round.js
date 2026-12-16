@@ -7,11 +7,14 @@ import {useDailyRound} from '../daily-fifty/shared';
 import {topics,triviaFor,triviaPoints} from './trivia-puzzles.mjs';
 import './trivia.css';
 
-const initial={answers:[],hint:false};
+const initial={answers:[],hint:false,deck:2};
 export default function TriviaRound({id,day}){
   const locale=useLocale(), t=useCopy(), topic=topics[id];
-  const cards=useMemo(()=>triviaFor(id,day),[id,day]);
-  const {value,status,save,ready}=useDailyRound(id,day,initial);
+  const {value,status,save:storeRound,ready}=useDailyRound(id,day,initial);
+  // Existing saves store option indices, so keep them on the deck they started with.
+  const legacy=value.deck!==2;
+  const cards=useMemo(()=>triviaFor(id,day,legacy),[id,day,legacy]);
+  const save=(next,result)=>storeRound({...next,deck:legacy?1:2},result);
   const txt=pair=>pair[locale];
   if(!ready) return <p role="status">{t('Hleð spurningum…','Loading questions…')}</p>;
   const answers=Array.isArray(value.answers)?value.answers:[];

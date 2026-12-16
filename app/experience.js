@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { gameVersions, localeHome } from './daily-catalog.js';
+import { gamesFor, gameVersions, localeHome } from './daily-catalog.js';
+import { gameNotes } from './game-notes.mjs';
 import { SiteLocale, useLocale, useCopy } from './site-locale';
 
 const informationRoutes = {
@@ -76,6 +77,32 @@ export function SiteHeader() {
   </>;
 }
 
+function GameNote() {
+  const locale = useLocale(), t = useCopy();
+  const current = usePathname()?.replace(/\/?$/, '/');
+  const games = gamesFor(locale);
+  const game = games.find(item => item.href === current);
+  if (!game) return null;
+  const note = gameNotes[game.id];
+  const [title, question, solution] = note.example?.[locale] ?? [];
+  const related = games.find(item => item.id === note.related);
+  return <aside className="game-note wrap" aria-labelledby="game-tip">
+    <h2 id="game-tip">{t('Ábending','Playing tip')}</h2>
+    <p>{note[locale]}</p>
+    {note.example && <section className="game-example">
+      <h3>{t('Dæmi', 'Example')} · {title}</h3>
+      <p>{question}</p>
+      <p className="example-diagram">{note.example.diagram}</p>
+      <details>
+        <summary>{t('Skoða lausn', 'Show solution')}</summary>
+        <p>{solution}</p>
+      </details>
+    </section>}
+    <Link href={related.href} prefetch={false}>{t('Prófaðu líka','Try next')} · {related.name} →</Link>
+    <noscript><p>{t('Virkjaðu JavaScript til að spila.','Enable JavaScript to play.')}</p></noscript>
+  </aside>;
+}
+
 export function SiteFooter() {
   const t = useCopy(), locale = useLocale();
   const [enabled,setEnabled] = useState(true);
@@ -87,11 +114,11 @@ export function SiteFooter() {
     document.documentElement.dataset.motion = next && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on' : 'off';
   }
   const info = informationRoutes[locale];
-  return <footer className="footer games-footer wrap">
+  return <><GameNote/><footer className="footer games-footer wrap">
     <nav aria-label={t('Um vefinn','Site information')}>
       <Link href={info.about}>{t('Um vefinn','About')}</Link>
       <Link href={info.privacy}>{t('Persónuvernd','Privacy')}</Link>
     </nav>
     <button className="motion-toggle" onClick={toggleMotion} aria-pressed={enabled}>{t('Hreyfingar','Animations')}</button>
-  </footer>;
+  </footer></>;
 }

@@ -37,6 +37,21 @@ export function normalGuess(s) {
     .replace(/[^\p{L}\p{N}]+/gu, '');
 }
 const names = entry => [entry.en,entry.is,...entry.aliases];
+const countryIds=new Set(countries.map(entry=>entry.id));
+const aliases=entries=>new Map(entries.flatMap(entry=>names(entry).map(name=>[normalGuess(name),entry])));
+const countryNames=aliases(countries),movieNames=aliases(films);
+export function triedGuess(guesses,input,answer){
+  const bank=countryIds.has(answer.id)?countryNames:movieNames;
+  const key=value=>{
+    const norm=normalGuess(value);
+    return bank.get(norm)??norm;
+  };
+  const next=key(input);
+  return guesses.some(guess=>key(guess)===next);
+}
+export function movieHint(title){
+  return title.replace(/[\p{L}\p{N}]/gu,(letter,index)=>index===0?letter:'•');
+}
 export function isAnswer(input, entry) {
   const norm = normalGuess(input);
   return norm.length >= 2 && names(entry).some(name => normalGuess(name) === norm);
@@ -76,7 +91,7 @@ export function readTries(value, answer) {
 }
 export function addGuess(guesses,input,answer) {
   const next = input.trim().slice(0,130), norm = normalGuess(next);
-  if(norm.length < 2 || guesses.length >= GUESS_LIMIT || guesses.some(g=>normalGuess(g)===norm)) return null;
+  if(norm.length < 2 || guesses.length >= GUESS_LIMIT || triedGuess(guesses,next,answer)) return null;
   const played = [...guesses,next];
   return { guesses:played, status:isAnswer(next,answer) ? 'solved' : played.length>=GUESS_LIMIT ? 'ended' : 'started' };
 }

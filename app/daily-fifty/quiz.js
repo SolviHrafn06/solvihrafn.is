@@ -4,7 +4,7 @@ import { DailyShare, GiveUp, NextDaily, SolutionReveal } from '../daily-ui';
 import { useLocale, useCopy } from '../site-locale';
 import { newDailies } from './catalog.mjs';
 import { useDailyRound } from './shared';
-import { addGuess, GUESS_LIMIT, normalGuess, puzzleFor, quizKinds, quizShare, readTries, suggest } from './quiz.mjs';
+import { addGuess, GUESS_LIMIT, movieHint, normalGuess, puzzleFor, quizKinds, quizShare, readTries, suggest, triedGuess } from './quiz.mjs';
 import './quiz.css';
 
 export default function QuizGame({ id, day }) {
@@ -33,8 +33,8 @@ export default function QuizGame({ id, day }) {
   function record(input) {
     const next = addGuess(guesses, input, puzzle);
     if (!next) {
-      setNotice(guesses.some(g=>normalGuess(g)===normalGuess(input))
-        ? t('Þú prófaðir þetta nafn áðan.', 'You already tried that.')
+      setNotice(triedGuess(guesses,input,puzzle)
+        ? t('Þú hefur þegar prófað þetta svar. Tilraunirnar eru jafn margar og áður.', 'You already tried that answer. No guess used.')
         : t('Skrifaðu inn nafn fyrst.', 'Type a name first.'));
       return;
     }
@@ -101,7 +101,9 @@ export default function QuizGame({ id, day }) {
       </ol>}
       {!done && <div className="fifty-actions quiz-actions">
         {showHints && !value?.hint && <button className="fifty-btn" type="button" onClick={()=>save({answer:puzzle.id,guesses,hint:true})}>{t('Vísbending', 'Hint')}</button>}
-        {showHints && value?.hint && <p role="status">{t('Fyrsti stafurinn er', 'The first letter is')} <strong>{[...answer][0]}</strong>.</p>}
+        {showHints && value?.hint && (kind.country?
+          <p role="status">{t('Fyrsti stafurinn er', 'The first letter is')} <strong>{[...answer][0]}</strong>.</p>:
+          <p role="status">{t('Titill á ensku','English title')} · <strong>{movieHint(answer)}</strong></p>)}
         <GiveUp onConfirm={() => {setFocusAnswer(true);save({ answer:puzzle.id, guesses, hint:!!value?.hint }, 'ended');}} />
       </div>}
     </div>

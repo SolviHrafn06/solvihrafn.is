@@ -171,8 +171,8 @@ const rows = [
     "Faldi flotinn",
     "faldi-flotinn",
     "logic",
-    "Use the sonar clues to locate three ships without wasting shots.",
-    "Notaðu sónarinn til að finna þrjú skip án þess að sóa skotum."
+    "Use the sonar clues to locate five ships without wasting shots.",
+    "Notaðu sónarinn til að finna fimm skip án þess að sóa skotum."
   ],
   [
     "black-box",
@@ -441,6 +441,6 @@ const rows = [
 export const hundredDailies = rows.map(([id,en,is,slug,category,enDesc,isDesc,enRule,isRule]) => ({
   id, name:{en:'Daily '+en,is}, routes:{en:'/daily-'+id+'/',is:'/'+slug+'/'}, category,
   description:{en:enDesc,is:isDesc},
-  rules:{en:enRule??(enDesc+(category==='words'?' The puzzle may differ by language.':'')),is:isRule??isDesc}
+  rules:{en:enRule??(category==='words'?'The English and Icelandic puzzles can differ. Each language keeps its own progress.':enDesc),is:isRule??(category==='words'?'Þrautirnar á íslensku og ensku geta verið ólíkar. Staðan geymist sérstaklega fyrir hvort tungumál.':isDesc)}
 }));
 export const hundredWordIds = hundredDailies.filter(game=>game.category==='words').map(game=>game.id);

@@ -30,7 +30,8 @@ export default function DailyChess() {
     return () => { window.clearInterval(tick); document.removeEventListener('visibilitychange', update); };
   }, []);
   const puzzle = date ? dailyPuzzle(puzzles, Date.parse(date)) : null;
-  const dateLabel = date ? new Intl.DateTimeFormat(t('is','en-GB'), {dateStyle:'long',timeZone:'UTC'}).format(new Date(date)) : '';
+  // Browsers without Icelandic locale data fall back to US English, so Icelandic dates are written out directly.
+  const dateLabel = date ? t(date.slice(0, 10).split('-').reverse().join('.'), new Intl.DateTimeFormat('en-GB', {dateStyle:'long',timeZone:'UTC'}).format(new Date(date))) : '';
   return <>
     <header className="skak-intro">
       <h1>{t("Skák dagsins", "Daily Chess Puzzle")}</h1>

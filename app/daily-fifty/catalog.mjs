@@ -17,8 +17,8 @@ export const newDailies = [
       "en": "Rotate the pipes until they form one connected network."
     },
     "rules": {
-      "is": "Ýttu á reit til að snúa pípunni. Tengdu allar pípurnar við vatnsbólið í miðjunni án þess að skilja eftir opinn enda.",
-      "en": "Tap a tile to rotate it. Connect every pipe to the fixed water source in the middle and leave no open ends."
+      "is": "Ýttu á reit til að snúa pípunni. Bláar pípur tengjast vatnsbólinu í miðjunni. Rauðir punktar sýna hvar vatnið lekur út. Tengdu allar pípurnar án þess að skilja eftir opinn enda.",
+      "en": "Tap a tile to rotate it. Blue pipes carry water from the fixed source in the middle. Red dots show where water escapes. Connect every pipe and seal every leak."
     },
     "category": "logic"
   },
@@ -80,8 +80,8 @@ export const newDailies = [
       "en": "Find the words hidden in the grid."
     },
     "rules": {
-      "is": "Ýttu á fyrsta og síðasta staf orðs. Orðin geta legið lárétt, lóðrétt eða á ská.",
-      "en": "Tap the first and last letter of a word. Words can run across, down, or diagonally."
+      "is": "Dragðu yfir orðið eða ýttu á fyrsta og síðasta stafinn. Orðin geta legið lárétt, lóðrétt eða á ská. Þú getur byrjað á hvorum endanum sem er.",
+      "en": "Drag across a word or tap its first and last letters. Words run horizontally, vertically or diagonally. You can start at either end."
     },
     "category": "words"
   },
@@ -101,8 +101,8 @@ export const newDailies = [
       "en": "Match the flags to their countries."
     },
     "rules": {
-      "is": "Þú færð sex fána. Veldu landið sem hver fáni tilheyrir.",
-      "en": "You get six flags. Pick the country each flag belongs to."
+      "is": "Þú færð sex fána. Veldu land fyrir hvern fána. Þú getur breytt valinu þar til þú staðfestir svarið.",
+      "en": "Pick a country for each of six flags. You can change your choice until you confirm it."
     },
     "category": "other"
   },
@@ -122,8 +122,8 @@ export const newDailies = [
       "en": "Draw one closed loop using the clues."
     },
     "rules": {
-      "is": "Talan í reit segir hversu margar hliðar hans eiga að vera hluti af lykkjunni. Línan má ekki greinast eða krossast.",
-      "en": "Each clue shows how many of its cell’s four sides the loop uses. The loop can’t cross or branch."
+      "is": "Talan í reit segir hversu margar hliðar hans eiga að vera hluti af lykkjunni. Línan má ekki greinast eða krossast. Þegar þú athugar lausnina sýna hringir lausa enda og ferningar hvar of margar línur mætast.",
+      "en": "Each clue counts the sides of its cell that the loop uses. The loop can’t cross or branch. When you check, rings mark open ends and squares mark dots where too many edges meet."
     },
     "category": "logic"
   },
@@ -206,8 +206,8 @@ export const newDailies = [
       "en": "Place two stars in every row, column, and region."
     },
     "rules": {
-      "is": "Stjörnur mega ekki snertast, ekki einu sinni á ská.",
-      "en": "Stars cannot touch, even diagonally."
+      "is": "Settu tvær stjörnur á hvert litað svæði, í hverja röð og hvern dálk. Stjörnur mega ekki snertast, ekki einu sinni á ská. Teljarinn sýnir fjöldann á svæðinu sem þú merktir síðast.",
+      "en": "Place two stars in each colored region, row and column. Stars cannot touch, even diagonally. The region counter follows the last square you marked."
     },
     "category": "logic"
   },
@@ -227,8 +227,8 @@ export const newDailies = [
       "en": "Use the outside clues to place buildings of different heights."
     },
     "rules": {
-      "is": "Notaðu hverja hæð einu sinni í hverri röð og dálki. Hærri hús fela lægri hús fyrir aftan sig.",
-      "en": "Use every height once per row and column. A taller building hides shorter buildings behind it."
+      "is": "Notaðu hæðirnar 1–4 einu sinni í hverri röð og hverjum dálki. Hærri hús fela lægri hús fyrir aftan sig. Horfðu í átt örvarinnar. 2/3 þýðir að þú sérð tvö hús en átt að sjá þrjú.",
+      "en": "Use heights 1–4 once per row and column. Look along each arrow. Taller buildings hide shorter ones behind them. A count of 2/3 means you can see two buildings and need to see three."
     },
     "category": "numbers"
   },
@@ -269,8 +269,8 @@ export const newDailies = [
       "en": "Make all rows, columns, and diagonals add up to the same total."
     },
     "rules": {
-      "is": "Notaðu hverja tölu frá 1 til 9 einu sinni.",
-      "en": "Use each digit from 1 to 9 exactly once."
+      "is": "Notaðu hverja tölu frá 1 til 9 einu sinni. Summan í hverri röð, hverjum dálki og á hvorri hornalínu á að vera 15. Örvarnar neðst sýna summur hornalínanna.",
+      "en": "Use each digit from 1 to 9 exactly once. Every row, column and diagonal must add up to 15. The arrows below the grid show the two diagonal sums."
     },
     "category": "numbers"
   },
@@ -290,8 +290,8 @@ export const newDailies = [
       "en": "Fill in the missing numbers to complete the path."
     },
     "rules": {
-      "is": "Næstu tölur í röðinni þurfa að snertast, á hlið eða á ská.",
-      "en": "Consecutive numbers must touch along an edge or at a corner."
+      "is": "Tölur sem koma hver á eftir annarri frá 1 til 16 þurfa að snertast á hlið eða á ská. Á lyklaborði slærðu báða tölustafina inn í sama reit.",
+      "en": "Consecutive numbers from 1 to 16 must touch along an edge or at a corner. For a two-digit number, type both digits in the same square."
     },
     "category": "numbers"
   },
@@ -311,8 +311,8 @@ export const newDailies = [
       "en": "Fill the open cells to match the sums."
     },
     "rules": {
-      "is": "Notaðu 1–9 án endurtekningar í hverri samfelldri röð eða dálki. Örvarnar sýna í hvaða átt summan gildir.",
-      "en": "Use 1–9 without repeats within a run. The arrows show whether a clue applies across or down."
+      "is": "Notaðu tölurnar 1–9 án endurtekningar í hverri samfelldri röð eða dálki. Leggðu saman í átt örvarinnar. 7/12 þýðir að summan er 7 og það vantar 5.",
+      "en": "Use 1–9 without repeats in each run. Add the digits in the direction of the arrow. A total of 7/12 means you have 7 and need 5 more."
     },
     "category": "numbers"
   },
@@ -332,8 +332,8 @@ export const newDailies = [
       "en": "Solve a small crossword from its clues."
     },
     "rules": {
-      "is": "Veldu reit eða vísbendingu og skrifaðu svarið. Orð sem mætast deila staf.",
-      "en": "Select a square or clue and type your answer. Crossing words share a letter."
+      "is": "Veldu vísbendingu til að skrifa lárétt eða lóðrétt. Skrifaðu einn staf í einu eða límdu allt orðið inn. Orð sem mætast deila staf.",
+      "en": "Select an across or down clue. Type one letter at a time or paste the whole word. Crossing words share a letter."
     },
     "category": "words"
   },
@@ -353,8 +353,8 @@ export const newDailies = [
       "en": "Decode a phrase written in a letter-substitution cipher."
     },
     "rules": {
-      "is": "Hver dulstafur stendur alltaf fyrir sama stafinn. Notaðu stutt orð til að koma þér af stað.",
-      "en": "Each cipher letter always stands for the same plain letter. Short words are a good starting point."
+      "is": "Hver dulstafur stendur fyrir einn staf. Yfirstrikaðir stafir eru í notkun. Veldu fyrri dulstafinn og eyddu svarinu þar áður en þú notar stafinn annars staðar.",
+      "en": "Each cipher letter stands for one distinct letter. Crossed-out letters are in use. To reuse one, select its current cipher letter and press delete first."
     },
     "category": "words"
   },
@@ -374,8 +374,8 @@ export const newDailies = [
       "en": "Make words by linking neighbouring letters."
     },
     "rules": {
-      "is": "Stafir geta snertst á hlið eða á ská. Ekki nota sama reitinn tvisvar í einu orði. Náðu þeim fjölda orða sem er gefinn upp.",
-      "en": "Letters can touch along an edge or diagonally. Don’t use the same tile twice in one word. Find enough words to hit the daily target."
+      "is": "Finndu fimm orð af lista dagsins. Veldu að minnsta kosti þrjá reiti sem tengjast á hlið eða á ská. Notaðu hvern reit aðeins einu sinni í orði. Ýttu á fyrri reit til að stytta orðið.",
+      "en": "Find five words from today’s list. Link at least three tiles along edges or diagonals. Use each tile once per word. Tap an earlier tile to go back to it."
     },
     "category": "words"
   },
@@ -416,8 +416,8 @@ export const newDailies = [
       "en": "Chain words together and use all the letters."
     },
     "rules": {
-      "is": "Næsti stafur þarf að vera á annarri hlið kassans. Nýtt orð byrjar á síðasta staf fyrra orðs.",
-      "en": "Consecutive letters must come from different sides. Start each new word with the previous word’s final letter."
+      "is": "Notaðu alla stafina í keðju orða. Hvert orð þarf að vera að minnsta kosti þrír stafir. Skiptu um hlið eftir hvern staf. Síðasti stafur orðs verður fyrsti stafur næsta orðs.",
+      "en": "Use every letter in a chain of words of at least three letters each. Switch sides after each letter. The last letter of each word starts the next one."
     },
     "category": "words"
   },
@@ -479,8 +479,8 @@ export const newDailies = [
       "en": "Watch the sequence, then play it back."
     },
     "rules": {
-      "is": "Horfðu á reitina sem kvikna og ýttu á þá í sömu röð. Byrjaðu á þremur og bættu einum við í hvert skipti.",
-      "en": "Watch which pads light up, then tap them in the same order. Start with three and work up to eight."
+      "is": "Fylgstu með reitunum sem kvikna. Ýttu svo á þá í sömu röð eða notaðu tölutakkana 1–9. Röðin lengist úr þremur tölum í átta.",
+      "en": "Watch the pads light up, then tap them in order or use the number keys 1–9. The sequence grows from three numbers to eight."
     },
     "category": "other"
   },
@@ -500,8 +500,8 @@ export const newDailies = [
       "en": "Recognise countries from their silhouettes."
     },
     "rules": {
-      "is": "Skrifaðu heiti landsins. Þú færð sex tilraunir.",
-      "en": "Type the country name. You get six guesses."
+      "is": "Þú færð sex tilraunir. Skrifaðu heiti landsins á íslensku eða ensku. Sama land telur aðeins einu sinni þótt þú skiptir um tungumál.",
+      "en": "You get six guesses. Enter a country in English or Icelandic. Guessing the same country in both languages only counts once."
     },
     "category": "other"
   },
@@ -521,8 +521,8 @@ export const newDailies = [
       "en": "Guess the film from its emoji clues."
     },
     "rules": {
-      "is": "Skrifaðu titilinn. Táknin geta vísað í titilinn, persónurnar eða söguþráðinn.",
-      "en": "Type the title. The emojis can hint at the title, characters, or plot."
+      "is": "Táknin vísa í titil, persónur eða söguþráð. Þú færð sex tilraunir. Eftir tvær rangar ágiskanir geturðu séð fyrsta stafinn og lengd hvers orðs í enska titlinum.",
+      "en": "The emojis hint at the title, characters or plot. You get six guesses. After two misses you can reveal the first letter and the length of each word in the English title."
     },
     "category": "other"
   },

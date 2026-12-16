@@ -34,7 +34,9 @@
 .quick-pieces .fifty-btn{min-width:0;min-height:42px;padding:3px;display:grid;place-items:center}
 .quick-pieces svg{width:100%;max-width:45px;overflow:visible}
 .quick-pieces .fifty-btn[aria-pressed=true]{border:2px solid #775848;background:#e9ddd2}
-.quick-words{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.quick-words{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;user-select:none}
+.quick-words .quick-letter:enabled{touch-action:none}
+.quick-words .quick-letter[data-preview=true]{background:#375d71;color:white}
 .quick-letter{background:#f3eee2;font-weight:700;font-size:clamp(.73rem,3.2vw,1rem);display:grid;place-items:center}
 .quick-letter[data-found=true]{background:#ccdec8;color:#244d2b;border-color:#8caa86}
 .quick-letter[aria-pressed=true]{background:#375d71;border-color:#294b5c;color:white}

@@ -6,7 +6,7 @@ import {GiveUp,SolutionReveal} from '../daily-ui';
 import {useDailyRound} from '../daily-fifty/shared';
 import {hundredWordIds} from './catalog.mjs';
 import {puzzleFor,applySwitches,fenceInfo,relayInfo,deepSolved} from './puzzles.mjs';
-import {legalMoves} from './routes.mjs';
+import {canReachFinish,legalMoves} from './routes.mjs';
 import './hundred.css';
 
 function Graphic({label}){
@@ -94,15 +94,19 @@ function DeductionRound({p,run,t}){
 
 export default function HundredRound({id,day}){
   const t=useCopy(), locale=useLocale(), is=locale==='is';
-  const p=useMemo(()=>puzzleFor(id,day,is),[id,day,is]);
-  const initial=p.mode==='route'?{steps:[]}:{picks:[],misses:0};
+  const generated=useMemo(()=>puzzleFor(id,day,is),[id,day,is]);
+  const initial=generated.mode==='route'?{steps:[]}:id==='compound'?{picks:[],misses:0,deck:2}:{picks:[],misses:0};
   const run=useDailyRound(id,day,initial,{separateLanguage:hundredWordIds.includes(id)});
+  const legacy=id==='compound'&&run.value.deck!==2;
+  const p=useMemo(()=>legacy?puzzleFor(id,day,is,true):generated,[legacy,id,day,is,generated]);
   const [notice,setNotice]=useState(''),[focus,setFocus]=useState(false),[hint,setHint]=useState(false),[typed,setTyped]=useState('');
   if(!run.ready)return <p role="status">{t('Hleð þraut…','Loading puzzle…')}</p>;
   if(deepModes.includes(p.mode))return <DeductionRound p={p} run={run} t={t}/>;
-  const {status,value,save}=run, ended=status==='ended', solved=status==='solved', done=ended||solved;
+  const {status,value}=run, ended=status==='ended', solved=status==='solved', done=ended||solved;
+  // A saved answer is an option index: keep using the deck that the player started with.
+  const save=(next,result)=>run.save(id==='compound'?{...next,deck:legacy?1:2}:next,result);
   const update=(next,won=false)=>{save(next,won?'solved':'started');setNotice('');};
-  let play,reveal,actions=null;
+  let play,reveal,actions=null,stuck=false;
   if(p.mode==='quiz'){
     const index=Math.min(value.picks.length,p.questions.length-1), q=p.questions[index];
     const checked=value.wrong??[], typedGame=['word-trail','shared-letter'].includes(id);
@@ -114,6 +118,7 @@ export default function HundredRound({id,day}){
     };
     play=<>
       <p className="hundred-counter">{t('Spurning','Question')} {index+1} / {p.questions.length} <span>· {t('Röng svör','Misses')}: {value.misses}</span></p>
+      {id==='compound'&&index===0&&<p className="hundred-note">{t('Sama upphaf passar í bæði orðin. Til dæmis: eld + hús = eldhús og eld + fjall = eldfjall.','One beginning completes both words. For example: bed + room = bedroom and bed + time = bedtime.')}</p>}
       <div className="hundred-prompt" aria-live="polite"><Graphic label={q.prompt}/></div>
       {q.note&&<p className="hundred-note">{q.note}</p>}
       {typedGame?<form className="hundred-entry" onSubmit={e=>{
@@ -127,7 +132,7 @@ export default function HundredRound({id,day}){
         className="fifty-btn" disabled={done||checked.includes(i)} data-error={checked.includes(i)}
         aria-pressed={solved&&i===q.correct} onClick={()=>choose(i)}><Graphic label={label}/></button>)}</div>}
     </>;
-    reveal=<ol className="hundred-answers">{p.questions.map((item,i)=><li key={i}><Graphic label={item.prompt}/><span aria-hidden="true"> → </span><strong><Graphic label={item.answer}/></strong></li>)}</ol>;
+    reveal=<ol className="hundred-answers">{p.questions.map((item,i)=><li key={i}><Graphic label={item.prompt}/><span aria-hidden="true"> → </span><strong><Graphic label={id==='compound'?item.prompt.replaceAll('___',item.answer):item.answer}/></strong></li>)}</ol>;
   }else if(p.mode==='mark'){
     const picks=value.picks;
     play=<>
@@ -151,6 +156,7 @@ export default function HundredRound({id,day}){
     const {steps}=value,from=steps.at(-1)?.to??p.start, legal=legalMoves(p,from);
     const tokens={'knight-route':'♞','rook-route':'♜','bishop-route':'♝','ice-slide':'●'};
     const visited=[p.start,...steps.map(s=>s.to)];
+    stuck=!done&&steps.length>0&&!canReachFinish(p,from);
     play=<div className="route-play"><div className="board-readouts" aria-live="polite"><span><small>{t('Leikir','Moves')}</small><strong>{steps.length}</strong></span><span><small>{t('Stysta leið','Shortest')}</small><strong>{p.path.length}</strong></span></div>
       <div className="route-board">
       <Grid size={p.size} tiles={p.labels}>{(_,i)=>{
@@ -160,8 +166,8 @@ export default function HundredRound({id,day}){
         const mark=goal?'⚑':current&&tokens[id]?tokens[id]:current?'●':'';
         const clue=id==='color-hop'?['◆','■','●'][terrain]:p.labels[i];
         return <button type="button" className="hundred-cell" key={i} disabled={done||p.walls.includes(i)}
-          aria-label={[(t('Röð ','Row ')+(Math.floor(i/p.size)+1)+t(', dálkur ',', column ')+(i%p.size+1)),current?t('Þú ert hér','Current square'):'',goal?t('Mark','Finish'):'',tileLabel].filter(Boolean).join(' · ')}
-          data-wall={wall} data-current={current} data-legal={hint&&Boolean(move)} data-selected={visited.includes(i)} data-goal={goal} data-terrain={terrain} data-shade={(Math.floor(i/p.size)+i%p.size)%2}
+          aria-label={[(t('Röð ','Row ')+(Math.floor(i/p.size)+1)+t(', dálkur ',', column ')+(i%p.size+1)),current?t('Þú ert hér','Current square'):'',goal?t('Mark','Finish'):'',!done&&hint&&move?t('Má færa hingað','Legal destination'):'',tileLabel].filter(Boolean).join(' · ')}
+          data-wall={wall} data-current={current} data-legal={!done&&hint&&Boolean(move)} data-selected={visited.includes(i)} data-goal={goal} data-terrain={terrain} data-shade={(Math.floor(i/p.size)+i%p.size)%2}
           onClick={()=>{if(!move){setNotice(t('Þangað kemstu ekki í þessum leik.','That square isn’t reachable in one move.'));return;}update({steps:[...steps,move]},move.to===p.end);}}>{!wall&&<>{mark&&<span className="route-mark" aria-hidden="true">{mark}</span>}{clue&&<span className="route-clue" aria-hidden="true">{clue}</span>}</>}</button>;
       }}</Grid></div>{id==='color-hop'&&<p className="route-legend">{t('Röðin','Color order')}: <span>◆ {t('blár','blue')}</span> → <span>■ {t('gulur','yellow')}</span> → <span>● {t('fjólublár','purple')}</span> ↻</p>}</div>;
     actions=<><button type="button" className="fifty-btn" disabled={done||!steps.length} onClick={()=>update({steps:steps.slice(0,-1)})}>{t('Afturkalla','Undo')}</button><button type="button" className="fifty-btn" disabled={done} aria-pressed={hint} onClick={()=>setHint(!hint)}>{hint?t('Fela löglega leiki','Hide legal moves'):t('Sýna löglega leiki','Show legal moves')}</button></>;
@@ -177,8 +183,11 @@ export default function HundredRound({id,day}){
       {!done&&p.mode!=='quiz'&&<button type="button" className="fifty-btn" onClick={()=>update(initial)}>{t('Byrja upp á nýtt','Reset')}</button>}
       {!done&&<GiveUp onConfirm={()=>{setFocus(true);save(value,'ended');setNotice('');}}/>}
     </div>
-    <p className="hundred-status" role="status">{solved?(p.mode==='quiz'?t('Klárað! Röng svör: ','Finished! Wrong answers: ')+value.misses:p.mode==='route'?(value.steps.length===p.path.length?t('Stysta leið!','Shortest route!'):t('Þrautin leyst. Þú getur stytt leiðina í næstu þraut.','Puzzle solved. You reached the flag.')):t('Vel gert, þú leystir þrautina!','Puzzle solved!')):notice}</p>
-    {ended&&<SolutionReveal focus={focus}>{reveal}</SolutionReveal>}{solved&&p.mode==='quiz'&&<details className="hundred-review"><summary>{t('Skoða svörin','Review answers')}</summary>{reveal}</details>}
+    {id==='knight-route'&&!done&&!value.steps.length&&<p className="route-legend">{t(
+      'Riddarinn fer tvo reiti í eina átt og einn til hliðar. Hann má hoppa yfir veggi en ekki lenda á þeim.',
+      'The knight jumps two squares in one direction and one to the side. It can jump over walls but can’t land on them.')}</p>}
+    <p className="hundred-status" role="status">{solved?(p.mode==='quiz'?t('Klárað! Röng svör: ','Finished! Wrong answers: ')+value.misses:p.mode==='route'?(value.steps.length===p.path.length?t('Stysta leið!','Shortest route!'):t('Þrautin leyst. Þú getur stytt leiðina í næstu þraut.','Puzzle solved. You reached the flag.')):t('Vel gert, þú leystir þrautina!','Puzzle solved!')):stuck?t('Héðan kemstu ekki að fánanum. Afturkallaðu síðasta leik.','There’s no route to the flag from here. Undo your last move.'):notice}</p>
+    {(ended||(id==='knight-route'&&solved&&value.steps.length>p.path.length))&&<SolutionReveal focus={focus}>{reveal}</SolutionReveal>}{solved&&p.mode==='quiz'&&<details className="hundred-review"><summary>{t('Skoða svörin','Review answers')}</summary>{reveal}</details>}
   </section>;
 }
 

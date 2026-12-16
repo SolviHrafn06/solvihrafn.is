@@ -175,6 +175,14 @@ test('loadSong swaps an unplayable release for a playable one of the same song',
   assert.match(decodeURIComponent(calls.find(c => c.includes('/search?'))), /track:"SexyBack"/);
 });
 
+test('loadSong loads a chosen track instead of the date draw', async () => {
+  const { fetchImpl, calls } = fixture({ '/track/565127': track, '/album/': {} });
+  const song = await loadSong('2027-01-05', { fetchImpl, pick: { track: 565127, year: 2006 } });
+  assert.equal(song.id, 565127);
+  assert.equal(song.year, 2006);
+  assert.ok(!calls.some(c => c.includes('/playlist/')));
+});
+
 test('loadSong reads a drawn playlist slot and surfaces HTTP errors', async () => {
   const key = '2027-01-05';
   const { playlist, index } = pickForDate(key);

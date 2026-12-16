@@ -1,8 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {crateDestinations,turnsToFit} from './quick.mjs';
 import {pipes,pipeFlow,pipeBoard,rotatePipe,warehouse,warehouseMove,warehouseWon,tangram,connectedShape,rotateShape,sameShape,wordSearch,foundWord,flagQuiz,countries} from './quick.mjs';
 
 const day=i=>new Date(Date.UTC(2026,11,7+i)).toISOString().slice(0,10);
+test('only open ends reached by the water are marked',()=>{
+  const board=Array(25).fill(0);
+  board[0]=3;board[1]=12;board[4]=2;
+  assert.deepEqual(pipeFlow(board,0).leaks,[{at:0,dir:0},{at:1,dir:2}]);
+});
+test('a crate on a goal is safe even in a corner, a trapped crate is flagged',()=>{
+  const p=warehouse('2026-12-16'),safe=crateDestinations(p);
+  const state=warehouseMove(p,warehouseMove(p,p.initial,2),3);
+  assert.deepEqual(state.boxes.filter(at=>!safe.has(at)),[15]);
+  assert.ok(crateDestinations({goals:[0],walls:[]}).has(0));
+});
+test('Tangram distinguishes a wrong piece from a wrong angle',()=>{
+  const triangle=[[0,0],[2,0],[0,1]];
+  assert.equal(turnsToFit(triangle,rotateShape(triangle,3)),3);
+  assert.equal(turnsToFit(triangle,triangle),0);
+  assert.equal(turnsToFit(triangle,[[0,0],[2,0],[0,2]]),undefined);
+});
 test('pipes start disconnected and every piece has a legal rotation to a sealed network',()=>{
   const distinct=new Set();
   for(let i=0;i<366;i++){
@@ -24,7 +42,10 @@ test('Sokoban generation yields three crates and a walkable push-only solution',
     distinct.add(JSON.stringify([p.walls.slice().sort(),p.goals.slice().sort(),p.initial]));
     assert.equal(p.goals.length,3);
     assert.equal(warehouseWon(p,p.initial),false);
+    const safe=crateDestinations(p);
     const end=p.solution.reduce((state,d)=>{
+      assert.equal(warehouseWon(p,state),false,day(i));
+      assert.ok(state.boxes.every(at=>safe.has(at)),day(i));
       const next=warehouseMove(p,state,d);
       assert.notEqual(next,state,day(i));return next;
     },p.initial);

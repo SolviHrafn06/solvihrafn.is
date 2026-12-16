@@ -60,3 +60,23 @@ test('saved paths stop before an illegal, repeated, or out-of-bank word', () => 
   assert.equal(oneLetterApart('sól','sal'),true);
   assert.equal(oneLetterApart('sól','sak'),false);
 });
+
+test('letter rounds keep earlier dates and do not repeat a word for 45 days after the bigger lists', () => {
+  assert.deepEqual(dailyWords('2026-12-16','en','scrambles').map(p=>p.answer), ['bread','olive','lemon']);
+  for (const locale of ['en','is']) {
+    for (const mode of ['scrambles','missing']) {
+      const seen = [];
+      for (let i = 10; i < 55; i++) seen.push(...dailyWords(day(i),locale,mode).map(p=>p.answer));
+      assert.equal(new Set(seen).size, seen.length, locale + ' ' + mode);
+    }
+  }
+});
+
+test('ladders after the bigger decks are legal in both directions', () => {
+  for (const locale of ['en','is']) {
+    for (let i = 10; i < 80; i++) {
+      const puzzle = dailyLadder(day(i),locale);
+      assert.ok(puzzle.best >= 2, JSON.stringify(puzzle));
+    }
+  }
+});

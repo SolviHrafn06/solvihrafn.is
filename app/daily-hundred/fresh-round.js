@@ -4,7 +4,7 @@ import {useMemo,useState} from 'react';
 import {GiveUp,SolutionReveal} from '../daily-ui';
 import {useCopy} from '../site-locale';
 import {useDailyRound} from '../daily-fifty/shared';
-import {freshPuzzle,laserPath,runRobot,covered,spin,tubeTotals,movesFor,act,won,solvedState} from './fresh-engine.mjs';
+import {freshPuzzle,laserPath,runRobot,covered,shapePlacementIssue,spin,tubeTotals,movesFor,act,won,solvedState} from './fresh-engine.mjs';
 import './fresh.css';
 
 const range=n=>Array.from({length:n},(_,i)=>i);
@@ -12,7 +12,6 @@ const cargo=['🦊','🐔','🌽','🐕','🐈','🐟','🐇'];
 const names=[['refur','fox'],['hæna','hen'],['maís','corn'],['hundur','dog'],['köttur','cat'],['fiskur','fish'],['kanína','rabbit']];
 const arrows=['↑','→','↓','←'];
 const colors=['#df8a72','#edcd79','#85c1a5','#91b9df','#bb9bd1','#dc90af'];
-const tuple=(a,b)=>a[0]===b[0]&&a[1]===b[1];
 const button=(label,onClick,extra={})=><button type="button" className="fifty-btn" onClick={onClick} {...extra}>{label}</button>;
 const Grid=({size,children,className=''})=><div className={'fresh-grid '+className} style={{'--n':size}}>{children}</div>;
 const cell=(content,i,attributes={})=><button key={i} type="button" className="fresh-cell" {...attributes}>{content}</button>;
@@ -22,15 +21,20 @@ export default function FreshRound({id,day}){
   const t=useCopy(),p=useMemo(()=>freshPuzzle(id,day),[id,day]);
   const run=useDailyRound(id,day,{s:p.start,past:[]});
   const [pick,setPick]=useState(null),[count,setCount]=useState(1),[turn,setTurn]=useState(0);
+  const [hover,setHover]=useState(null),[edit,setEdit]=useState(null);
   const [notice,setNotice]=useState(''),[cursor,setCursor]=useState(0),[ran,setRan]=useState(false),[revealed,setRevealed]=useState(false);
   if(!run.ready)return <p role="status">{t('Sæki þrautina…','Loading puzzle…')}</p>;
   const {s,past}=run.value,done=run.status==='ended'||run.status==='solved';
-  const clear=()=>{setPick(null);setNotice('');setRan(false);};
+  const clear=()=>{setPick(null);setHover(null);setEdit(null);setNotice('');setRan(false);};
   const err=()=>setNotice(t('Þessi færsla gengur ekki.','That move isn’t allowed.'));
-  const apply=(m,{check=true,keepPick=false}={})=>{
-    let next=act(p,s,m);if(next===s){err();return;}
+  const change=(next,check=true)=>{
     run.save({s:next,past:[...past,s]},check&&won(p,next)?'solved':'started');
-    setNotice('');setRan(false);if(!keepPick)setPick(null);
+    clear();
+  };
+  const apply=m=>{
+    const next=act(p,s,m);
+    if(next===s){err();return;}
+    change(next);
   };
   const replay=['cargo-ferry','water-lab','lock-and-key','train-sort'].includes(id);
   function view(state,readOnly=false){
@@ -68,26 +72,68 @@ export default function FreshRound({id,day}){
       },{'data-primary':true})}</>;
     }
     if(id==='water-lab'){
-      return <><p className="fresh-meta">{t('Markmið:','Target:')} <strong>{p.target} L</strong> · {t('Veldu könnuna sem þú hellir úr og síðan könnuna sem tekur við.','Choose a jug to pour from, then one to pour into.')}</p>
-        <div className="fresh-vessels">{state.map((litres,i)=>button(<><span className="fresh-vessel"><span style={{'--level':(litres/p.capacities[i]*100)+'%'}}/></span><strong>{litres}/{p.capacities[i]} L</strong></>,()=>{
-          if(pick===i){setPick(null);return;}
-          if(pick===null){if(litres>0)setPick(i);else err();return;}
-          if(movesFor(p,s).some(m=>tuple(m,[pick,i])))apply([pick,i]);else err();
-        },{key:i,disabled:readOnly,'aria-pressed':!readOnly&&pick===i}))}</div></>;
+      const source=readOnly?null:pick;
+      const legal=movesFor(p,state);
+      const pours=legal.filter(([from])=>from===source);
+      const example=legal[0];
+      const amount=([from,to])=>state[from]-act(p,state,[from,to])[from];
+      return <>
+        {!readOnly&&<div className="board-readouts"><span><small>{t('Markmið í einni könnu','Target in one jug')}</small><strong>{p.target} L</strong></span>
+          <span><small>{t('Hellingar','Pours')}</small><strong>{past.length}</strong></span></div>}
+        {!readOnly&&<p className="fresh-meta" aria-live="polite">{source!==null?t('Veldu könnu sem tekur við.','Choose a jug to pour into.'):
+          t('Veldu könnu til að hella úr. Þú hellir þar til hún tæmist eða hin fyllist.','Pick a jug to pour from. You pour until it empties or the other jug fills.')}</p>}
+        <div className="fresh-vessels">{state.map((litres,i)=>{
+          const move=pours.find(([,to])=>i===to);
+          const name=t('Kanna ','Jug ')+String.fromCharCode(65+i);
+          const transfer=move?amount(move):0;
+          return button(<><small>{name}</small><span className="fresh-vessel" aria-hidden="true"><span style={{'--level':(litres/p.capacities[i]*100)+'%'}}/></span>
+            <strong>{litres}/{p.capacities[i]} L</strong>{source!==null&&<small className="fresh-pour-label">{move?'+'+transfer+' L':source===i?t('Hætta við','Cancel'):'\u00a0'}</small>}</>,()=>{
+              if(source===i){setPick(null);return;}
+              if(source===null){setPick(i);return;}
+              if(move)apply(move);
+            },{key:i,disabled:readOnly||(source===null?!legal.some(([from])=>from===i):source!==i&&!move),
+              'aria-pressed':!readOnly&&source===i,'data-pour':Boolean(move)});
+        })}</div>
+        {!readOnly&&source===null&&!past.length&&example&&<p className="fresh-meta fresh-pour-example">{t(
+          'Til dæmis: '+String.fromCharCode(65+example[0])+' → '+String.fromCharCode(65+example[1])+' flytur '+amount(example)+' L.',
+          'For example, '+String.fromCharCode(65+example[0])+' → '+String.fromCharCode(65+example[1])+' moves '+amount(example)+' L.')}</p>}
+      </>;
     }
     if(id==='robot-program'){
       const result=readOnly||ran?runRobot(p,state):null, loc=result?.c??p.startCell;
+      const directions=[t('Upp','Up'),t('Hægri','Right'),t('Niður','Down'),t('Vinstri','Left')];
       return <>
         <p className="fresh-meta">{t('Skipanir','Commands')} {state.length}/{p.limit} · {t('Vitar','Beacons')} {result?.met??0}/{p.beacons.length}</p>
-        <Grid size={p.size}>{range(p.size**2).map(c=><span key={c} className="fresh-cell" data-wall={p.wall.includes(c)} data-hot={result?.path.includes(c)}>{c===loc?'🤖':c===p.end?'⚑':p.beacons.includes(c)?'✧':p.wall.includes(c)?'▧':'·'}</span>)}</Grid>
-        <ol className="fresh-code" aria-label={t('Forrit','Program')}>{state.map(([d,n],i)=><li key={i}>{arrows[d]}<small>×{n}</small></li>)}{!state.length&&<li>{t('Engar skipanir','No commands')}</li>}</ol>
-        {!readOnly&&<><div className="fresh-controls" aria-label={t('Skref í skipun','Steps per command')}>{[1,2,3].map(n=>button('×'+n,()=>setCount(n),{key:n,'aria-pressed':n===count}))}</div>
-        <div className="fresh-controls">{arrows.map((icon,d)=>button(icon,()=>apply([d,count],{check:false}),{key:d,disabled:state.length>=p.limit,'aria-label':[t('Upp','Up'),t('Hægri','Right'),t('Niður','Down'),t('Vinstri','Left')][d]}))}
-        {button(t('Keyra','Run'),()=>{
-          const program=runRobot(p,s);setRan(true);
-          if(program.complete)run.save(run.value,'solved');
-          else setNotice(program.crashed?t('Vélmennið rakst á vegg. Athugaðu slóðina.','The robot hit a wall. Check its trail.'):t('Vélmennið þarf að ná í alla vitana og enda við fánann.','Visit every beacon and finish at the flag.'));
-        },{disabled:!state.length,'data-primary':true})}</div></>}
+        <Grid size={p.size}>{range(p.size**2).map(c=><span key={c} className="fresh-cell" data-wall={p.wall.includes(c)} data-hot={result?.path.includes(c)} data-collision={result?.fault?.cell===c}>{c===loc?'🤖':c===p.end?'⚑':p.beacons.includes(c)?'✧':p.wall.includes(c)?'▧':'·'}</span>)}</Grid>
+        <ol className="fresh-code" aria-label={t('Forrit','Program')}>{state.map(([d,n],i)=><li key={i} data-collision={result?.fault?.command===i}>
+          {readOnly?<>{arrows[d]}<small>×{n}</small></>:button(<>{arrows[d]}<small>×{n}</small></>,()=>{
+            setEdit(edit===i?null:i);setCount(n);
+          },{'aria-pressed':edit===i,'aria-label':t('Skipun ','Command ')+(i+1)+': '+directions[d]+' ×'+n})}
+        </li>)}{!state.length&&<li>{t('Engar skipanir','No commands')}</li>}</ol>
+        {!readOnly&&<>
+          <p className="fresh-meta" aria-live="polite">{edit===null?t('Veldu fjölda skrefa og stefnu. Ýttu á skipun til að breyta henni.','Pick a distance and direction. Tap a command to edit it.'):t('Breyti skipun ','Editing command ')+(edit+1)+t('. Veldu nýja stefnu eða breyttu skrefafjöldanum.','. Pick a new direction or change its distance.')}</p>
+          <div className="fresh-controls" aria-label={t('Skref í skipun','Steps per command')}>{[1,2,3].map(n=>button('×'+n,()=>{
+            setCount(n);
+            if(edit!==null&&state[edit][1]!==n){
+              run.save({s:state.map((cmd,i)=>i===edit?[cmd[0],n]:cmd),past:[...past,s]},'started');
+              setRan(false);setNotice('');
+            }
+          },{key:n,'aria-pressed':n===count}))}</div>
+          <div className="fresh-controls">{arrows.map((icon,d)=>button(icon,()=>{
+            const cmd=[d,count];
+            change(edit===null?[...state,cmd]:state.map((v,i)=>i===edit?cmd:v),false);
+          },{key:d,disabled:edit===null&&state.length>=p.limit,'aria-label':directions[d]}))}
+          {edit!==null&&button(t('Fjarlægja skipun','Remove command'),()=>change(state.filter((_,i)=>i!==edit),false))}
+          {button(t('Keyra','Run'),()=>{
+            const program=runRobot(p,s);setRan(true);setEdit(null);
+            if(program.complete)run.save(run.value,'solved');
+            else if(program.fault){
+              const {command,step,cell}=program.fault;
+              setNotice(t('Skipun ','Command ')+(command+1)+t(', skref ',', step ')+step+
+                (cell<0?t(': út fyrir borðið.',': off the board.'):t(': rakst á vegg.',': hit a wall.')));
+            }else if(program.met<p.beacons.length)setNotice(t('Vantar vita: ','Beacons still missing: ')+(p.beacons.length-program.met)+'.');
+            else setNotice(t('Allir vitar náðust. Endaðu við fánann.','All beacons reached. Finish at the flag.'));
+          },{disabled:!state.length,'data-primary':true})}</div></>}
       </>;
     }
     if(id==='lock-and-key'){
@@ -102,22 +148,39 @@ export default function FreshRound({id,day}){
     }
     if(id==='shape-fit'){
       const tiles=state.map((pose,i)=>covered(p,i,pose));
+      const selected=readOnly?null:pick;
+      const preview=selected!==null&&hover!==null?covered(p,selected,{anchor:hover,turn}):[];
+      const issue=c=>shapePlacementIssue(p,state,selected,{anchor:c,turn});
+      const select=i=>{setPick(i===selected?null:i);setTurn(state[i]?.turn??0);setHover(null);setNotice('');};
       return <>
-      <p className="fresh-meta">{t('Veldu kubb, snúðu honum og bankaðu á reit fyrir efra vinstra horn kubbsins.','Pick a piece, rotate it, then tap where its top-left corner belongs.')}</p>
-      <Grid size={p.size}>{range(p.size**2).map(c=>{
+      <p className="fresh-meta">{selected===null?t('Veldu kubb af borðinu eða úr bakkanum.','Pick a piece from the board or tray.'):
+        t('Veldu merktan reit fyrir efra vinstra horn kubbsins. Kubburinn færist ekki fyrr en þú velur nýjan reit.','Tap a marked square to place the top-left corner. The piece stays put until you pick a new spot.')}</p>
+      <Grid size={p.size} className="fresh-shapes">{range(p.size**2).map(c=>{
         const idx=tiles.findIndex(xs=>xs.includes(c));
-        return cell(idx<0?'·':idx+1,c,{disabled:readOnly||(!p.outline.includes(c)&&pick===null),'data-wall':!p.outline.includes(c),style:{'--cell-accent':colors[idx]},'aria-label':posLabel(t,c,p.size),
-        onClick:()=>{if(pick===null){if(idx<0)return;setPick(idx);setTurn(state[idx].turn);apply([idx,null],{keepPick:true});}
-          else apply([pick,{anchor:c,turn}]);}});
+        const anchor=selected!==null&&!issue(c);
+        return cell(idx<0?'·':idx+1,c,{
+          disabled:readOnly||(selected===null&&idx<0),'data-wall':!p.outline.includes(c),'data-anchor':anchor,
+          'data-ghost':preview.includes(c),'data-ghost-valid':preview.length>0&&!issue(hover),
+          style:{'--cell-accent':colors[idx]},'aria-label':posLabel(t,c,p.size)+(anchor?t(' · má setja hér',' · can place here'):''),
+          onPointerEnter:()=>{if(selected!==null)setHover(c);},onPointerLeave:()=>setHover(null),
+          onFocus:()=>{if(selected!==null)setHover(c);},onBlur:()=>setHover(null),
+          onClick:()=>{
+            if(selected===null){if(idx>=0)select(idx);return;}
+            const problem=issue(c);
+            if(problem){
+              setNotice(problem==='occupied'?t('Kubburinn rekst á annan kubb.','That would overlap another piece.'):t('Kubburinn nær út fyrir útlínurnar.','That would stick outside the outline.'));
+              return;
+            }
+            if(state[selected]?.anchor===c&&state[selected]?.turn===turn){clear();return;}
+            apply([selected,{anchor:c,turn}]);
+          }});
       })}</Grid>
       {!readOnly&&<div className="fresh-controls fresh-pieces">{state.map((pose,i)=>{
-        const shape=spin(p.pieces[i],i===pick?turn:pose?.turn??0),title=t('Kubbur ','Piece ')+(i+1);
-        return button(<><span className="fresh-piece-map" aria-hidden="true" style={{'--piece':colors[i]}}>{range(25).map(k=><i key={k} data-on={shape.some(([x,y])=>y*5+x===k)}/>)}</span><small>{i+1}{pose?' ✓':''}</small></>,()=>{
-          if(pick===i){setPick(null);return;}
-          setPick(i);setTurn(pose?.turn??0);
-          if(pose)apply([i,null],{keepPick:true});
-        },{key:i,'aria-label':title,'aria-pressed':i===pick});})}
-        {button(t('Snúa','Rotate'),()=>setTurn((turn+1)%4),{disabled:pick===null})}</div>}</>;
+        const shape=spin(p.pieces[i],i===selected?turn:pose?.turn??0),title=t('Kubbur ','Piece ')+(i+1);
+        return button(<><span className="fresh-piece-map" aria-hidden="true" style={{'--piece':colors[i]}}>{range(25).map(k=><i key={k} data-on={shape.some(([x,y])=>y*5+x===k)}/>)}</span><small>{i+1}{pose?' ✓':''}</small></>,()=>select(i),{key:i,'aria-label':title,'aria-pressed':i===selected});})}
+        {button(t('Snúa','Rotate'),()=>setTurn((turn+1)%4),{disabled:selected===null})}
+        {selected!==null&&state[selected]&&button(t('Taka af borðinu','Remove from board'),()=>apply([selected,null]))}
+      </div>}</>;
     }
     if(id==='thermometers'){
       const [rows,cols]=tubeTotals(p.tubes,state,p.size);
@@ -133,16 +196,28 @@ export default function FreshRound({id,day}){
       </Grid></>;
     }
     if(id==='train-sort'){
-      const route=w=>w.map(n=><span key={n} className="fresh-wagon" style={{'--wagon':colors[n]}}>{n+1}</span>);
-      return <><p className="fresh-meta">{t('Rétt röð á braut A:','Target order on track A:')}</p><div className="fresh-train">{route(p.target)}</div>
-      <p className="fresh-meta">{t('Veldu braut til að færa aftasta vagninn. Veldu svo brautina sem tekur við.','Pick a track to move its last wagon, then pick a destination track.')}</p>
-      <div className="fresh-tracks">{state.map((track,i)=>{
-        return button(<><span><strong>{'ABC'[i]}</strong> · {track.length}/{p.capacities[i]}</span><span className="fresh-train">{route(track)}</span></>,()=>{
-          if(pick===i){setPick(null);return;}
-          if(pick===null){if(track.length)setPick(i);else err();return;}
-          if(movesFor(p,s).some(m=>tuple(m,[pick,i])))apply([pick,i]);else err();
-        },{key:i,disabled:readOnly,'aria-pressed':!readOnly&&pick===i});
-      })}</div></>;
+      const source=readOnly?null:pick, proposed=source===null?null:state[source].at(-1);
+      const legal=movesFor(p,state);
+      const route=(wagons,tail=false)=>wagons.map((n,j)=><span key={n} className="fresh-wagon" data-tail={tail&&j===wagons.length-1} style={{'--wagon':colors[n]}}>{n+1}</span>);
+      return <>
+        <p className="fresh-meta">{t('Rétt röð á braut A:','Target order on track A:')}</p>
+        <div className="fresh-train">{route(p.target)}</div>
+        {!readOnly&&<p className="fresh-meta" aria-live="polite">{source===null?
+          t('Veldu braut. Aftasti vagninn, lengst til hægri, færist fyrst.','Pick a track. The wagon farthest to the right moves first.'):
+          t('Veldu nýja braut fyrir vagn ','Pick a destination for wagon ')+(proposed+1)+'.'}</p>}
+        <div className="fresh-tracks">{state.map((track,i)=>{
+          const move=legal.find(([from,to])=>from===source&&to===i);
+          const from='ABC'[i];
+          return button(<><span><strong>{from}</strong> · {track.length}/{p.capacities[i]}</span>
+            <span className="fresh-train">{route(track,!readOnly&&source===i)}{move&&
+              <span className="fresh-wagon fresh-wagon-preview" style={{'--wagon':colors[proposed]}}>+{proposed+1}</span>}</span></>,()=>{
+            if(source===i){setPick(null);return;}
+            if(source===null){setPick(i);return;}
+            if(move)apply(move);
+          },{key:i,disabled:readOnly||(source===null?!legal.some(([a])=>a===i):source!==i&&!move),
+            'aria-pressed':!readOnly&&source===i,'data-pour':Boolean(move),
+            'aria-label':t('Braut ','Track ')+from+', '+(track.length?track.map(n=>n+1).join(', '):t('auð','empty'))+(move?t(', tekur við vagni ',', accepts wagon ')+(proposed+1):'')});
+        })}</div></>;
     }
   }
   return <section className="fifty-panel fresh-round">

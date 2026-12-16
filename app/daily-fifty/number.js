@@ -4,12 +4,32 @@ import {useCopy,useLocale} from '../site-locale';
 import {gamesFor} from '../daily-catalog';
 import {DailyShare,GiveUp,NextDaily,SolutionReveal} from '../daily-ui';
 import {useDailyRound} from './shared.js';
-import {makeNumber,wins} from './number.mjs';
+import {makeNumber,numberFeedback,wins} from './number.mjs';
 import './number.css';
 
 const range=n=>Array.from({length:n},(_,i)=>i);
-const sums=xs=>xs.reduce((a,b)=>a+b,0);
 const validId=new Set(['skyscrapers','futoshiki','magic-square','number-path','sum-blocks']);
+
+function checkMessage(t,{repeats,sights,signs,totals,gaps,runs},complete){
+ if(repeats.size)return runs.length?t('Sama tala kemur tvisvar fyrir í sömu summu.','A digit repeats in the same sum.'):
+  t('Sama tala kemur tvisvar fyrir í röð eða dálki.','A number repeats in a row or column.');
+ const sight=sights.find(s=>s.wrong);
+ if(sight){
+  const {side,i,seen,target}=sight;
+  const row=side==='left'||side==='right';
+  const line=(row?t('Röð ','Row '):t('Dálkur ','Column '))+(i+1);
+  const from={left:t('frá vinstri','from the left'),right:t('frá hægri','from the right'),top:t('ofan frá','from above'),bottom:t('neðan frá','from below')}[side];
+  const count=seen===null?t('Þessar hæðir passa ekki við vísbendinguna.','These heights can’t match the clue.'):
+   t(`Það ${seen===1?'sést':'sjást'} ${seen} hús í stað ${target}.`,`You can see ${seen} instead of ${target}.`);
+  return `${line} ${from} · ${count}`;
+ }
+ if(signs.some(s=>s.wrong))return t('Opna hlið merkisins á að snúa að stærri tölunni.','The open side of the highlighted sign must face the larger number.');
+ if(totals.slice(6).some(s=>s.wrong))return t('Summan á hvorri hornalínu á að vera 15.','Each diagonal must add up to 15.');
+ if(totals.some(s=>s.wrong))return t('Summan í hverri röð og hverjum dálki á að vera 15.','Each row and column must add up to 15.');
+ if(gaps.length)return t(`${gaps[0]} og ${gaps[0]+1} þurfa að snertast á hlið eða á ská.`,`${gaps[0]} and ${gaps[0]+1} must touch along an edge or at a corner.`);
+ if(runs.some(r=>r.wrong))return t('Merkt summa gengur ekki upp með ólíkum tölum frá 1 til 9.','The highlighted sum can’t be made with distinct digits from 1 to 9.');
+ return complete?t('Athugaðu tölurnar aftur.','Check your numbers again.'):t('Engir árekstrar enn. Fylltu út í auðu reitina.','No conflicts so far. Fill the remaining squares.');
+}
 
 export default function NumberRound({id,day}){
  if(!validId.has(id))return null;
@@ -21,7 +41,8 @@ function Game({id,day}){
  const listing=gamesFor(useLocale()).find(game=>game.id===id);
  const p=useMemo(()=>makeNumber(id,day),[id,day]);
  const {value,status,ready,save}=useDailyRound(id,day,p.givens);
- const [selected,setSelected]=useState(null),[undo,setUndo]=useState([]),[errors,setErrors]=useState(0);
+ const [selected,setSelected]=useState(null),[undo,setUndo]=useState([]),[checks,setChecks]=useState(0);
+ const [prefix,setPrefix]=useState(false);
  const [moved,setMoved]=useState(null), [justEnded,setJustEnded]=useState(false);
  const feedback=useRef(null), refs=useRef([]);
  useEffect(()=>{if(justEnded&&status==='solved')feedback.current?.focus();},[justEnded,status]);
@@ -32,6 +53,7 @@ function Game({id,day}){
  const stored=Array.isArray(value)?value:[];
  const clean=p.givens.map((v,i)=>v||(p.open?.[i]!==false&&Number.isInteger(stored[i])&&stored[i]>=1&&stored[i]<=p.max?stored[i]:0));
  const board=revealed?p.solution:clean;
+ const info=numberFeedback(p,board);
  const open=i=>i>=0&&i<p.n*p.n&&p.open?.[i]!==false;
  const editable=i=>open(i)&&!p.givens[i];
  const firstBlank=board.findIndex((v,i)=>!v&&editable(i));
@@ -47,7 +69,7 @@ function Game({id,day}){
   if(i===null||i<0||!editable(i)||!ready||done||board[i]===n)return;
   if(n&&sameDigits&&board.includes(n))return;
   const next=board.map((v,j)=>i===j?n:v);
-  setUndo([...undo.slice(-39),board]);setErrors(0);setMoved(i);
+  setUndo([...undo.slice(-39),board]);setChecks(0);setMoved(i);
   save(next,'started');
   if(advance&&n){
    const nextCell=next.findIndex((v,j)=>j>i&&!v&&editable(j));
@@ -57,20 +79,31 @@ function Game({id,day}){
  }
  function undoLast(){
   if(!undo.length||done)return;
-  save(undo.at(-1),'started');setUndo(undo.slice(0,-1));setErrors(0);setMoved(null);
+  save(undo.at(-1),'started');setUndo(undo.slice(0,-1));setChecks(0);setMoved(null);
  }
  function check(){
-  if(!complete||done)return;
-  if(wins(p,board)){setJustEnded(true);save(clean,'solved');}
-  else setErrors(old=>old+1);
+  if(done)return;
+  if(complete&&wins(p,board)){setJustEnded(true);save(clean,'solved');}
+  else setChecks(old=>old+1);
  }
  function keyCell(e,i){
   if(done)return;
+  if(prefix)setPrefix(false);
   if(e.ctrlKey||e.metaKey){
    if(e.key.toLowerCase()==='z'){e.preventDefault();undoLast();}
    return;
   }
   if(e.altKey)return;
+  // 1 is always fixed in Number Path. Wait for the units digit before saving.
+  if(id==='number-path'&&editable(i)){
+   if(prefix&&['Escape','Delete','Backspace'].includes(e.key)){e.preventDefault();return;}
+   if(prefix&&/^\d$/.test(e.key)){
+    e.preventDefault();
+    if(Number(e.key)<=6)setCell(10+Number(e.key),i);
+    return;
+   }
+   if(e.key==='1'){e.preventDefault();setPrefix(true);return;}
+  }
   if(/^\d$/.test(e.key)&&Number(e.key)<=p.max){e.preventDefault();setCell(Number(e.key),i);return;}
   if(['Delete','Backspace'].includes(e.key)){e.preventDefault();setCell(0,i);return;}
   const delta={ArrowUp:-p.n,ArrowDown:p.n,ArrowLeft:-1,ArrowRight:1}[e.key];
@@ -80,43 +113,53 @@ function Game({id,day}){
   if(open(r)&&(Math.abs(delta)>1||Math.floor(r/p.n)===Math.floor(i/p.n)))refs.current[r]?.focus();
  }
  const cell=(i,style)=>{
-  const v=board[i],given=!editable(i), label=t('Röð ','Row ')+(Math.floor(i/p.n)+1)+t(', dálkur ',', column ')+(i%p.n+1)+': '+(v||t('auður','empty'))+(given?t(', gefinn',', given'):'');
+  const v=board[i],given=!editable(i),pending=prefix&&i===focusCell;
+  const label=t('Röð ','Row ')+(Math.floor(i/p.n)+1)+t(', dálkur ',', column ')+(i%p.n+1)+': '+(pending?'1…':v||t('auður','empty'))+(given?t(', gefinn',', given'):'');
   return <button type="button" key={'cell'+i} className="num50-cell" style={style}
    data-num-cell={i} data-given={given} data-highlight={id==='number-path'&&(v===1||v===16)}
-   aria-label={label} aria-pressed={given||done?undefined:focusCell===i}
+   aria-label={label} aria-pressed={given||done?undefined:focusCell===i} aria-invalid={info.bad.has(i)||undefined}
+   onBlur={()=>setPrefix(false)}
    disabled={!ready||done} onKeyDown={e=>keyCell(e,i)} onClick={()=>{if(!given)setSelected(i);}}
    onFocus={()=>{if(!given&&!done)setSelected(i);}} ref={el=>{refs.current[i]=el;}}>
-   {v ? <span key={v} className={moved===i&&!done?'daily-feedback':undefined}>{v}</span> : ''}
+   {pending?'1…':v ? <span key={v} className={moved===i&&!done?'daily-feedback':undefined}>{v}</span> : ''}
   </button>;
  };
  const place=(row,col)=>({gridRow:row,gridColumn:col});
  const labelForSide={top:t('Séð ofan frá','Viewed from above'),right:t('Séð frá hægri','Viewed from the right'),bottom:t('Séð neðan frá','Viewed from below'),left:t('Séð frá vinstri','Viewed from the left')};
- const totalClues=id==='magic-square'?[...range(3).map(i=>[i+1,4,board.slice(i*3,i*3+3)]),
-  ...range(3).map(i=>[4,i+1,[board[i],board[i+3],board[i+6]]])]:[];
  const display = <div className={'num50-board num50-'+id} role="group" aria-label={shareName}>
-   {id==='skyscrapers'&&Object.keys(p.sides).flatMap(side=>p.sides[side].map((v,i)=>{
-    if(!v)return null;
+   {info.sights.map(({side,i,target,seen,wrong})=>{
     const pos=side==='left'?place(i+2,1):side==='right'?place(i+2,6):side==='top'?place(1,i+2):place(6,i+2);
     const arrow={left:'→',right:'←',top:'↓',bottom:'↑'}[side];
-    return <span key={side+i} className="num50-edge" style={pos} aria-label={labelForSide[side]+': '+v}><small aria-hidden="true">{arrow}</small>{v}</span>;
-   }))}
-   {id==='futoshiki'&&p.edges.map(([a,b])=>{
+    const count=seen===null?target:seen+'/'+target;
+    return <span key={side+i} className="num50-edge" style={pos} aria-label={labelForSide[side]+': '+count}
+     data-good={seen===target&&!wrong} data-wrong={wrong}><small aria-hidden="true">{arrow}</small>{count}</span>;
+   })}
+   {info.signs.map(({a,b,wrong,matched})=>{
     const vertical=Math.abs(a-b)===4;
     const i=Math.min(a,b), r=Math.floor(i/4),c=i%4;
     const symbol=vertical?(a===i?'∧':'∨'):(a===i?'<':'>');
-    return <span key={a+':'+b} className="num50-edge" style={place(2*r+(vertical?2:1),2*c+(vertical?1:2))}
+    return <span key={a+':'+b} className="num50-edge" data-wrong={wrong} data-good={matched} style={place(2*r+(vertical?2:1),2*c+(vertical?1:2))}
      aria-label={(a===i?t('Fyrri reitur er minni','First cell is smaller'):t('Fyrri reitur er stærri','First cell is larger'))}>{symbol}</span>;
    })}
    {id==='sum-blocks'&&range(25).map(i=>{
     const r=Math.floor(i/5),c=i%5, index=(r-1)*4+c-1;
     if(r>0&&c>0&&open(index))return null;
-    const runs=p.runs.filter(x=>x.clueIndex===i);
+    const runs=info.runs.filter(x=>x.clueIndex===i);
     return <span key={'wall'+i} className="num50-wall" style={place(r+1,c+1)}>
-      {runs.map(run=><span key={String(run.vertical)} aria-label={(run.vertical?t('Niður','Down'):t('Til hægri','Across'))+': '+run.target}>{run.vertical?'↓':'→'}{run.target}</span>)}
+      {runs.map(run=><span key={String(run.vertical)} data-wrong={run.wrong} data-good={run.matched}
+       data-active={!done&&run.cells.includes(focusCell)}
+       aria-label={(run.vertical?t('Niður','Down'):t('Til hægri','Across'))+': '+run.total+' / '+run.target}>
+       {run.vertical?'↓':'→'}{run.total}/{run.target}</span>)}
     </span>;
    })}
-   {totalClues.map(([r,c,values])=><span key={'sum'+r+c} className="num50-edge" style={place(r,c)}
-    aria-label={t('Summa ','Sum ')+sums(values)+' / 15'} data-good={sums(values)===15&&values.every(Boolean)}>{sums(values)}/15</span>)}
+   {info.totals.map(({total,matched,wrong},i)=>{
+    const pos=i<3?place(i+1,4):i<6?place(4,i-2):place(5,i===6?'1 / 3':'3 / 5');
+    const label=i<3?t('Röð ','Row ')+(i+1):i<6?t('Dálkur ','Column ')+(i-2):
+     i===6?t('Hornalína frá efra vinstra horni','Diagonal from top left'):t('Hornalína frá efra hægra horni','Diagonal from top right');
+    return <span key={'sum'+i} className="num50-edge" style={pos} data-diagonal={i>=6}
+     aria-label={label+': '+total+' / 15'} data-good={matched} data-wrong={wrong}>
+     {i>=6&&(i===6?'↘ ':'↙ ')}{total}/15</span>;
+   })}
    {board.map((_,i)=>{
     if(!open(i))return null;
     const r=Math.floor(i/p.n),c=i%p.n;
@@ -135,11 +178,11 @@ function Game({id,day}){
   </div>
   <div className="fifty-actions">
    <button type="button" className="fifty-btn" disabled={!undo.length} onClick={undoLast}>{t('Til baka','Undo')}</button>
-   <button type="button" className="fifty-btn" disabled={!altered} onClick={()=>{setUndo([]);setSelected(null);setErrors(0);setMoved(null);save(p.givens,'started');}}>{t('Byrja aftur','Reset')}</button>
-   <button type="button" className="fifty-btn num50-check" disabled={!complete} onClick={check}>{t('Athuga svar','Check')}</button>
+   <button type="button" className="fifty-btn" disabled={!altered} onClick={()=>{setUndo([]);setSelected(null);setChecks(0);setMoved(null);save(p.givens,'started');}}>{t('Byrja aftur','Reset')}</button>
+   <button type="button" className="fifty-btn num50-check" disabled={!altered} onClick={check}>{t('Athuga svar','Check')}</button>
    <GiveUp onConfirm={()=>{setJustEnded(true);save(clean,'ended');}} />
   </div>
-  <p className="fifty-feedback" role="status">{errors>0&&<span className="daily-feedback" key={errors}>{t('Ekki alveg. Athugaðu tölurnar aftur.','Not quite. Check your numbers again.')}</span>}</p>
+  <p className="fifty-feedback" role="status">{checks>0&&<span className="daily-feedback" key={checks}>{checkMessage(t,info,complete)}</span>}</p>
   </>:<div className="num50-result">
    <p ref={feedback} tabIndex={-1} role="status">{revealed?t('Gafst upp.','Gave up.'):t('Rétt!','Solved!')}</p>
    <div className="fifty-actions"><DailyShare value={shareName+' · '+t(date,day)+'\n'+

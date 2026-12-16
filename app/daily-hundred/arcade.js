@@ -8,7 +8,7 @@ import './arcade.css';
 import './parcel-run.css';
 
 const range=n=>Array.from({length:n},(_,i)=>i);
-function square(i,size=5){return 'ABCDE'[i%size]+(Math.floor(i/size)+1);}
+function square(i,size=5){return 'ABCDEFG'[i%size]+(Math.floor(i/size)+1);}
 const portPosition=i=>i<5?[1,i+2]:i<10?[i-3,7]:i<15?[7,16-i]:[21-i,1];
 function Board({size,children,className=''}){
   return <div className={'arc-board '+className} style={{'--side':size}}>{range(size*size).map(children)}</div>;
@@ -18,7 +18,7 @@ function ArcButton({i,t,text,children,selected=false,wall=false,hint=false,...pr
 }
 function EdgeBoard({state,onEdge,solution=[]}){
   const t=useCopy();
-  return <div className="arc-edges" aria-label={t('Strik og kassar','Dots and boxes')}>
+  return <div className="arc-edges arc-frame" aria-label={t('Strik og kassar','Dots and boxes')}>
     {range(6).map(i=><span key={i} data-owner={state.owners[i]} className="arc-area" style={{gridColumn:2+(i%3)*2,gridRow:2+Math.floor(i/3)*2}}>{state.owners[i]===1?'✓':state.owners[i]===-1?'×':null}</span>)}
     {range(12).map(i=><span key={'d'+i} className="arc-dot" style={{gridColumn:1+(i%4)*2,gridRow:1+Math.floor(i/4)*2}}/>)}
     {boxEdges.map(({x,y,v},i)=><button type="button" key={i}
@@ -73,10 +73,13 @@ function ParcelBoard({p,s,legal,done,onMove,t}){
 
 export default function ArcadeRound({id,day}){
   const t=useCopy(),li=useLocale()==='is'?1:0;
-  const p=useMemo(()=>arcadePuzzle(id,day),[id,day]);
-  const initial={moves:[],picks:[],rays:p.initial??[],guess:null,box:p.start,...(p.mode==='case'?{caseRevision:2}:{})};
+  const base=useMemo(()=>arcadePuzzle(id,day),[id,day]);
+  // Hidden Fleet and Reversi saves from before their bigger boards have no revision and keep the old board.
+  const legacy=useMemo(()=>['hidden-fleet','corner-tactics'].includes(id)?arcadePuzzle(id,day,1):null,[id,day]);
+  const initial={moves:[],picks:[],rays:base.initial??[],guess:null,box:base.start,...(base.mode==='case'?{caseRevision:2}:{}),...(legacy?{revision:2}:{})};
   const game=useDailyRound(id,day,initial),[message,setMessage]=useState('');
   if(!game.ready)return <p role="status">{t('Sæki þrautina…','Loading puzzle…')}</p>;
+  const p=legacy&&game.status!=='new'&&game.value.revision!==2?legacy:base;
   const {save}=game;
   const stale=p.mode==='case'&&game.value.caseRevision!==2;
   const value=stale?initial:game.value,status=stale?'new':game.status,done=status==='solved'||status==='ended';
@@ -108,7 +111,7 @@ export default function ArcadeRound({id,day}){
     action=<>{isHeist&&<button type="button" className="fifty-btn" disabled={done} onClick={()=>play(s.at)}>{t('Bíða','Wait')}</button>}<button type="button" className="fifty-btn" disabled={done||!value.moves.length} onClick={()=>set({moves:value.moves.slice(0,-1)})}>{t('Afturkalla','Undo')}</button></>;
     reveal=<p className="arc-path">{[p.start,...p.path].map((m,i,a)=>i>0&&m.at===a[i-1].at?t('Bíða','Wait'):square(m.at)).join(' → ')}</p>;
   }else if(p.mode==='fleet'||p.mode==='black'){
-    const fleet=p.mode==='fleet', size=7;
+    const fleet=p.mode==='fleet', n=fleet?p.size??5:5, size=fleet?n+1:n+2, at=fleet?1:2;
     const rendered=new Map(value.rays.map((port,i)=>[port,i]));
     const hints=new Map();
     for(const port of rendered.keys()){
@@ -116,23 +119,28 @@ export default function ArcadeRound({id,day}){
       const other=p.rays[port],label=typeof other==='number'&&other!==port?String.fromCharCode(65+hints.size):other===port?'↩':'×';
       hints.set(port,label);if(typeof other==='number'&&other!==port)hints.set(other,label);
     }
-    const grid=solved=><div className="arc-scanner" style={{'--side':size}}>
-      {range(25).map(i=>{
-        const row=Math.floor(i/5),col=i%5, fixed=fleet&&(p.clues.includes(i)||p.water.includes(i)), selected=solved?p.answer.includes(i):value.picks.includes(i);
+    const grid=solved=>{
+      const marked=solved?p.answer:fleet?[...value.picks,...p.clues]:[];
+      const lineDone=k=>marked.filter(i=>k<n?Math.floor(i/n)===k:i%n===k-n).length===p.counts[k];
+      return <div className="arc-scanner arc-frame" data-mode={p.mode} style={{'--side':size}}>
+      {range(n*n).map(i=>{
+        const row=Math.floor(i/n),col=i%n, fixed=fleet&&(p.clues.includes(i)||p.water.includes(i)), selected=solved?p.answer.includes(i):value.picks.includes(i);
         const glyph=selected?(fleet?'■':'●'):fleet&&p.water.includes(i)?'≈':fleet&&p.clues.includes(i)?'■':'';
-        return <ArcButton key={i} i={i} text={glyph} selected={selected||fleet&&p.clues.includes(i)} hint={fixed} aria-pressed={selected}
-          disabled={done||fixed||solved} style={{gridColumn:col+2,gridRow:row+2}}
-          onClick={()=>set({picks:selected?value.picks.filter(k=>i!==k):[...value.picks,i]})}>{glyph}</ArcButton>;
+        const kind=fleet?(selected||p.clues.includes(i)?'ship':p.water.includes(i)?'water':undefined):selected?'atom':undefined;
+        return <ArcButton key={i} i={i} size={n} text={glyph} selected={selected||fleet&&p.clues.includes(i)} hint={fixed} aria-pressed={selected} data-kind={kind}
+          disabled={done||fixed||solved} style={{gridColumn:col+at,gridRow:row+at}}
+          onClick={()=>set({picks:selected?value.picks.filter(k=>i!==k):[...value.picks,i]})}>{kind==='water'?'≈':kind?<span className="arc-token" aria-hidden="true"/>:null}</ArcButton>;
       })}
-      {fleet?range(10).map(i=><span key={'h'+i} className="arc-count" style={{gridColumn:i<5?7:i-3,gridRow:i<5?i+2:7}}>{p.counts[i]}</span>):
+      {fleet?range(2*n).map(i=><span key={'h'+i} className="arc-count" data-done={lineDone(i)} style={{gridColumn:i<n?n+1:i-n+1,gridRow:i<n?i+1:n+1}}>{p.counts[i]}</span>):
         range(20).map((i)=>{
           const [row,col]=portPosition(i);
           return <button key={'p'+i} type="button" className="arc-port" disabled={done||solved} style={{gridColumn:col,gridRow:row}}
-            aria-label={t('Geisli ','Beam ')+(i+1)+(hints.get(i)?': '+hints.get(i):'')} onClick={()=>set({rays:value.rays.includes(i)?value.rays:[...value.rays,i]})}>{hints.get(i)??'·'}</button>;
+            aria-label={t('Geisli ','Beam ')+(i+1)+(hints.get(i)?': '+hints.get(i):'')} data-fired={hints.has(i)} onClick={()=>set({rays:value.rays.includes(i)?value.rays:[...value.rays,i]})}>{hints.get(i)??''}</button>;
         })}
-    </div>;
+    </div>;};
     const picks=fleet?[...value.picks,...p.clues]:value.picks;
-    note=fleet?t('Skipin eru 3, 2 og 2 reitir. Þau liggja beint og mega ekki snertast á hliðunum. Tölurnar sýna fjölda skipareita í hverri röð og dálki.','Ships occupy 3, 2 and 2 squares. They’re straight and cannot touch along an edge. The numbers count ship squares in each row and column.'):
+    const lengths=p.ships??[3,2,2], list=word=>lengths.slice(0,-1).join(', ')+' '+word+' '+lengths.at(-1);
+    note=fleet?t('Skipin eru '+list('og')+' reitir. Þau liggja beint og mega ekki snertast á hliðunum. Tölurnar sýna fjölda skipareita í hverri röð og dálki.','Ships occupy '+list('and')+' squares. They’re straight and cannot touch along an edge. The numbers count ship squares in each row and column.'):
       t('Bankaðu á jaðarinn til að senda geisla. Geisli hittir (×), snýr til baka (↩) eða kemur út við sama bókstaf. Frumeind beygir geisla hjá sér um 90°; beint högg stöðvar hann.','Tap the border to fire a beam. It can hit (×), reflect (↩), or come out at a matching letter. An atom next to the beam bends it 90° away; a direct hit stops it.');
     board=<><p className="arc-status">{picks.length}/{p.answer.length} {fleet?t('skipareitir','ship squares'):t('frumeindir','atoms')}</p>{grid(false)}</>;
     action=<button type="button" className="fifty-btn" data-primary="true" disabled={done||picks.length!==p.answer.length} onClick={()=>check(picks)?set({},true):showWrong()}>{t('Athuga','Check')}</button>;
@@ -154,12 +162,16 @@ export default function ArcadeRound({id,day}){
     reveal=<><p><strong>{correct.name}</strong> · {correct.values.map((v,i)=>e(i,v)).join(' · ')}</p>
       <ol className="arc-clues">{statements.map((text,i)=><li key={i}>{text}<br/><small>{t('Útilokar: ','Rules out: ')+p.suspects.filter(s=>!caseMatches(s.values,clues)[i]).map(s=>s.name).join(', ')}</small></li>)}</ol></>;
   }else if(p.mode==='reversi'){
-    const scores=new Map(p.scores);
-    const grid=solution=><Board size={4}>{i=><ArcButton key={i} i={i} size={4} t={t} text={p.board[i]===1?t('Svart','Black'):p.board[i]===-1?t('Hvítt','White'):''}
+    const scores=new Map(p.scores), n=p.size??4;
+    const grid=solution=><Board size={n} className="arc-frame arc-reversi">{i=><ArcButton key={i} i={i} size={n} t={t} text={p.board[i]===1?t('Svart','Black'):p.board[i]===-1?t('Hvítt','White'):''}
       selected={solution?i===p.answer:i===value.guess} hint={scores.has(i)} disabled={done||solution||!scores.has(i)}
-      onClick={()=>{set({guess:i},i===p.answer);if(i!==p.answer)setMessage(t('Stigamunur eftir bestu svör: ','Final margin against best play: ')+(scores.get(i)>0?'+':'')+scores.get(i));}}>{p.board[i]===1?'●':p.board[i]===-1?'○':scores.has(i)?'·':''}</ArcButton>}</Board>;
-    note=t('Svartur á leik. Settu skífu þannig að hvítar skífur lokist á milli þinna. Andstæðingurinn svarar eins vel og hann getur.','Black to move. Trap a straight line of white discs between black discs to flip them. Assume White plays their best reply.');
-    board=grid(false);reveal=<>{grid(true)}<p>{p.scores.map(([i,s])=>square(i,4)+': '+(s>0?'+':'')+s).join(' · ')}</p></>;
+      onClick={()=>{
+        if(i===p.answer||!p.size){set({guess:i},i===p.answer);if(i!==p.answer)setMessage(t('Stigamunur eftir bestu svör: ','Final margin against best play: ')+(scores.get(i)>0?'+':'')+scores.get(i));return;}
+        // On the 6x6 board the first pick is final, so the moves can't simply be tried one by one.
+        save({...value,guess:i},'ended');setMessage(t('Ekki besti leikurinn. Lokastaða eftir bestu svör: ','Not the best move. Final margin against best play: ')+(scores.get(i)>0?'+':'')+scores.get(i));
+      }}>{p.board[i]?<span className="arc-disc" data-side={p.board[i]===1?'black':'white'} aria-hidden="true"/>:scores.has(i)?<span className="arc-legal" aria-hidden="true"/>:null}</ArcButton>}</Board>;
+    note=t('Svartur á leik. Settu skífu þannig að hvítar skífur lokist á milli þinna. Andstæðingurinn svarar eins vel og hann getur.','Black to move. Trap a straight line of white discs between black discs to flip them. Assume White plays their best reply.')+(p.size?t(' Þú færð eina tilraun.',' You get one pick.'):'');
+    board=grid(false);reveal=<>{grid(true)}<p>{t('Lokastaða svarts eftir hvern leik, ef báðir leika best:','Black’s final margin after each move, with best play from both sides:')}</p><p>{p.scores.map(([i,s])=>square(i,n)+': '+(s>0?'+':'')+s).join(' · ')}</p></>;
   }else{
     const s=value.box, ours=s.owners.filter(v=>v===1).length,theirs=s.owners.filter(v=>v===-1).length, final=s.owners.every(Boolean);
     note=t('Dragðu strik á milli punkta. Lokaðu kassa til að fá stig og eiga aftur leik. Mótherjinn leikur sjálfkrafa.','Draw a line between dots. Close a box to score a point and move again. The rival plays automatically.');
@@ -171,7 +183,7 @@ export default function ArcadeRound({id,day}){
       }}/></>;reveal=<><p>{t('Strikin sem geta tryggt sigur í fyrsta leik:','Winning opening moves:')}</p><EdgeBoard state={p.start} solution={p.winning}/></>;
   }
   return <section className={'fifty-panel arc-round'+(p.mode==='parcel'?' parcel-round':'')}>{note&&<p className="arc-note">{note}</p>}{board}
-    {!done&&<div className="fifty-actions">{action}<button type="button" className="fifty-btn" onClick={reset}>{t('Byrja aftur','Restart')}</button><GiveUp onConfirm={()=>{save(value,'ended');setMessage('');}}/></div>}
+    {!done&&<div className="fifty-actions">{action}{!(p.mode==='reversi'&&p.size)&&<button type="button" className="fifty-btn" onClick={reset}>{t('Byrja aftur','Restart')}</button>}<GiveUp onConfirm={()=>{save(value,'ended');setMessage('');}}/></div>}
     <p className="arc-feedback" role="status">{status==='solved'?t('Þrautin leyst!','Puzzle solved!'):message}</p>
     {status==='ended'&&<SolutionReveal>{reveal}</SolutionReveal>}
   </section>;

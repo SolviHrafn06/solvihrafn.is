@@ -23,10 +23,19 @@ export function slitherCheck(p,marks){
  for(const [a,b] of active){degree.set(a,[...(degree.get(a)??[]),b]);degree.set(b,[...(degree.get(b)??[]),a]);}
  const seen=new Set(active.length?[active[0][0]]:[]);
  for(const i of seen)for(const next of degree.get(i))seen.add(next);
+ const branches=new Set(),ends=new Set(),impossible=new Set();
+ for(const [i,neighbors] of degree){
+  if(neighbors.length>2)branches.add(i);
+  if(neighbors.length===1)ends.add(i);
+ }
+ p.clues.forEach((clue,i)=>{
+  if(clue!==null&&(counts[i]>clue||p.sides[i].filter(edge=>marks[edge]!==2).length<clue))impossible.add(i);
+ });
  const satisfied=p.clues.filter((v,i)=>v!==null&&v===counts[i]).length;
  const exact=p.clues.every((v,i)=>v===null||v===counts[i]);
- const loop=Boolean(active.length)&&seen.size===degree.size&&[...degree.values()].every(v=>v.length===2);
- return {satisfied,counts,loop,won:exact&&loop};
+ const closed=active.length>0&&!branches.size&&!ends.size;
+ const multipleLoops=closed&&seen.size<degree.size,loop=closed&&!multipleLoops;
+ return {satisfied,counts,loop,branches,ends,impossible,multipleLoops,won:exact&&loop};
 }
 export function slither(day){
  const n=5, rng=rngFor('slitherlink:v1:'+day), cells=filled(n), edges=[], lookup=new Map();
@@ -48,11 +57,32 @@ export function slither(day){
 }
 export function nurikabeCheck(p,marks){
  const sea=marks.flatMap((v,i)=>v===1?[i]:[]), land=p.cells.filter(i=>!sea.includes(i));
- let pools=0;for(const i of sea)if(i%p.n<p.n-1&&sea.includes(i+1)&&sea.includes(i+p.n)&&sea.includes(i+p.n+1))pools++;
+ const seaCount=sea.length,seaTarget=p.cells.length-Object.values(p.clues).reduce((sum,v)=>sum+v,0);
+ const poolCells=new Set();
+ let pools=0;
+ for(const i of sea)if(i%p.n<p.n-1&&sea.includes(i+1)&&sea.includes(i+p.n)&&sea.includes(i+p.n+1)){
+  pools++;
+  for(const cell of [i,i+1,i+p.n,i+p.n+1])poolCells.add(cell);
+ }
  const islands=scope(land,p.n);
  const correct=islands.filter(group=>{const clues=group.filter(c=>p.clues[c]);return clues.length===1&&group.length===p.clues[clues[0]];}).length;
  const allIslands=correct===islands.length&&Object.values(p.clues).length===correct;
- return {pools,correct,won:allIslands&&!pools&&scope(sea,p.n).length===1};
+ const connected=scope(sea,p.n).length===1;
+ // Blanks can still become sea until the island sizes account for all remaining squares.
+ const full=seaCount>=seaTarget;
+ const confirmed=full?islands:scope(land.filter(i=>p.clues[i]||marks[i]===2),p.n);
+ const merged=new Set(),oversized=new Set(),undersized=new Set(),stray=new Set();
+ for(const group of confirmed){
+  const clues=group.filter(i=>p.clues[i]);
+  let issue;
+  if(clues.length>1)issue=merged;
+  else if(!clues.length)issue=full?stray:null;
+  else if(group.length>p.clues[clues[0]])issue=oversized;
+  else if(full&&group.length<p.clues[clues[0]])issue=undersized;
+  if(issue)for(const i of group)issue.add(i);
+ }
+ return {pools,correct,seaCount,seaTarget,poolCells,merged,oversized,undersized,stray,
+  disconnected:full&&!connected,won:allIslands&&!pools&&connected};
 }
 export function nurikabe(day){
  const n=5,cells=filled(n),rng=rngFor('nurikabe:v1:'+day);
@@ -73,7 +103,9 @@ export function hitoriCheck(p,marks){
  const repeats=new Set(),touching=new Set();
  for(const i of white){const[x,y]=point(i,p.n);for(const j of white)if(j!==i&&p.values[i]===p.values[j]&&(j%p.n===x||Math.floor(j/p.n)===y))repeats.add(i);}
  for(const i of black)if(cross(i,p.n).some(j=>black.includes(j)))touching.add(i);
- return {repeats,touching,won:!repeats.size&&!touching.size&&scope(white,p.n).length===1};
+ const groups=scope(white,p.n).sort((a,b)=>b.length-a.length);
+ const isolated=new Set(groups.slice(1).flat());
+ return {repeats,touching,isolated,won:!repeats.size&&!touching.size&&groups.length===1};
 }
 export function hitori(day){
  const n=6,cells=filled(n),rng=rngFor('hitori:v1:'+day);
@@ -86,18 +118,31 @@ export function hitori(day){
   values[i]=candidates.length?values[candidates[Math.floor(rng()*candidates.length)]]:values[i];}
  return {n,cells,values,answer:cells.map(i=>+black.includes(i))};
 }
-function canMatch(tents,trees,n){
- const chosen=new Map(),available=new Set(tents);
- function place(tree,seen){
-  for(const at of cross(tree,n))if(available.has(at)&&!seen.has(at)){seen.add(at);if(!chosen.has(at)||place(chosen.get(at),seen)){chosen.set(at,tree);return true;}}
+function competingTents(tents,trees,n){
+ const chosen=new Map(),available=new Set(trees),competing=new Set();
+ function pair(tent,seen){
+  for(const tree of cross(tent,n))if(available.has(tree)&&!seen.has(tree)){
+   seen.add(tree);
+   if(!chosen.has(tree)||pair(chosen.get(tree),seen)){chosen.set(tree,tent);return true;}
+  }
   return false;
  }
- return trees.every(tree=>place(tree,new Set()));
+ for(const tent of tents){
+  const seen=new Set();
+  if(pair(tent,seen)||!seen.size)continue;
+  // A failed reassignment identifies every tent competing for these trees.
+  competing.add(tent);
+  for(const tree of seen)competing.add(chosen.get(tree));
+ }
+ return competing;
 }
 export function tentsCheck(p,marks){
  const placed=marks.flatMap((v,i)=>v===1?[i]:[]),{rows,cols}=runs(placed,p.n);
  const conflicts=new Set(placed.filter(i=>p.trees.includes(i)||placed.some(j=>touch(i,j,p.n))||!p.trees.some(t=>cross(t,p.n).includes(i))));
- return {rows,cols,conflicts,won:placed.length===p.trees.length&&!conflicts.size&&equal(rows,p.rows)&&equal(cols,p.cols)&&canMatch(placed,p.trees,p.n)};
+ const competing=competingTents(placed,p.trees,p.n);
+ const excess=(counts,targets)=>new Set(counts.flatMap((count,i)=>count>targets[i]?[i]:[]));
+ return {rows,cols,conflicts,competing,overRows:excess(rows,p.rows),overCols:excess(cols,p.cols),
+  won:placed.length===p.trees.length&&!conflicts.size&&equal(rows,p.rows)&&equal(cols,p.cols)&&!competing.size};
 }
 export function tents(day){
  const n=6,cells=filled(n),rng=rngFor('tents:v1:'+day);
@@ -119,8 +164,9 @@ export function tents(day){
 export function starsCheck(p,marks){
  const placed=marks.flatMap((v,i)=>v===1?[i]:[]),{rows,cols}=runs(placed,p.n),regions=Array(p.n).fill(0);
  for(const i of placed)regions[p.zones[i]]++;
- const conflicts=new Set(placed.filter(i=>placed.some(j=>touch(i,j,p.n))||rows[Math.floor(i/p.n)]>2||cols[i%p.n]>2||regions[p.zones[i]]>2));
- return {rows,cols,regions,conflicts,won:!conflicts.size&&rows.every(n=>n===2)&&cols.every(n=>n===2)&&regions.every(n=>n===2)};
+ const touching=new Set(placed.filter(i=>placed.some(j=>touch(i,j,p.n))));
+ const conflicts=new Set(placed.filter(i=>touching.has(i)||rows[Math.floor(i/p.n)]>2||cols[i%p.n]>2||regions[p.zones[i]]>2));
+ return {rows,cols,regions,touching,conflicts,won:!conflicts.size&&rows.every(n=>n===2)&&cols.every(n=>n===2)&&regions.every(n=>n===2)};
 }
 export function starbattle(day){
  const n=8,cells=filled(n),rng=rngFor('starbattle:v1:'+day),choices=[];

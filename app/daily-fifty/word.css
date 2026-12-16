@@ -13,6 +13,8 @@
 .fifty-cross-clues .fifty-btn[aria-pressed=true] { border-color:currentColor; font-weight:700; }
 .fifty-cipher { display:flex; gap:.65rem .6rem; flex-wrap:wrap; }
 .fifty-cipher-word { display:flex; gap:2px; }
+.fifty-letter-keyboard button[data-used=true] { background:var(--panel); text-decoration:line-through; }
+.fifty-hunt-word { overflow-wrap:anywhere; }
 .fifty-word .fifty-cipher-cell { display:grid; justify-items:center; align-content:center; gap:0; min-height:44px; min-width:25px; padding:2px 3px; font-size:1rem; text-transform:uppercase; }
 .fifty-cipher-cell small { color:inherit; opacity:.72; line-height:1; font-size:.65rem; }
 .fifty-cipher-cell strong { font-size:1rem; line-height:1.2; }

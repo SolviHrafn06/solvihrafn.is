@@ -1,4 +1,4 @@
-import {wordQuestion} from './words.mjs';
+import {compoundQuestions,wordQuestion} from './words.mjs';
 import {makeRoute} from './routes.mjs';
 
 export function randomFor(key) {
@@ -191,8 +191,11 @@ function markGrid(id,r,is) {
   return {mode:'mark',size,tiles,clues,answer,note};
 }
 const tile=v=>v?'■':'·';
-export function puzzleFor(id,day,is=false){
+export function puzzleFor(id,day,is=false,legacy=false){
   const r=randomFor(id+' '+day);
+  if(id==='compound'&&!legacy&&day>='2026-12-17'){
+    return {mode:'quiz',questions:compoundQuestions(day,is,randomFor('compound:v2:'+is),r,shuffle)};
+  }
   const deeper=deepPuzzle(id,randomFor('play-v2:'+id+' '+day));
   if(deeper)return deeper;
   const mark=markGrid(id,r,is);

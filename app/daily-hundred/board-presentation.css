@@ -9,12 +9,12 @@
 .board-presentation .fifty-intro h1{font-size:clamp(2rem,5.4vw,3.45rem);letter-spacing:-.045em}
 .board-presentation .fifty-intro p{max-width:30ch}
 .board-presentation .fifty-intro time{font-variant-numeric:tabular-nums}
-.board-presentation :is(.route-round,.fresh-round){width:min(100%,30rem);margin-inline:auto;padding:0;background:none;border:0}
+.board-presentation :is(.route-round,.fresh-round,.arc-round){width:min(100%,30rem);margin-inline:auto;padding:0;background:none;border:0}
 .board-presentation .fifty-rules{width:min(100%,30rem);margin-inline:auto}
 @media(min-width:760px){
   .board-presentation{display:grid;grid-template-columns:minmax(13rem,1fr) minmax(0,30rem);grid-template-rows:auto 1fr;align-items:start;column-gap:clamp(2rem,7vw,5.25rem)}
   .board-presentation .fifty-intro{grid-area:1/1}
-  .board-presentation :is(.route-round,.fresh-round){grid-area:1/2/3/3}
+  .board-presentation :is(.route-round,.fresh-round,.arc-round){grid-area:1/2/3/3}
   .board-presentation .fifty-rules{grid-area:2/1;margin:0}
 }
 .board-readouts{display:flex;gap:clamp(1rem,5vw,2rem);flex-wrap:wrap;align-items:center;margin-bottom:.75rem}
@@ -49,7 +49,7 @@
 .fresh-laser [data-kind=crystal] .laser-icon{color:#d6bde3;fill:#74638b}
 .fresh-laser [data-kind=crystal][data-hot=true] .laser-icon{color:#ffdcaa;fill:#b87860}
 .fresh-laser [data-kind=entry] .laser-icon,.fresh-laser [data-kind=exit] .laser-icon{color:#bfd7ca}
-.board-presentation :is(.route-round,.fresh-round)>.fifty-actions{gap:.45rem;margin:1rem 0 0;padding:0;border:0}
+.board-presentation :is(.route-round,.fresh-round,.arc-round)>.fifty-actions{gap:.45rem;margin:1rem 0 0;padding:0;border:0}
 .board-presentation .fifty-actions button:is(.fifty-btn,.daily-give-up){min-height:44px;padding:.45rem .67rem;font-size:.83rem}
 .board-presentation .fifty-actions .daily-give-up{margin-inline-start:auto}
 .board-presentation :is(.hundred-status,.fresh-notice){font-size:.88rem;margin:.65rem 0;color:var(--ink)}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import {topics,triviaFor,triviaPoints} from './trivia-puzzles.mjs';
 
 test('all eight games have substantial bilingual banks with no duplicate answers',()=>{
@@ -42,6 +43,15 @@ test('UTC rounds are stable, contain no repeats from yesterday, and show exactly
       previous=new Set(questions.map(q=>q.answer.en));
     }
   }
+});
+
+test('Iceland Uncovered keeps the existing answer indices and plays eight repeat-free days',()=>{
+  const old=triviaFor('iceland-uncovered','2026-12-16');
+  assert.equal(createHash('sha256').update(JSON.stringify(old)).digest('hex'),'3922b9cd47a540a457c8eb6f08c1973b4580658334e67e7bedde69d4a3a70937');
+  const week=Array.from({length:8},(_,i)=>triviaFor('iceland-uncovered','2026-12-'+(17+i)));
+  assert.equal(new Set(week.flat().map(q=>q.answer.en)).size,40);
+  assert.ok(triviaFor('iceland-uncovered','2026-12-17',true).every(q=>topics['iceland-uncovered'].cards.some(card=>card.answer.en===q.answer.en)));
+  assert.ok(week[0].every(q=>!topics['iceland-uncovered'].cards.some(card=>card.answer.en===q.answer.en)));
 });
 
 test('a second clue trades away one point but never rewards an incorrect answer',()=>{

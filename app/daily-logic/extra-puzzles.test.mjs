@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dailyMaze,dailyPegs,mazeDirections,mazeTarget,pegCount,pegJumps,replayMaze,replayPegs} from './extra-puzzles.mjs';
+import {dailyMaze,dailyPegs,mazeDirections,mazeTarget,pegCount,pegJumps,pegLuck,replayMaze,replayPegs} from './extra-puzzles.mjs';
 const dateAt = i=>new Date(Date.UTC(2026,11,7+i)).toISOString().slice(0,10);
 test('daily mazes are connected, use reciprocal corridors and have a reachable goal',()=>{
   const distinct=new Set();
   for(let i=0;i<366;i++){
-    const day=dateAt(i), maze=dailyMaze(day);
+    const day=dateAt(i), maze=dailyMaze(day,1);
     distinct.add(maze.passages.join(','));
     const parent=new Map([[0,-1]]), queue=[0];
     for(const cell of queue) for(const d of mazeDirections) {
@@ -26,10 +26,29 @@ test('daily mazes are connected, use reciprocal corridors and have a reachable g
   }
   assert.ok(distinct.size>360);
 });
+test('13x13 mazes have loops and the stored route is a shortest one',()=>{
+  for(let i=0;i<366;i++){
+    const day=dateAt(i), maze=dailyMaze(day), S=maze.size;
+    assert.equal(S,13);
+    const dist=new Map([[0,0]]), queue=[0];
+    let openings=0;
+    for(const cell of queue) for(const d of mazeDirections) {
+      if(!(maze.passages[cell]&d.bit))continue;
+      openings++;
+      const next=mazeTarget(cell,d,S);
+      assert.ok(next>=0 && (maze.passages[next]&d.opposite), day);
+      if(!dist.has(next)){dist.set(next,dist.get(cell)+1);queue.push(next);}
+    }
+    assert.equal(queue.length,S*S);
+    assert.ok(openings/2>S*S-1, day);
+    assert.equal(maze.solution.length,dist.get(maze.goal));
+    assert.equal(replayMaze({moves:maze.solution},maze).won,true);
+  }
+});
 test('every generated peg board has a legal solution down to one peg',()=>{
   const distinct=new Set();
   for(let i=0;i<366;i++){
-    const day=dateAt(i), puzzle=dailyPegs(day);
+    const day=dateAt(i), puzzle=dailyPegs(day,1);
     distinct.add(puzzle.board);
     const n=pegCount(puzzle.board);
     assert.ok(n>=8&&n<=10,day);
@@ -41,4 +60,16 @@ test('every generated peg board has a legal solution down to one peg',()=>{
     }
   }
   assert.ok(distinct.size>300);
+});
+test('v2 peg boards have 11 to 13 pegs, a working answer and rarely fall to random play',()=>{
+  const distinct=new Set();
+  for(let i=0;i<120;i++){
+    const day=dateAt(i), puzzle=dailyPegs(day), n=pegCount(puzzle.board);
+    distinct.add(puzzle.board);
+    assert.ok(n>=11&&n<=13,day);
+    assert.equal(replayPegs({moves:puzzle.solution},puzzle.board).won,true,day);
+    assert.ok(pegLuck(puzzle.board)<0.05,day);
+  }
+  assert.ok(distinct.size>110);
+  assert.equal(pegLuck(1<<12),1);
 });

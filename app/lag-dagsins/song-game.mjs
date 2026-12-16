@@ -165,7 +165,8 @@ async function getJson(fetchImpl, path, signal) {
   return data;
 }
 
-export async function loadSong(key, { fetchImpl = fetch, signal, snapshot } = {}) {
+// pick: optional { track, year } to load a chosen Deezer track instead of the date's draw (used by the pin script).
+export async function loadSong(key, { fetchImpl = fetch, signal, snapshot, pick: chosen } = {}) {
   if (snapshot) {
     // Metadata and answer stay fixed; the provider's preview URL can expire.
     const track = await getJson(fetchImpl, `/track/${snapshot.id}`, signal).catch(error => {
@@ -175,7 +176,7 @@ export async function loadSong(key, { fetchImpl = fetch, signal, snapshot } = {}
     return { ...snapshot, date: key, preview: track?.preview || null, playable: Boolean(track?.readable),
       artistId: snapshot.artistId ?? track?.artist?.id };
   }
-  const pick = pickForDate(key);
+  const pick = chosen ?? pickForDate(key);
   let id = pick.track;
   if (!id) {
     const list = await getJson(fetchImpl, `/playlist/${pick.playlist}/tracks?index=${pick.index}&limit=1`, signal);

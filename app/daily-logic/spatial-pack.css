@@ -31,3 +31,7 @@
 }
 @keyframes spatial-bridge-in{from{opacity:0}to{opacity:1}}
 .spatial-giveup{margin-top:12px}
+.bridges-board[data-size="7"]{width:min(100%,430px)}
+.logic-panel .bridges-board[data-size="7"] .bridges-island{width:clamp(32px,9vw,44px);height:clamp(32px,9vw,44px)}
+.spatial-grid.mines-grid[data-size="8"]{grid-template-columns:repeat(8,minmax(0,1fr));max-width:420px;gap:2px}
+.logic-panel .mines-grid[data-size="8"] button{font-size:clamp(14px,4vw,21px)}

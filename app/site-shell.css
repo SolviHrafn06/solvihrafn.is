@@ -79,6 +79,16 @@
 .site-info h1 { font-size:clamp(2.25rem,6vw,4.3rem); letter-spacing:-.045em; }
 .site-info p { line-height:1.65; }
 .site-info a { text-decoration:underline; text-underline-offset:3px; }
+.game-note.wrap { width:min(65ch,var(--games-rail)); margin-block:28px 42px; line-height:1.6; }
+.game-note { padding-top:20px; border-top:1px solid var(--line); }
+.game-note h2 { font-size:1.35rem; letter-spacing:-.03em; margin-bottom:8px; }
+.game-note p { margin-bottom:4px; }
+.game-note a { display:inline-block; padding-block:10px; text-decoration:underline; text-underline-offset:4px; }
+.game-example { margin-block:16px 4px; padding:16px 16px 4px; border-radius:8px; background:var(--panel); }
+.game-example h3 { margin:0 0 8px; font:600 1.08rem/1.4 var(--display); }
+.game-example summary { cursor:pointer; padding-block:10px; font-weight:600; }
+.game-example details p { margin:0; padding-bottom:12px; }
+.game-example .example-diagram { font:600 1.15rem/1.6 var(--display); letter-spacing:.06em; }
 .skip:focus { z-index:100; }
 html { scroll-padding-top:calc(var(--games-header-size) + 10px); }
 @media (max-width:600px) { :root { --games-header-size:60px; } }
@@ -88,3 +98,4 @@ details.daily-game-guide { margin-block:20px 8px; padding-inline:12px; border:1p
 .daily-game-guide summary { padding-block:12px; min-height:44px; cursor:pointer; font-size:.875rem; font-weight:600; }
 .daily-game-guide summary:hover { text-decoration:underline; text-underline-offset:3px; }
 .daily-game-guide p { font-size:.875rem; line-height:1.5; margin:0 0 14px; color:var(--muted); }
+.site-info-consent { display:block; margin-block:4px 24px; min-height:44px; padding:8px 14px; border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--ink); font:inherit; cursor:pointer; }

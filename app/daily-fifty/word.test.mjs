@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import {alphabet,clean,crossword,cryptogram,cipherMove,wordHunt,huntPath,near,rebus,letterBox,validBoxWord} from './word.mjs';
 const locales=['en','is'];
 const day=n=>new Date(Date.UTC(2026,11,7+n)).toISOString().slice(0,10);
+test('a second cipher assignment cannot silently erase an earlier guess',()=>{
+ for(const locale of locales){
+   const p=cryptogram(day(9),locale);
+   const [a,b]=Object.keys(p.solution).filter(c=>c!==p.given);
+   const first=cipherMove({},a,p.solution[a],p);
+   assert.equal(cipherMove(first,b,p.solution[a],p),first);
+   const cleared=cipherMove(first,a,'',p);
+   assert.deepEqual(cipherMove(cleared,b,p.solution[a],p),{[b]:p.solution[a]});
+ }
+});
+test('letter box reports a broken chain or side rule before checking vocabulary',()=>{
+ for(const locale of locales){
+   const p=letterBox(day(9),locale),[a,b]=p.side.find(group=>group.length>1);
+   assert.equal(validBoxWord(a+b+a,[],p),'side');
+   assert.equal(validBoxWord(a+b+a,[b],p),'start');
+   assert.equal(validBoxWord(a+'zzzz',[],p),'letter');
+ }
+});
 
 test('across and down clues cover each board and point to legal letter strings',()=>{
  for(const l of locales)for(let n=0;n<8;n++){
@@ -52,6 +70,7 @@ test('word-hunt targets use only neighboring distinct tiles and every day can be
 test('rebus offers an authored answer and accepts accent-safe normalized entries',()=>{
  for(const l of locales)for(let n=0;n<12;n++){
    const p=rebus(day(n),l);
+   assert.ok(p.hint && !p.answers.some(a=>clean(p.hint).includes(clean(a))));
    assert.ok(p.tokens.length&&p.answers.every(a=>clean(a)));
    assert.ok(['stack','line','inside','small'].includes(p.mode));
  }

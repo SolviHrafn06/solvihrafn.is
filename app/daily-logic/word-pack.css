@@ -13,6 +13,5 @@
 .word-pack-trail li[aria-current] { font-weight:750; border-color:currentColor; }
 .word-pack-goal,.word-pack-trail li,.word-pack-bank button { text-transform:uppercase; letter-spacing:.03em; }
 .word-pack-bank button { min-height:44px; padding:4px 9px; font:inherit; color:inherit; background:var(--paper); border:1px solid var(--line); border-radius:5px; cursor:pointer; }
-.word-pack-bank button[data-legal] { border-color:currentColor; font-weight:650; }
 .word-pack-bank button:disabled { opacity:.5; cursor:default; }
 .word-pack summary { cursor:pointer; min-height:35px; align-content:center; }

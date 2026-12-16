@@ -150,7 +150,7 @@ function LadderPlay({day, locale}) {
       {puzzle.words.map(word => {
         const seen = path.includes(word);
         const legal = !seen && oneLetterApart(current, word);
-        return <button key={word} type="button" data-legal={legal || undefined} disabled={!ready || seen} onClick={() => {
+        return <button key={word} type="button" disabled={!ready || seen} onClick={() => {
           if (!legal) { setMessage(t('Þú mátt bara breyta einum staf.', 'Change exactly one letter.')); return; }
           update([...path, word], t('Núverandi orð: ', 'Current word: ') + word);
         }}>{word}</button>;

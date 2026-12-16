@@ -80,6 +80,59 @@ function fleetPuzzle(r){
   }
   throw Error('No fleet');
 }
+
+// v2 Hidden Fleet: five ships on 7x7, with only the given squares needed for one answer.
+export const fleetSize=7, fleetShips=[4,3,3,2,2];
+const fleetPlaces=Object.fromEntries([4,3,2].map(len=>[len,gridPlaces(fleetSize,len)]));
+export function fleetSolutions(counts,ships,water,limit=2){
+  const n=fleetSize,occ=new Uint8Array(n*n),rows=Array(n).fill(0),cols=Array(n).fill(0),wet=new Set(water);
+  let found=0,nodes=0;
+  const fits=cells=>{
+    const r=[...rows],c=[...cols];
+    return cells.every(i=>!occ[i]&&!wet.has(i)&&adjacent(i,n).every(j=>!occ[j])&&++r[Math.floor(i/n)]<=counts[Math.floor(i/n)]&&++c[i%n]<=counts[n+i%n]);
+  };
+  function place(k,from){
+    if(found>=limit)return;
+    if(++nodes>200000){found=limit;return;} // An exhausted budget counts as not unique.
+    if(k===fleetShips.length){if(rows.every((v,i)=>v===counts[i])&&cols.every((v,i)=>v===counts[n+i])&&ships.every(i=>occ[i]))found++;return;}
+    const list=fleetPlaces[fleetShips[k]],start=fleetShips[k-1]===fleetShips[k]?from:0;
+    for(let at=start;at<list.length&&found<limit;at++){
+      const cells=list[at];if(!fits(cells))continue;
+      for(const i of cells){occ[i]=1;rows[Math.floor(i/n)]++;cols[i%n]++;}
+      place(k+1,at+1);
+      for(const i of cells){occ[i]=0;rows[Math.floor(i/n)]--;cols[i%n]--;}
+    }
+  }
+  place(0,0);
+  return found;
+}
+function fleetPuzzleV2(r){
+  const n=fleetSize;
+  for(let tries=0;tries<200;tries++){
+    const taken=new Set();
+    for(const len of fleetShips){
+      const cells=shuffle(fleetPlaces[len],r).find(c=>c.every(i=>!taken.has(i)&&adjacent(i,n).every(j=>!taken.has(j))));
+      if(!cells)break;
+      cells.forEach(i=>taken.add(i));
+    }
+    if(taken.size!==14)continue;
+    const answer=[...taken].sort((a,b)=>a-b);
+    const counts=[...range(n).map(row=>answer.filter(i=>Math.floor(i/n)===row).length),...range(n).map(col=>answer.filter(i=>i%n===col).length)];
+    const clues=[],water=[];
+    for(const i of shuffle(range(n*n),r)){
+      if(fleetSolutions(counts,clues,water)===1)break;
+      (taken.has(i)?clues:water).push(i);
+    }
+    if(fleetSolutions(counts,clues,water)!==1)continue;
+    for(const list of [clues,water])for(let k=list.length-1;k>=0;k--){
+      const [cut]=list.splice(k,1);
+      if(fleetSolutions(counts,clues,water)!==1)list.splice(k,0,cut);
+    }
+    if(!clues.length)clues.push(sample(answer,r)); // One ship square to start from.
+    return {mode:'fleet',size:n,ships:fleetShips,answer,clues,water,counts};
+  }
+  throw Error('No fleet');
+}
 const portStart=p=>p<5?[-1,p,2]:p<10?[p-5,5,3]:p<15?[5,14-p,0]:[19-p,-1,1];
 const portExit=(r,c)=>r<0?c:c>4?r+5:r>4?14-c:19-r;
 export function beam(atoms,port){
@@ -137,13 +190,14 @@ function casePuzzle(r){
 const reversiDirections=[...steps,[-1,-1],[-1,1],[1,-1],[1,1]];
 export function reversible(board,at,side){
   if(board[at])return [];
+  const n=Math.sqrt(board.length);
   return reversiDirections.flatMap(([dr,dc])=>{
-    let i=cell(at,dr,dc,4), flips=[];
-    while(i>=0&&board[i]===-side){flips.push(i);i=cell(i,dr,dc,4);}
+    let i=cell(at,dr,dc,n), flips=[];
+    while(i>=0&&board[i]===-side){flips.push(i);i=cell(i,dr,dc,n);}
     return i>=0&&board[i]===side?flips:[];
   });
 }
-function reversiMoves(b,side){return range(16).filter(i=>reversible(b,i,side).length);}
+function reversiMoves(b,side){return range(b.length).filter(i=>reversible(b,i,side).length);}
 function place(b,i,s){const f=reversible(b,i,s);return b.map((v,j)=>j===i||f.includes(j)?s:v);}
 function endScore(b,s,passed=false){
   const legal=reversiMoves(b,s);
@@ -160,6 +214,36 @@ function reversiPuzzle(r){
     if(scores.length>=3&&scores[0][1]>scores[1][1])return {mode:'reversi',board,scores,answer:scores[0][0]};
   }
   throw Error('No Reversi endgame');
+}
+// Exact final disc margin for Black with both sides playing their best (alpha-beta).
+function reversiValue(b,s,alpha=-99,beta=99,passed=false){
+  const legal=reversiMoves(b,s);
+  if(!legal.length)return passed?b.reduce((a,v)=>a+v,0):reversiValue(b,-s,alpha,beta,true);
+  let best=s===1?-99:99;
+  for(const i of legal){
+    const v=reversiValue(place(b,i,s),-s,alpha,beta);
+    if(s===1){best=Math.max(best,v);alpha=Math.max(alpha,v);}else{best=Math.min(best,v);beta=Math.min(beta,v);}
+    if(alpha>=beta)break;
+  }
+  return best;
+}
+// v2: a 6x6 endgame with 8 empty squares, at least five moves, and a greedy move that is not the best one.
+function reversiPuzzleV2(r){
+  for(let tries=0;tries<400;tries++){
+    let board=range(36).map(i=>i===14||i===21?-1:i===15||i===20?1:0),side=1,stuck=false;
+    while(board.filter(v=>!v).length>8){
+      const legal=reversiMoves(board,side);
+      if(!legal.length){if(!reversiMoves(board,-side).length){stuck=true;break;}side=-side;continue;}
+      board=place(board,sample(legal,r),side);side=-side;
+    }
+    if(stuck||side!==1)continue;
+    const legal=reversiMoves(board,1);
+    if(legal.length<5)continue;
+    const greedy=legal.reduce((a,i)=>reversible(board,i,1).length>reversible(board,a,1).length?i:a);
+    const scores=legal.map(i=>[i,reversiValue(place(board,i,1),-1)]).sort((a,b)=>b[1]-a[1]);
+    if(scores[0][1]>scores[1][1]&&greedy!==scores[0][0])return {mode:'reversi',size:6,board,scores,answer:scores[0][0]};
+  }
+  return reversiPuzzle(r);
 }
 export const boxEdges=[
   ...range(9).map(i=>({x:i%3,y:Math.floor(i/3),v:false})),
@@ -209,7 +293,9 @@ function boxesPuzzle(r){
   }
   throw Error('No dots and boxes');
 }
-export function arcadePuzzle(id,day){
+export function arcadePuzzle(id,day,version=2){
+  if(id==='hidden-fleet'&&version===2)return fleetPuzzleV2(randomFor('hidden-fleet-v2:'+day));
+  if(id==='corner-tactics'&&version===2)return reversiPuzzleV2(randomFor('corner-tactics-v2:'+day));
   const r=randomFor(id+':'+day);
   switch(id){
     case 'museum-heist': return motionPuzzle(r,'heist');

@@ -1,0 +1,23 @@
+// Production Worker for solvihrafn.is. Build with `node cloudflare/build-preview.mjs --production` first.
+// No route or custom domain here on purpose: attach solvihrafn.is in the dashboard at cutover (that changes DNS).
+// Copy to wrangler.production.local.jsonc (ignored) and put the real D1 database ID there before deploying.
+{
+  "name": "solvihrafn",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "SITE_ENV": "production" },
+  "assets": {
+    "directory": "../out",
+    "binding": "ASSETS",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/admin", "/admin/*", "/api/game-settings/*"]
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "solvihrafn",
+    "database_id": "00000000-0000-0000-0000-000000000000"
+  }]
+}

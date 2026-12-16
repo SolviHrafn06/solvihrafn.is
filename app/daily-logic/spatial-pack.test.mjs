@@ -5,7 +5,7 @@ const days=Array.from({length:180},(_,i)=>new Date(Date.UTC(2026,11,5+i)).toISOS
 test('all minefields have a safe zero and a no-guess solution',()=>{
  const distinct=new Set();
  for(const day of days){
-  const p=dailyMines(day);
+  const p=dailyMines(day,1);
   assert.equal(p.mines.length,6);assert.equal(new Set(p.mines).size,6);
   assert.equal(p.clues[p.start],0);assert.ok(!p.mines.includes(p.start));
   assert.ok(around(p.start).every(i=>!p.mines.includes(i)));
@@ -14,8 +14,23 @@ test('all minefields have a safe zero and a no-guess solution',()=>{
  }
  assert.ok(distinct.size>175);
 });
+test('8x8 minefields need deduction after the opening and never need a guess',()=>{
+ const distinct=new Set();
+ for(const day of days){
+  const p=dailyMines(day);
+  assert.equal(p.size,8);assert.equal(new Set(p.mines).size,12);
+  assert.equal(p.clues[p.start],0);
+  assert.ok(around(p.start,8).every(i=>!p.mines.includes(i)));
+  assert.equal(deduceMines(p),true);
+  assert.ok(replayMines(p,[[p.start,'open']]).open.length<=0.45*52, day);
+  const safe=Array.from({length:64},(_,i)=>i).filter(i=>!p.mines.includes(i));
+  assert.equal(replayMines(p,[[p.start,'open'],...safe.map(i=>[i,'open'])]).won,true);
+  distinct.add([...p.mines].sort().join(','));
+ }
+ assert.ok(distinct.size>175);
+});
 test('mines requires the safe opening, protects flagged cells, and detects a loss',()=>{
- const p=dailyMines(days[0]), mine=p.mines[0];
+ const p=dailyMines(days[0],1), mine=p.mines[0];
  assert.equal(replayMines(p,[[mine,'open']]).open.length,0);
  assert.equal(replayMines(p,[[p.start,'open'],[mine,'flag'],[mine,'open']]).lost,false);
  assert.equal(replayMines(p,[[p.start,'open'],[mine,'open']]).lost,true);
@@ -44,6 +59,9 @@ test('bridge puzzles have one connected solution and support one or two bridges'
   assert.equal(bridgeState(p,p.answer).won,true);
   assert.equal(replayBridges(p,p.answer.flatMap((n,i)=>Array(n).fill(i))).won,true);
   distinct.add(JSON.stringify([p.points,p.answer]));
+  assert.equal(p.size,7);assert.ok(p.points.length>=10);
+  const old=dailyBridges(day,1);
+  assert.equal(old.size,undefined);assert.equal(countBridges(old),1);
  }
  assert.ok(distinct.size>140);
 });

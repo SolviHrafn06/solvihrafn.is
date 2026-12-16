@@ -23,17 +23,17 @@ export function rotatePipe(bits, turns=1) {
 export const pipeBoard=(puzzle, rotations)=>puzzle.tiles.map((tile,i)=>rotatePipe(tile, rotations[i] ?? 0));
 export function pipeFlow(board,source) {
   const wet=new Set([source]), stack=[source];
-  let leaks=0;
+  const leaks=[];
   for(let i=0;i<stack.length;i++) {
     const at=stack[i];
     for(let dir=0;dir<4;dir++) {
       if(!(board[at]&(1<<dir))) continue;
       const next=neighbor(at,dir,pipeWidth);
-      if(next<0 || !(board[next] & (1<<((dir+2)%4)))) {leaks++;continue;}
+      if(next<0 || !(board[next] & (1<<((dir+2)%4)))) {leaks.push({at,dir});continue;}
       if(!wet.has(next)){wet.add(next);stack.push(next);}
     }
   }
-  return {wet, won:!leaks && wet.size===board.length};
+  return {wet,leaks,won:!leaks.length && wet.size===board.length};
 }
 export function pipes(day) {
   const random=rng(day+'pipes'),source=12,answer=Array(pipeWidth*pipeWidth).fill(0);
@@ -78,6 +78,16 @@ export function warehouseMove(puzzle,state,dir) {
   return {player:next,boxes:state.boxes.map(at=>at===next?beyond:at)};
 }
 export const warehouseWon=(p,s)=>p.goals.every(i=>s.boxes.includes(i));
+// Work backwards from goals. Ignore other crates so only permanent traps are flagged.
+export function crateDestinations(p){
+  const reachable=new Set(p.goals);
+  const floor=i=>i>=0&&!p.walls.includes(i);
+  for(const target of reachable)for(let d=0;d<4;d++){
+    const from=neighbor(target,d,warehouseWidth,warehouseHeight);
+    if(floor(from)&&floor(neighbor(from,d,warehouseWidth,warehouseHeight)))reachable.add(from);
+  }
+  return reachable;
+}
 export function warehouse(day) {
   const random=rng(day+'warehouse'), interior=range(42).filter(i=>i%7>0&&i%7<6&&i>=7&&i<35);
   let best=null;
@@ -113,7 +123,16 @@ export function warehouse(day) {
     }
     if(displaced===3&&trail.length>=28)break;
   }
-  if(best)return best;
+  if(best){
+    // The reversed walk can include steps after the final push.
+    let state=best.initial;
+    const finish=best.solution.findIndex(d=>{
+      state=warehouseMove(best,state,d);
+      return warehouseWon(best,state);
+    });
+    if(finish>=0)best.solution.length=finish+1;
+    return best;
+  }
   const walls=range(42).filter(i=>!interior.includes(i)),goals=[17],initial={player:15,boxes:[16]};
   return {walls,goals,initial,solution:[1]};
 }
@@ -133,6 +152,7 @@ export function rotateShape(points,turns){
 }
 const shapeKey=points=>origin(points).map(p=>p.join(',')).sort().join(';');
 export const sameShape=(a,b)=>shapeKey(a)===shapeKey(b);
+export const turnsToFit=(shape,slot)=>range(4).find(turn=>sameShape(rotateShape(shape,turn),slot));
 const edges=polygon=>polygon.map((p,i)=>[p,polygon[(i+1)%polygon.length]]);
 function overlap(a,b) {
   return edges(a).concat(edges(b)).every(([[x,y],[u,v]])=>{

@@ -39,6 +39,79 @@ const words = {
   ],
 };
 
+// Added after 2026-12-16. Earlier dates keep the original lists so saved rounds still match.
+const moreWords = {
+  en: [
+    ['anchor', 'Dropped from a ship to hold it in place'], ['basket', 'A woven container for a picnic'], ['candle', 'A wax stick with a wick'],
+    ['donkey', 'A long-eared relative of the horse'], ['falcon', 'A very fast bird of prey'], ['garlic', 'A strong-smelling bulb used in cooking'],
+    ['helmet', 'It protects your head on a bike'], ['island', 'Land with water all around it'], ['jacket', 'A short coat'],
+    ['kettle', 'You boil water in it'], ['ladder', 'You climb its rungs to reach the roof'], ['magnet', 'It pulls iron towards it'],
+    ['napkin', 'You wipe your mouth with it at dinner'], ['orange', 'A citrus fruit and a colour'], ['parrot', 'A colourful bird that can copy speech'],
+    ['rabbit', 'A burrowing animal with long ears'], ['saddle', 'The seat on a horse'], ['turnip', 'A round root vegetable'],
+    ['velvet', 'A soft fabric with a short, thick pile'], ['walnut', 'A nut with a wrinkled shell'], ['bridge', 'It carries a road across a river'],
+    ['cactus', 'A spiny desert plant'], ['dragon', 'A fire-breathing beast of legend'], ['jungle', 'A thick tropical forest'],
+    ['marble', 'A small glass ball, or a polished stone'], ['pencil', 'A writing tool with graphite inside'], ['rocket', 'It launches spacecraft'],
+    ['spider', 'It spins a web'], ['violin', 'A string instrument held under the chin'], ['window', 'A pane of glass in a wall'],
+    ['wizard', 'A magician in a fairy tale'], ['yogurt', 'A thick food made from fermented milk'], ['beach', 'A sandy strip by the sea'],
+    ['cloud', 'It floats in the sky and can bring rain'], ['daisy', 'A small white flower with a yellow centre'], ['frost', 'Ice crystals on a cold morning'],
+    ['grape', 'Wine is made from this fruit'], ['house', 'A building where people live'], ['igloo', 'A dome made of snow blocks'],
+    ['juice', 'A drink squeezed from fruit'], ['koala', 'An Australian animal that eats eucalyptus'], ['llama', 'A woolly animal from the Andes'],
+    ['mango', 'A sweet tropical fruit with a large stone'], ['nurse', 'Cares for patients in a hospital'], ['ocean', 'The Atlantic is one'],
+    ['pizza', 'Flat dough baked with toppings'], ['queen', 'A female monarch'], ['river', 'Fresh water flowing to the sea'],
+    ['snake', 'A reptile with no legs'], ['train', 'It runs on rails'], ['uncle', 'Your parent’s brother'],
+    ['bacon', 'Salty strips of cured pork'], ['camel', 'A desert animal with one or two humps'], ['puppy', 'A young dog'],
+    ['kayak', 'A narrow boat paddled with a double blade'], ['lunch', 'The meal in the middle of the day'], ['medal', 'A prize hung around a winner’s neck'],
+    ['novel', 'A long work of fiction'], ['onion', 'A vegetable that can make you cry'], ['radio', 'A device for listening to broadcasts'],
+    ['salad', 'A cold dish of leaves and vegetables'], ['tooth', 'Something a dentist checks'], ['world', 'The whole Earth'],
+    ['yacht', 'A sailing boat for leisure'], ['berry', 'A small juicy fruit like a blueberry'], ['chair', 'A seat with four legs and a back'],
+    ['dance', 'Moving to music'], ['fence', 'A barrier around a garden'], ['ghost', 'A spooky spirit'],
+    ['jelly', 'A wobbly dessert'], ['knife', 'A cutting tool at the dinner table'], ['mouse', 'A small rodent, or a computer pointer'],
+    ['sheep', 'An animal that gives wool'], ['thumb', 'The short, thick finger'], ['vowel', 'A, E, I, O or U'],
+    ['waltz', 'A ballroom dance in three-four time'], ['bench', 'A long seat in a park'], ['crane', 'A tall machine that lifts heavy loads'],
+    ['flame', 'The bright part of a fire'], ['globe', 'A round map of the Earth'], ['jewel', 'A precious stone'],
+    ['lemur', 'A primate from Madagascar with a ringed tail'], ['nutmeg', 'A spice grated from a hard seed'], ['pepper', 'A spice that can make you sneeze'],
+    ['squid', 'A sea animal with ten arms'], ['tennis', 'A racket sport played over a net'], ['attic', 'The room under the roof'],
+    ['puzzle', 'Something to solve, like this game'], ['castle', 'A fortress with towers and walls'], ['meadow', 'A field of grass and wildflowers'],
+    ['hammer', 'A tool for hitting nails'], ['button', 'It fastens your shirt'], ['carrot', 'An orange root vegetable'],
+    ['dolphin', 'A clever sea mammal that clicks and whistles'], ['feather', 'Birds are covered in these'], ['blanket', 'A warm cover for a bed'],
+    ['thunder', 'The rumble after lightning'], ['compass', 'It points north'], ['lantern', 'A lamp with a protective case'],
+  ],
+  is: [
+    ['bátur', 'Lítið fley sem flýtur á vatni'], ['bíll', 'Farartæki á fjórum hjólum'], ['hestur', 'Dýr sem getur farið á tölti'],
+    ['kisa', 'Gæludýr sem malar'], ['hundur', 'Gæludýr sem geltir'], ['kind', 'Dýr sem gefur ull'],
+    ['lundi', 'Sjófugl með litríkan gogg'], ['þorskur', 'Algengur nytjafiskur við Ísland'], ['eldfjall', 'Fjall sem getur gosið'],
+    ['goshver', 'Hver sem þeytir vatni hátt upp í loftið'], ['rigning', 'Vatn sem fellur úr skýjunum'], ['snjór', 'Hvít úrkoma á veturna'],
+    ['vindur', 'Loft á hreyfingu'], ['tungl', 'Lýsir upp næturhimininn og breytir um lögun'], ['stjarna', 'Lýsandi punktur á næturhimni'],
+    ['þoka', 'Ský sem liggur niðri við jörð'], ['fjall', 'Hátt landsvæði með tindi'], ['fjara', 'Ströndin þegar sjórinn hefur dregið sig til baka'],
+    ['kirkja', 'Hús þar sem messað er'], ['skóli', 'Þangað fara börn til að læra'], ['bókasafn', 'Þar færðu bækur lánaðar'],
+    ['penni', 'Skriffæri með bleki'], ['blýantur', 'Skriffæri sem má stroka út'], ['skæri', 'Áhald með tveimur blöðum sem klippir'],
+    ['lykill', 'Hann opnar lás'], ['gluggi', 'Gler í vegg sem hleypir birtu inn'], ['hurð', 'Þú opnar hana til að ganga inn í herbergi'],
+    ['koddi', 'Mjúkur púði undir höfuðið í rúminu'], ['sæng', 'Hlý ábreiða í rúmi'], ['spegill', 'Þú sérð sjálfan þig í honum'],
+    ['lampi', 'Ljósgjafi á borði'], ['kerti', 'Vax með kveik sem logar'], ['eldavél', 'Tæki með hellum sem þú eldar á'],
+    ['ísskápur', 'Heldur matnum köldum'], ['brauð', 'Bakað úr hveiti og geri'], ['ostur', 'Unninn úr mjólk og oft skorinn í sneiðar'],
+    ['epli', 'Rauður eða grænn ávöxtur sem vex á tré'], ['banani', 'Gulur ávöxtur sem þú afhýðir'], ['gulrót', 'Appelsínugult rótargrænmeti'],
+    ['kartafla', 'Hnýði sem er oft soðið og borðað með fiski'], ['laukur', 'Grænmeti sem fær þig til að tárast'], ['súpa', 'Heitur réttur sem þú borðar með skeið'],
+    ['kaka', 'Sætt bakkelsi í afmælum'], ['rjómi', 'Feitasti hluti mjólkurinnar, oft þeyttur'], ['skyr', 'Íslensk mjólkurafurð, oft borðuð með bláberjum'],
+    ['pylsa', 'Oft borin fram í brauði með sinnepi'], ['vatn', 'Glær drykkur úr krananum'], ['sokkur', 'Fer á fótinn undir skónum'],
+    ['skór', 'Fer á fótinn þegar þú ferð út'], ['buxur', 'Flík með tveimur skálmum'], ['peysa', 'Hlý flík, oft prjónuð úr ull'],
+    ['trefill', 'Langur klútur um hálsinn'], ['vettlingur', 'Hlý flík á höndina þar sem þumallinn er sér'], ['regnhlíf', 'Þú heldur henni yfir höfðinu í rigningu'],
+    ['hjól', 'Farartæki með pedölum'], ['flugvél', 'Flytur farþega milli landa í lofti'], ['lest', 'Farartæki sem ekur á teinum'],
+    ['skip', 'Stórt farartæki á hafinu'], ['strætó', 'Gulur vagn sem stoppar á biðstöðvum'], ['fiðla', 'Strengjahljóðfæri sem er leikið á með boga'],
+    ['söngur', 'Tónlist sem kemur úr munninum'], ['dans', 'Hreyfing í takt við tónlist'], ['leikhús', 'Þar standa leikarar á sviði'],
+    ['fótbolti', 'Íþrótt þar sem aðeins markmaðurinn má nota hendurnar'], ['sund', 'Íþrótt sem er stunduð í laug'], ['skíði', 'Þú rennir þér á þeim niður brekku'],
+    ['tjald', 'Svefnstaður úr dúk í útilegu'], ['kort', 'Mynd af landi sem hjálpar þér að rata'], ['áttaviti', 'Hann vísar í norður'],
+    ['tönn', 'Tannlæknir gerir við hana'], ['auga', 'Þú sérð með því'], ['eyra', 'Þú heyrir með því'],
+    ['hönd', 'Á henni eru fimm fingur'], ['fótur', 'Þú stendur á honum'], ['köttur', 'Dýr sem veiðir mýs'],
+    ['refur', 'Eina landspendýrið sem var á Íslandi áður en menn komu'], ['hreindýr', 'Dýr með horn sem lifir á Austurlandi'], ['kría', 'Fugl sem goggar í höfuð þeirra sem koma nálægt hreiðrinu'],
+    ['hrafn', 'Stór svartur fugl'], ['kónguló', 'Hún spinnur vef'], ['fiðrildi', 'Skordýr með litríka vængi'],
+    ['býfluga', 'Hún býr til hunang'], ['blóm', 'Það vex og ilmar, til dæmis rós'], ['mosi', 'Mjúkur gróður sem þekur hraunið'],
+    ['eldur', 'Logar og gefur hita'], ['sjór', 'Saltvatnið sem umlykur Ísland'], ['bréf', 'Skrifað á pappír og sent í umslagi'],
+    ['sími', 'Tæki sem þú hringir úr'], ['tölva', 'Tæki með lyklaborði og skjá'], ['myndavél', 'Hún tekur myndir'],
+    ['veski', 'Geymir peninga og kort'], ['kóróna', 'Konungur ber hana á höfðinu'], ['drottning', 'Kona sem ríkir yfir landi'],
+    ['riddari', 'Hermaður á hesti í brynju, og líka taflmaður'], ['dreki', 'Ævintýravera sem spýr eldi'], ['norn', 'Kona í ævintýrum sem kann að galdra'],
+  ],
+};
+
 const ladders = {
   en: [
     'cold cord card ward warm | word worm core care ware',
@@ -65,6 +138,43 @@ const ladders = {
     'bera vera vara fara | bora pera sara',
   ],
 };
+const moreLadders = {
+  en: [
+    'bake bike like line fine fire | bale lake lime file fame',
+    'wind wine mine mile mild | wide wild mind mint wire',
+    'rain gain gait wait want | ruin pain main went wart',
+    'sand band bend bead bear | send said head beer hand',
+    'milk mile mole hole hold | mill silk male hale bold',
+    'tree free flee fled feed seed | fret flea feel weed',
+    'rose rise wise wide hide | nose rope ride hire wire',
+    'boat coat cost most mist | goat moat cast mast mint',
+    'hand hard card cord word | band land herd ward lord',
+    'pig big bag bat cat | peg bog rag rat cot',
+    'sun son sin pin pen | run fun tin ten pan',
+    'hot hit sit sip sap | hat pot pit tip lap',
+    'rock sock sick silk sill | rack lock sack sulk mill',
+    'kite bite bile bale ball | bike mile tale bell',
+    'leaf loaf load road roam | lead leak toad roar foal',
+    'ring rang rank tank talk | sing king sang tack walk',
+    'love live line lane land | dove lore life lone sand',
+    'star scar scan span spin | stir sour scab spit spun',
+  ],
+  is: [
+    'rós rás rán ráð | bás lán ból sól',
+    'bær bar bað bak | tak hár bál',
+    'gata gáta láta lána | gæta máta bata lata',
+    'vika vita lita lifa | rita líta vina hita',
+    'saga sala hala hola | mala gala dala hana',
+    'vín vík vök rök | sín rík lík sök',
+    'list last lest gest | fast gist mest',
+    'gull full fall fell | bull ball',
+  ],
+};
+const legacy = day => day <= '2026-12-16';
+const pool = (base, more, day, locale) => {
+  const list = base[locale] ?? base.is;
+  return legacy(day) ? list : [...list, ...(more[locale] ?? more.is)];
+};
 
 export function normalizeWord(text) {
   return String(text).trim().normalize('NFC').toLowerCase();
@@ -78,7 +188,7 @@ function index(n, length) {
 }
 
 export function dailyWords(day, locale, id) {
-  const list = words[locale] ?? words.is;
+  const list = pool(words, moreWords, day, locale);
   const offset = id === 'scrambles' ? 0 : Math.floor(list.length / 2);
   const start = dayNumber(day) * 3 + offset;
   const next = dailyRandom(day, id + ':' + locale + ':v1');
@@ -127,7 +237,7 @@ export function shortestLadder(start, goal, words) {
 }
 
 export function dailyLadder(day, locale) {
-  const deck = ladders[locale] ?? ladders.is;
+  const deck = pool(ladders, moreLadders, day, locale);
   const n = dayNumber(day);
   const entry = deck[index(n, deck.length)];
   const [main, extras] = entry.split(' | ').map(group=>group.split(' '));

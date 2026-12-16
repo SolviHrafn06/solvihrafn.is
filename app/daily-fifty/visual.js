@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCopy } from '../site-locale';
 import { GiveUp, NextDaily, SolutionReveal } from '../daily-ui';
 import { useDailyRound } from './shared.js';
@@ -39,7 +39,13 @@ function Jigsaw({ id, day }) {
     const next = [...parts];
     [next[index], next[picked]] = [next[picked], next[index]];
     select(null);
-    save({parts: next, moves: value.moves + 1}, next.every((part, i) => part === i) ? 'solved' : 'started');
+    save({parts: next, moves: value.moves + 1,lastSwap:[index,picked]}, next.every((part, i) => part === i) ? 'solved' : 'started');
+  }
+  function undoSwap(){
+    const [a,b]=value.lastSwap,next=[...parts];
+    [next[a],next[b]]=[next[b],next[a]];
+    select(null);
+    save({parts:next,moves:value.moves-1});
   }
   return <div className="fifty-panel visual-game">
     <div className="visual-board visual-jigsaw" aria-label={t('Myndpúsl', 'Jigsaw board')}>
@@ -49,8 +55,10 @@ function Jigsaw({ id, day }) {
       </button>)}
     </div>
     <p role="status">{picked !== null ? t('Veldu annan bút til að skipta á þeim.', 'Choose a second tile to swap them.')
-      : value.moves + ' ' + t('skipti', value.moves === 1 ? 'swap' : 'swaps')}</p>
+      : value.moves + ' ' + t('skipti', value.moves === 1 ? 'swap' : 'swaps')}
+      {!locked&&<> · {parts.filter((tile,i)=>tile===i).length}/{parts.length} {t('á réttum stað','in place')}</>}</p>
     {!locked && <div className="fifty-actions">
+      <button type="button" className="fifty-btn" disabled={!value.lastSwap} onClick={undoSwap}>{t('Afturkalla síðustu skipti','Undo last swap')}</button>
       <GiveUp onConfirm={() => { select(null); setGaveUp(true); save(value, 'ended'); }}/>
     </div>}
     <Result id={id} status={status} gaveUp={gaveUp}>
@@ -107,6 +115,7 @@ function Spot({ id, day }) {
 
 function Memory({ id, day }) {
   const t = useCopy(), pattern = sequence(day);
+  const pad=useRef(null);
   const { value, status, ready, save } = useDailyRound(id, day, { reached: 2, mistakes: 0 });
   const [phase, setPhase] = useState('idle');
   const [cue, setCue] = useState(null);
@@ -136,6 +145,7 @@ function Memory({ id, day }) {
   if (!ready) return null;
   function watch() {
     if (locked || phase === 'watch') return;
+    pad.current?.focus();
     if (status === 'new') save(value, 'started');
     setEntered([]);
     setNote('');
@@ -146,7 +156,8 @@ function Memory({ id, day }) {
     if (pattern[entered.length] !== index) {
       save({ ...value, mistakes: value.mistakes + 1 }, 'started');
       setPhase('idle');
-      setNote('wrong');
+      setNote(t(`Skref ${entered.length+1} · Þú valdir ${index+1}. Rétt tala var ${pattern[entered.length]+1}.`,
+        `Step ${entered.length+1} · You chose ${index+1}. The number was ${pattern[entered.length]+1}.`));
       return;
     }
     const next = [...entered, index];
@@ -159,15 +170,17 @@ function Memory({ id, day }) {
   }
   return <div className="fifty-panel visual-game">
     <p>{t('Lengd raðar: ', 'Sequence length: ')}<b>{length}/{pattern.length}</b></p>
-    <div className="visual-memory" aria-label={t('Talnaborð', 'Number pad')}>
+    <div className="visual-memory" ref={pad} role="group" tabIndex={0} aria-label={t('Talnaborð', 'Number pad')}
+      onKeyDown={e=>{
+        if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-9]$/.test(e.key))guess(Number(e.key)-1);
+      }}>
       {Array.from({length:9},(_,i) => <button type="button" key={i} className={cue === i ? 'is-cue' : undefined}
         aria-disabled={phase !== 'repeat' || locked} onClick={() => guess(i)}>{i+1}</button>)}
     </div>
     <p role="status" className="visual-memory-status">{locked ? '' : phase === 'watch' ? (cue === null ? t('Fylgstu með…', 'Watch…') : t('Númer ', 'Number ') + (cue+1))
       : phase === 'repeat' ? t('Endurtaktu röðina: ', 'Repeat the sequence: ') + entered.length + '/' + length
-      : note === 'wrong' ? t('Ekki rétt röð. Prófaðu aftur.', 'Not quite. Try the same sequence again.')
       : note === 'good' ? t('Rétt! Nú bætist ein tala við.', 'Right! The next sequence adds one number.')
-      : t('Sjáðu röðina og sláðu hana svo inn.', 'Watch the sequence, then enter it from memory.')}</p>
+      : note||t('Sjáðu röðina og sláðu hana svo inn.', 'Watch the sequence, then enter it from memory.')}</p>
     {!locked && <div className="fifty-actions">
       <button type="button" className="fifty-btn" onClick={watch} disabled={phase === 'watch'}>{phase === 'repeat'
         ? t('Sjá aftur', 'Watch again') : t('Sýna röð', 'Show sequence')}</button>

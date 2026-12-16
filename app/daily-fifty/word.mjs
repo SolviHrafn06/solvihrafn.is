@@ -65,10 +65,8 @@ export function cipherMove(mapping, tile, letter, puzzle) {
   if (!Object.hasOwn(puzzle.solution,tile)||tile===puzzle.given||letter===puzzle.solution[puzzle.given]) return mapping;
   const next={...mapping};
   if (!letter) delete next[tile];
-  else {
-    for(const key of Object.keys(next)) if(next[key]===letter) delete next[key];
-    next[tile]=letter;
-  }
+  else if(Object.values(mapping).includes(letter))return mapping;
+  else next[tile]=letter;
   return next;
 }
 
@@ -131,7 +129,7 @@ const rebuses = {
     ['stack',['WEATHER','ME'],['under the weather']],
   ],
   is:[
-    ['stack',['ÉG','VEÐUR'],['undir veðrinu']],
+    ['stack',['VEÐUR','ÉG'],['undir veðrinu']],
     ['line',['ORÐ','ÉG','ORÐ'],['á milli orða','milli orða']],
     ['stack',['HUGUR','EFNI'],['hugur yfir efni']],
     ['inside',['KASSI'],['kassi í kassa','kassi innan í kassa']],
@@ -145,8 +143,35 @@ const rebuses = {
 };
 export function rebus(day,locale) {
   const [mode,tokens,answers]=byDay(rebuses[locale],day);
-  return {mode,tokens,answers};
+  return {mode,tokens,answers,hint:byDay(rebusHints[locale],day)};
 }
+
+const rebusHints={
+  en:[
+    'Where is the head in relation to the heels?',
+    'Count the cycles. Think of a vehicle with that many wheels.',
+    'Which word is above the other? Think of willpower.',
+    'Where does the verb sit relative to the two identical words?',
+    'The frame matters. Where is the thought happening?',
+    'Say the letters aloud. Think of two people agreeing.',
+    'Notice the size of the type. Where might you find hidden conditions?',
+    'Which word separates the two people? Think of a secret.',
+    'What container could hold the liquid in the frame?',
+    'Where am I in relation to the weather? Think of feeling ill.',
+  ],
+  is:[
+    'Hvar er ég miðað við veðrið? Hugsaðu um veikindi.',
+    'Hvað stendur sitt hvorum megin við mig?',
+    'Hvort er ofar, hugurinn eða efnið?',
+    'Ramminn er líka hluti af myndinni. Hvað er inni í honum?',
+    'Hvar situr litla dýrið?',
+    'Hvort er ofar, höfuðið eða hælarnir?',
+    'Hvað stendur á milli okkar? Hugsaðu um leyndarmál.',
+    'Hvað gæti geymt vökvann innan rammans?',
+    'Hvar stend ég miðað við tréð?',
+    'Hvar er sögnin miðað við línurnar tvær?',
+  ],
+};
 
 const boxes = {
   en:[
@@ -179,10 +204,10 @@ export function letterBox(day,locale) {
   return {solution,side,sideOf,words:new Set([...solution,...extras[locale].split(' ')])};
 }
 export function validBoxWord(word,chain,puzzle) {
-  if (word.length<3||!puzzle.words.has(word)) return 'word';
-  if (chain.includes(word)) return 'duplicate';
   if (chain.length&&chain.at(-1).at(-1)!==word[0]) return 'start';
   if ([...word].some(letter=>!Object.hasOwn(puzzle.sideOf,letter))) return 'letter';
   if ([...word].some((letter,i)=>i&&puzzle.sideOf[letter]===puzzle.sideOf[word[i-1]])) return 'side';
+  if (word.length<3||!puzzle.words.has(word)) return 'word';
+  if (chain.includes(word)) return 'duplicate';
   return '';
 }

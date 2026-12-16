@@ -1,0 +1,32 @@
+# Weekly: pin the next weeks of Lag dagsins songs and open a pull request for review. Nothing reaches main without a merge.
+# Needs Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+name: Pin daily songs
+on:
+  schedule:
+    - cron: '0 12 * * 1' # Mondays 12:00 UTC (Icelandic time)
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/pin-daily-songs.mjs
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet -- app/lag-dagsins/daily-songs.json && { echo "Nothing new to pin."; exit 0; }
+          branch="pin-daily-songs/$(date -u +%F)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "Pin upcoming daily songs" -- app/lag-dagsins/daily-songs.json
+          git push -u origin "$branch"
+          gh pr create --base main --head "$branch" --title "Pin upcoming daily songs" \
+            --body "Weekly run of scripts/pin-daily-songs.mjs. Only app/lag-dagsins/daily-songs.json changes."

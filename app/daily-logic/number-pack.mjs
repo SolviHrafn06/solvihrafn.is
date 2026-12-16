@@ -59,11 +59,34 @@ export function balanceSolutions(values, target) {
   return sets;
 }
 export function balanceWon(puzzle, selected) {
-  return Array.isArray(selected) && selected.length === 4 && new Set(selected).size === 4 &&
-    selected.every(i => Number.isInteger(i) && i >= 0 && i < 8) &&
+  const n = puzzle.values.length, size = puzzle.size ? selected?.length : 4;
+  return Array.isArray(selected) && selected.length === size && size > 0 && size < n && new Set(selected).size === size &&
+    selected.every(i => Number.isInteger(i) && i >= 0 && i < n) &&
     sum(selected.map(i => puzzle.values[i])) === puzzle.target;
 }
-export function balancePuzzle(day) {
+// Every subset of values adding to target (an answer and its mirror both count).
+export function balanceSplits(values, target, limit = Infinity) {
+  const sets = [];
+  for (let m = 1; m < (1 << values.length) - 1 && sets.length < limit; m++) {
+    let total = 0;
+    for (let i = 0; i < values.length; i++) if ((m >>> i) & 1) total += values[i];
+    if (total === target) sets.push(range(values.length).filter(i => (m >>> i) & 1));
+  }
+  return sets;
+}
+// v2: ten numbers from 11 to 99, sides of any size, one split. Saves from before v2 keep v1.
+export function balancePuzzle(day, version = 2) {
+  if (version !== 2) return balancePuzzleV1(day);
+  const random = randomFor('balance-v2', day), pool = range(89).map(i => i + 11);
+  for (let tries = 0; tries < 2000; tries++) {
+    const values = shuffle(pool, random).slice(0, 10), total = sum(values);
+    if (total % 2) continue;
+    const splits = balanceSplits(values, total / 2, 3);
+    if (splits.length === 2) return { size: 10, values, target: total / 2, solution: splits[0] };
+  }
+  return balancePuzzleV1(day);
+}
+function balancePuzzleV1(day) {
   const random = randomFor('balance', day);
   for (let tries = 0; tries < 400; tries++) {
     const first = shuffle(range(26).map(i => i + 2), random).slice(0, 4);

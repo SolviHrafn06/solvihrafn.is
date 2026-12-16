@@ -57,11 +57,11 @@ The new-game route names, instructions, and locale-specific save IDs are in `app
 
 - The GitHub Pages workflow still exports to `out/`. For a Netlify preview, import this repository; `netlify.toml` runs the pnpm build and Netlify's environment leaves Next.js static-export mode disabled. Test the preview before changing the domain DNS. The games site does not expose the separate game-answers frontend or download files. The existing standalone API is unchanged.
 - After deploying to the real domain, verify ownership in Search Console and submit `https://solvihrafn.is/sitemap.xml`. Request indexing for the English homepage and key games.
-- No ads or analytics are enabled. Start with [AdSense site verification](https://support.google.com/adsense/answer/12169212), not Auto ads:
-  1. In AdSense, add the real domain and choose Meta tag. The site publisher ID is configured in app/(en)/page.js. Set the build variable ADSENSE_PUBLISHER_ID to override it or set it to an empty string to disable the tag.
-  2. Deploy and inspect the English homepage source for the google-adsense-account tag. The tag is only on that homepage; it does not request ads, track visitors or change Privacy. Verify the site in AdSense, then request review. Do not deploy a placeholder ads.txt. When ready, publish the exact Google-provided record at /ads.txt and verify it resolves publicly.
-  3. Before serving ads, configure [Google consent controls](https://support.google.com/adsense/answer/13554116), including the reject and change-preferences paths, and update both Privacy pages to match the actual providers and data use.
-  4. Start with one manual placement below the English homepage game directory, clearly separated from game links. Leave Auto ads off. Do not load ad code on Icelandic pages, in a shared layout, or on gameplay pages. Leave ads off Daily Slang (linked definitions may be explicit) and Daily Song Guess unless the relevant content rights are cleared.
+- No analytics are enabled. AdSense is wired in for ads placed from the AdSense dashboard:
+  - Both language layouts load the AdSense script for the publisher ID in `app/adsense-verification.mjs`. The English homepage also carries the `google-adsense-account` meta tag. Build with `ADSENSE_PUBLISHER_ID=""` to leave both out (the Cloudflare preview build does this).
+  - `public/ads.txt` holds the AdSense record for that publisher ID. Keep it in sync if the ID changes.
+  - Placement (Auto ads or ad units) is managed in AdSense, not in this code.
+  - Before ads serve to visitors in Iceland/EEA, UK and Switzerland, turn on the consent message in AdSense → Privacy & messaging → European regulations (a Google-certified CMP). The "Change ad consent" button on both Privacy pages reopens that message; it does nothing until the message is published.
 
 ### The refreshed lineup
 

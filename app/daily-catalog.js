@@ -14,7 +14,7 @@ export const dailyGames = [
   { id: "code", href: "/kodi-dagsins/", name: "Kóði dagsins", description: "Finndu fjögurra stafa kóðann í sex tilraunum." },
   { id: "lights", href: "/slokktu-ljosin/", name: "Slökktu ljósin", description: "Ýttu á reitina þar til slökkt er á öllum ljósunum." },
   {"id":"picture","href":"/myndagata-dagsins/","name":"Myndagáta dagsins","description":"Notaðu tölurnar við raðirnar og dálkana til að finna myndina."},
-  {"id":"slide","href":"/rennithraut-dagsins/","name":"Renniþraut dagsins","description":"Færðu tölurnar inn á auða reitinn og raðaðu þeim frá 1 til 8."},
+  {"id":"slide","href":"/rennithraut-dagsins/","name":"Renniþraut dagsins","description":"Færðu tölurnar inn á auða reitinn og raðaðu þeim frá 1 til 15."},
   {"id":"maze","href":"/volundarhus-dagsins/","name":"Völundarhús dagsins","description":"Finndu stystu leiðina að fánanum."},
   {"id":"pegs","href":"/pinnathraut-dagsins/","name":"Pinnaþraut dagsins","description":"Hoppaðu yfir pinnana þar til bara einn er eftir."},
   {"id":"scrambles","href":"/stafarugl-dagsins/","name":"Stafarugl dagsins","description":"Raðaðu stöfunum og finndu orðin."},
@@ -103,7 +103,7 @@ const versions = [
   ["code","kodi-dagsins","daily-codebreaker","Daily Codebreaker","Crack a four-digit code in six guesses."],
   ["lights","slokktu-ljosin","daily-lights-out","Daily Lights Out","Flip the tiles and turn every light off."],
   ["picture","myndagata-dagsins","daily-nonogram","Daily Nonogram","Use the row and column clues to reveal the picture."],
-  ["slide","rennithraut-dagsins","daily-sliding-puzzle","Daily Sliding Puzzle","Slide tiles into the empty space to put 1–8 in order."],
+  ["slide","rennithraut-dagsins","daily-sliding-puzzle","Daily Sliding Puzzle","Slide tiles into the empty space to put 1–15 in order."],
   ["maze","volundarhus-dagsins","daily-maze","Daily Maze","Find the shortest route through the maze."],
   ["pegs","pinnathraut-dagsins","daily-peg-solitaire","Daily Peg Solitaire","Jump over pegs until only one remains."],
   ["scrambles","stafarugl-dagsins","daily-anagrams","Daily Anagrams","Unscramble the letters to find the words."],
@@ -132,5 +132,5 @@ export function gameMetadata(id, locale) {
   return {title: game.name, description: game.description, alternates: {canonical: game.href, languages}};
 }
 
-const categories = {quiz:['flags','country-outlines','movie-emoji','timeline'],words:['ord','tengingar','scrambles','missing','ladder'], numbers:['sudoku','tolur','code','totals','balance'], logic:['domino','wiki','lights','picture','slide','maze','pegs','binary','mines','queens','bridges']};
+const categories = {quiz:['flags','country-outlines','movie-emoji','fyrst'],words:['ord','tengingar','scrambles','missing','ladder'], numbers:['sudoku','tolur','code','totals','balance'], logic:['domino','wiki','lights','picture','slide','maze','pegs','binary','mines','queens','bridges']};
 export const gameCategory = id => categories.quiz.includes(id) ? 'quiz' : newGameById[id]?.category ?? Object.keys(categories).find(group=>categories[group].includes(id)) ?? 'other';

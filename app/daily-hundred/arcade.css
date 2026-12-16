@@ -28,3 +28,46 @@
 .arc-path{line-height:1.8;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .arc-cell{transition:background-color 140ms,border-color 140ms}}
 
+/* Framed boards in the board-presentation layout. Each game sets its own surface below. */
+.board-presentation.fifty-corner-tactics{--board-surface:#2f6150;--board-edge:#1f4337;--board-line:#0000003d;--board-accent:#f2d9a0}
+.board-presentation.fifty-hidden-fleet{--board-surface:#2c4c5e;--board-edge:#1d3443;--board-line:#ffffff1c;--board-accent:#e7dcc2}
+.board-presentation.fifty-black-box{--board-surface:#24232e;--board-edge:#3b3947;--board-line:#ffffff14;--board-accent:#f6c87e}
+.board-presentation.fifty-last-edge{--board-surface:#f3eee2;--board-edge:#47525a}
+.arc-frame{--border-size:clamp(.35rem,1vw,.65rem);width:100%;border:var(--border-size) solid var(--board-edge,var(--line));border-radius:.75rem;background:var(--board-surface,var(--cell));box-shadow:0 .25rem 0 #17191b25;overflow:hidden}
+.arc-board.arc-frame,.arc-scanner.arc-frame{gap:0}
+.arc-frame .arc-cell{position:relative;border:0;border-radius:0;background:none;outline:0;box-shadow:inset 0 0 0 .5px var(--board-line,#0001);color:#f4ecd9;opacity:1}
+.arc-frame .arc-cell:not(:disabled):hover{border-color:transparent;box-shadow:inset 0 0 0 2px var(--board-accent)}
+.arc-frame :is(.arc-cell,.arc-port):focus-visible{outline:3px solid #fff5d7;outline-offset:-5px;z-index:3}
+.arc-token{display:grid;place-items:center;width:62%;aspect-ratio:1;border-radius:50%;line-height:1;pointer-events:none}
+.board-presentation .arc-round .arc-note{font-size:.9rem;margin-bottom:.75rem}
+.board-presentation .arc-round .arc-status{margin:0 0 .6rem;font-size:.88rem}
+.board-presentation .arc-round .arc-status strong{font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.board-presentation .arc-round .arc-feedback:not(:empty){margin:.65rem 0 0;font-weight:650;color:var(--ink)}
+
+/* Reversi: baize board with raised discs. */
+.arc-reversi .arc-disc{width:72%;aspect-ratio:1;border-radius:50%;box-shadow:0 .14rem 0 #0000004d;background:radial-gradient(circle at 35% 30%,#4a4d4c,#141615 70%)}
+.arc-reversi .arc-disc[data-side=white]{background:radial-gradient(circle at 35% 30%,#fffaf0,#d8cfbb 72%)}
+.arc-legal{width:28%;aspect-ratio:1;border-radius:50%;border:2px solid #ffffff66}
+.arc-reversi .arc-cell:not(:disabled):hover .arc-legal{border-color:var(--board-accent);background:#ffffff22}
+.arc-reversi .arc-cell[data-selected=true]{box-shadow:inset 0 0 0 3px var(--board-accent)}
+
+/* Hidden Fleet and Black Box: the outer ring is the frame, holding counts or beam ports. */
+.arc-scanner.arc-frame{background:var(--board-edge)}
+.arc-scanner .arc-cell{background:var(--board-surface)}
+.arc-scanner .arc-count{color:#e9e2d0;font-variant-numeric:tabular-nums;min-height:0}
+.arc-scanner .arc-count[data-done=true]{opacity:.38}
+.arc-frame .arc-cell[data-kind=water]{color:#8fb6cb;font-size:clamp(1rem,4.5vw,1.5rem)}
+.arc-frame .arc-cell[data-kind=ship] .arc-token{width:76%;border-radius:.3rem;background:linear-gradient(#e9dfc7,#cdbf9f);box-shadow:inset 0 -.16rem 0 #0000002a}
+.arc-frame .arc-cell[data-kind=ship][data-hint=true] .arc-token{background:linear-gradient(#bfb092,#a8987a)}
+.arc-scanner .arc-port{border:0;border-radius:.3rem;background:none;min-height:0;color:var(--board-accent);font-size:clamp(.95rem,3.6vw,1.2rem);font-weight:800}
+.arc-scanner .arc-port:empty::before{content:'';width:34%;height:3px;border-radius:2px;background:#ffffff40}
+.arc-scanner .arc-port:not(:disabled):hover{background:#ffffff14}
+.arc-scanner .arc-port:not(:disabled):hover::before{background:var(--board-accent)}
+.arc-scanner .arc-port[data-fired=true]{background:#00000030}
+.arc-frame .arc-cell[data-kind=atom] .arc-token{width:50%;background:var(--board-accent);box-shadow:0 0 .7rem #f6c87e99}
+
+/* Last Edge: graph paper inside the frame. */
+.arc-edges.arc-frame{overflow:visible;padding:.35rem;background:linear-gradient(#5e7a8a14 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,#5e7a8a14 1px,transparent 1px) 0 0/14px 14px,var(--board-surface)}
+.arc-edges.arc-frame .arc-edge:after{background:#d6cdb9}
+.arc-edges.arc-frame .arc-edge[data-drawn=true]:after{background:#2a2f33}
+.arc-edges.arc-frame :is(.arc-edge[data-solution=true],.arc-edge:not(:disabled):hover):after{background:#27a28b}

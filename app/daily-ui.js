@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
-import { newDailies } from './daily-fifty/catalog.mjs';
 import { gamesFor, localeHome } from './daily-catalog.js';
 import { useLocale, useCopy } from './site-locale';
 import { readDailyStatuses, statusLabels, prioritizeGames, gameProgressId, dailyOverview } from './daily-progress.mjs';
@@ -35,10 +34,19 @@ function useDailyStatuses() {
 }
 
 const DailyProgress = createContext(null);
+const HomeSettings = createContext({});
 
 export function DailyProgressProvider({ children }) {
   const status = useDailyStatuses();
-  return <DailyProgress.Provider value={status}>{children}</DailyProgress.Provider>;
+  const [settings, setSettings] = useState({});
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_CLOUDFLARE_PREVIEW !== '1') return;
+    const controller = new AbortController();
+    fetch('/api/game-settings/home', {signal: controller.signal})
+      .then(r => r.ok ? r.json() : {}).then(setSettings).catch(() => {});
+    return () => controller.abort();
+  }, []);
+  return <HomeSettings.Provider value={settings}><DailyProgress.Provider value={status}>{children}</DailyProgress.Provider></HomeSettings.Provider>;
 }
 
 export function DailyGameList({ label, entries }) {
@@ -50,10 +58,13 @@ export function DailyGameList({ label, entries }) {
     ["logic",t("Rökþrautir","Logic")],["quiz",t("Spurningar","Quizzes")],["other",t("Annað","Other")]];
   const normalize = (value) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ð','d').replaceAll('þ','th').replaceAll('æ','ae');
   const term = normalize(query.trim());
-  const shown = entries.filter(game=>(category==='all'||game.category===category) &&
+  const hidden = useContext(HomeSettings).hidden ?? [];
+  const available = entries.filter(game => !hidden.includes(game.gameId));
+  if (available.length !== entries.length) label = t('Allir ' + available.length + ' leikirnir', 'All ' + available.length + ' games');
+  const shown = available.filter(game=>(category==='all'||game.category===category) &&
     (!term || normalize([game.name,game.description,game.alternate,game.href?.replaceAll('-',' ')].filter(Boolean).join(' ')).includes(term)));
   return <>
-    <div className="daily-library-head">
+    <div className="daily-library-head" id="all-games">
       <h2>{label}</h2>
       <div className="daily-library-search">
         <label htmlFor={searchId}>{t('Leita að leik','Find a game')}</label>
@@ -71,31 +82,33 @@ export function DailyGameList({ label, entries }) {
 }
 
 
+const playToday=['lag','iceland-uncovered','tengingar','putt','wiki','skak','sudoku','ord','domino','tolur','water-lab','knight-route','rare-answers','color-flow','unblock','market-rush'];
+
 export function DailyPicks() {
   const locale=useLocale(), t=useCopy();
-  const [day,setDay]=useState(null);
-  useEffect(()=>{
-    const sync=()=>setDay(Math.floor(Date.now()/86400000)); sync();
-    const timer=setInterval(sync,15000);
-    return ()=>clearInterval(timer);
-  },[]);
-  const games=gamesFor(locale);
-  const quizzes=newDailies.filter(game=>game.category==='quiz');
-  const puzzles=newDailies.filter(game=>game.category==='logic');
-  const pick=(pool,offset)=>pool[(Math.max(day??0,0)+offset)%pool.length]?.id;
-  const picks=['market-rush',pick(quizzes,0),pick(puzzles,8)].map(id=>games.find(game=>game.id===id)).filter(Boolean);
-  return <section className="daily-picks" aria-label={t('Úrval dagsins','Today’s picks')}>
-    <h2>{t('Úrval dagsins','Today’s picks')}</h2>
-    <ul>{picks.map(game=><li key={game.id}><Link href={game.href} prefetch={false}>
-      <strong>{game.name}</strong><span aria-hidden="true">→</span>
-    </Link></li>)}</ul>
+  const titleId=useId();
+  const {hidden = [], featured} = useContext(HomeSettings);
+  const games=gamesFor(locale).filter(game => !hidden.includes(game.id));
+  const picks=[...new Set([featured,...playToday])].map(id=>games.find(game=>game.id===id)).filter(Boolean);
+  if(!picks.length)return null;
+  const tiles=items=><ul>{items.map(game=><li key={game.id}><Link href={game.href} prefetch={false}>
+    <div><strong>{game.name}</strong><small>{game.description}</small></div><span aria-hidden="true">→</span>
+  </Link></li>)}</ul>;
+  return <section className="daily-picks" aria-labelledby={titleId}>
+    <div className="daily-picks-head">
+      <h2 id={titleId}>{t('Spilaðu í dag','Play today')}</h2>
+      <a href="#all-games">{t('Sjá alla leikina','Browse all games')} <span aria-hidden="true">↓</span></a>
+    </div>
+    {tiles(picks.slice(0,6))}
+    {picks.length>6&&<details><summary>{t('Fleiri góðir leikir','More picks')}</summary>{tiles(picks.slice(6))}</details>}
   </section>;
 }
 
 export function DailyOverview() {
   const statuses = useContext(DailyProgress);
   const locale = useLocale(), t = useCopy();
-  const games = gamesFor(locale);
+  const {hidden = []} = useContext(HomeSettings);
+  const games = gamesFor(locale).filter(game => !hidden.includes(game.id));
   const {finished, total, resume, next} = dailyOverview(games, locale, statuses ?? {});
   const suggested = resume ?? (finished > 0 ? next : null);
   return <section className="daily-overview" aria-label={t("Staðan í dag", "Today’s progress")}>

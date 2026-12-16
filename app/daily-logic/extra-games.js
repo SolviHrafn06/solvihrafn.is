@@ -16,14 +16,14 @@ function UndoBar({canUndo,undo,reset,giveUp}) {
   </div>;
 }
 
-const mazePos=i=>[i%mazeSize, Math.floor(i/mazeSize)];
+const mazePos=(i,size=mazeSize)=>[i%size, Math.floor(i/size)];
 const wallEnds = [
   [0,0,1,0], [1,0,1,1], [0,1,1,1], [0,0,0,1],
 ];
-function wallsOf(passages) {
+function wallsOf(passages,size) {
   let path='';
   for(let i=0;i<passages.length;i++){
-    const [x,y]=mazePos(i);
+    const [x,y]=mazePos(i,size);
     mazeDirections.forEach((d,j)=>{
       if(passages[i]&d.bit)return;
       if(j===0&&y>0 || j===3&&x>0)return;
@@ -35,26 +35,43 @@ function wallsOf(passages) {
 }
 
 export function MazeRound({day}) {
-  const t=useCopy(), maze=useMemo(()=>dailyMaze(day),[day]);
+  const [version]=useState(()=>{const saved=read('maze',day);return saved&&saved.v!==2?1:2;});
+  const t=useCopy(), maze=useMemo(()=>dailyMaze(day,version),[day,version]), size=maze.size??mazeSize;
+  const pos=i=>mazePos(i,size);
   const [state,setState]=useState(()=>replayMaze(read('maze',day),maze));
   const [revealed,setRevealed] = useState(() => read('maze',day)?.revealed === true ? 'saved' : false);
   const {current,moves,trail,won}=state;
   const done = revealed || won;
   const displayTrail = revealed ? [0,...maze.solution] : trail;
   function giveUp() {
-    record('maze',day,{moves,status:'ended',revealed:true});
+    record('maze',day,{v:version,moves,status:'ended',revealed:true});
     setRevealed(true);
   }
   const exits=maze.passages[current];
-  const [x,y]=mazePos(current), [gx,gy]=mazePos(maze.goal);
+  const [x,y]=pos(current), [gx,gy]=pos(maze.goal);
   const options = mazeDirections.filter(d=>exits&d.bit);
   function update(list) {
     const next=replayMaze({moves:list},maze);
     setState(next);
-    record('maze',day,list.length?{moves:list,status:next.won?'solved':'started'}:null);
+    record('maze',day,list.length?{v:version,moves:list,status:next.won?'solved':'started'}:null);
   }
+  // One press runs along the corridor and stops at the next junction, dead end or the flag.
   function step(dir){
-    if(!done && (exits&dir.bit)) update([...moves,mazeTarget(current,dir)]);
+    if(done || !(exits&dir.bit)) return;
+    const run=[];
+    for(let cell=current, d=dir; ;) {
+      cell=mazeTarget(cell,d,size); run.push(cell);
+      const ways=mazeDirections.filter(o=>(maze.passages[cell]&o.bit) && o.bit!==d.opposite);
+      if(cell===maze.goal || ways.length!==1) break;
+      d=ways[0];
+    }
+    update([...moves,...run]);
+  }
+  // Undo goes back to the junction the last run started from.
+  function undoRun(){
+    const list=moves.slice(0,-1);
+    while(list.length && mazeDirections.filter(d=>maze.passages[list.at(-1)]&d.bit).length===2) list.pop();
+    update(list);
   }
   const names=[t('Upp','Up'),t('Hægri','Right'),t('Niður','Down'),t('Vinstri','Left')];
   return <>
@@ -67,15 +84,15 @@ export function MazeRound({day}) {
       if(dir&&!done){e.preventDefault();step(dir);}
     }}>
       <div className="logic-topline"><strong>{moves.length} {t('skref', moves.length===1?'step':'steps')}</strong><span>{t('Stysta leið: ','Shortest route: ')}{maze.solution.length}</span></div>
-      <svg className="daily-maze-board" viewBox="-0.15 -0.15 9.3 9.3" role="img" aria-label={revealed ? t('Stysta leið frá upphafi að fána','Shortest route from the start to the flag') : t('Völundarhús með fána við útganginn','Maze with a flag at the exit')}>
-        <path d={wallsOf(maze.passages)} fill="none" stroke="currentColor" strokeWidth=".105" strokeLinecap="square"/>
-        <polyline points={displayTrail.map(i=>mazePos(i).map(v=>v+.5).join(',')).join(' ')} fill="none" stroke={revealed ? '#39684e' : '#9ab89b'} strokeWidth={revealed ? '.28' : '.21'} strokeLinejoin="round" strokeLinecap="round"/>
+      <svg className="daily-maze-board" viewBox={'-0.15 -0.15 '+(size+.3)+' '+(size+.3)} role="img" aria-label={revealed ? t('Stysta leið frá upphafi að fána','Shortest route from the start to the flag') : t('Völundarhús með fána við útganginn','Maze with a flag at the exit')}>
+        <path d={wallsOf(maze.passages,size)} fill="none" stroke="currentColor" strokeWidth=".105" strokeLinecap="square"/>
+        <polyline points={displayTrail.map(i=>pos(i).map(v=>v+.5).join(',')).join(' ')} fill="none" stroke={revealed ? '#39684e' : '#9ab89b'} strokeWidth={revealed ? '.28' : '.21'} strokeLinejoin="round" strokeLinecap="round"/>
         <circle cx=".5" cy=".5" r=".13" fill="#789e80"/>
         <g transform={'translate('+gx+' '+gy+')'} stroke="#455333" strokeWidth=".06" strokeLinejoin="round">
           <path d="M.31 .78V.23L.77 .31L.31 .52" fill="#e8a14c"/>
         </g>
         {!revealed && <circle className="daily-maze-player" cx=".5" cy=".5" r=".30" fill="#38604e" stroke="#f8f5eb" strokeWidth=".075" style={{transform:`translate(${x}px,${y}px)`}}/>}
-        {!done && options.map(d=>{const at=mazeTarget(current,d),[nx,ny]=mazePos(at);return <rect key={at} data-maze-step={at}
+        {!done && options.map(d=>{const at=mazeTarget(current,d,size),[nx,ny]=pos(at);return <rect key={at} data-maze-step={at}
           x={nx} y={ny} width="1" height="1" fill="transparent" className="daily-maze-step" onClick={()=>step(d)}/>;})}
       </svg>
       {!done && <>
@@ -83,19 +100,20 @@ export function MazeRound({day}) {
           {mazeDirections.map((d,i)=><button key={d.key} type="button" aria-label={names[i]} aria-disabled={!(exits&d.bit)}
             data-direction={d.key} onClick={()=>step(d)}>{'↑→↓←'[i]}</button>)}
         </div>
-        <UndoBar canUndo={moves.length>0} undo={()=>update(moves.slice(0,-1))} reset={()=>update([])} giveUp={giveUp}/>
-        <p className="logic-feedback" role="status">{t('Staða: ','Position: ')}{'ABCDEFGHI'[x]}{y+1}. {t('Opnar leiðir: ','Open directions: ')}{options.map(d=>names[mazeDirections.indexOf(d)]).join(', ')}</p>
+        <UndoBar canUndo={moves.length>0} undo={undoRun} reset={()=>update([])} giveUp={giveUp}/>
+        <p className="logic-feedback" role="status">{t('Staða: ','Position: ')}{'ABCDEFGHIJKLM'[x]}{y+1}. {t('Opnar leiðir: ','Open directions: ')}{options.map(d=>names[mazeDirections.indexOf(d)]).join(', ')}</p>
       </>}
     </section>
     <details className="daily-game-guide"><summary>{t('Reglur','Rules')}</summary><p>{t(
-      'Ýttu á örvarnar eða á næsta auða reit. Fylgdu göngunum að fánanum. Hver færsla telur eitt skref.',
-      'Use the arrows or tap the next square. Follow the corridors to the flag. Each move counts as one step.'
+      'Ýttu á ör eða næsta reit. Þú ferð eftir göngunum þar til þau greinast eða enda. Hver reitur telur eitt skref og sumar leiðir að fánanum eru styttri en aðrar.',
+      'Press an arrow or tap the next square. You keep moving along the corridor until it branches or ends. Every square counts as a step, and some routes to the flag are shorter than others.'
     )}</p></details>
   </>;
 }
 
 export function PegRound({day}) {
-  const t=useCopy(), puzzle=useMemo(()=>dailyPegs(day),[day]);
+  const [version]=useState(()=>{const saved=read('pegs',day);return saved&&saved.v!==2?1:2;});
+  const t=useCopy(), puzzle=useMemo(()=>dailyPegs(day,version),[day,version]);
   const [state,setState]=useState(()=>replayPegs(read('pegs',day),puzzle.board));
   const [selected,setSelected]=useState(null);
   const [revealed,setRevealed] = useState(() => read('pegs',day)?.revealed === true ? 'saved' : false);
@@ -106,7 +124,7 @@ export function PegRound({day}) {
   const [solutionFrom,solutionTo] = puzzle.solution[step] ?? [];
   const nameOf = i => 'ABCDE'[i%5]+(Math.floor(i/5)+1);
   function giveUp() {
-    record('pegs',day,{moves,status:'ended',revealed:true});
+    record('pegs',day,{v:version,moves,status:'ended',revealed:true});
     setRevealed(true);
     setSelected(null);
   }
@@ -115,7 +133,7 @@ export function PegRound({day}) {
   function update(list){
     const next=replayPegs({moves:list},puzzle.board);
     setState(next);setSelected(null);
-    record('pegs',day,list.length?{moves:list,status:next.won?'solved':'started'}:null);
+    record('pegs',day,list.length?{v:version,moves:list,status:next.won?'solved':'started'}:null);
   }
   function choose(i) {
     if(done)return;

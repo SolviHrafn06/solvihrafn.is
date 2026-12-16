@@ -116,9 +116,11 @@ function Round({ date }) {
     let start;
     const animate = time => {
       start ??= time;
-      const index = Math.min(frames.length - 1, Math.floor((time - start) * (frames.length - 1) / duration));
-      if (index === frames.length - 1) return finish();
-      move(frames[index]);
+      const cursor = (time - start) * (frames.length - 1) / duration;
+      const index = Math.floor(cursor);
+      if (index >= frames.length - 1) return finish();
+      const fraction = cursor - index;
+      move(frames[index].map((coordinate, axis) => coordinate + (frames[index + 1][axis] - coordinate) * fraction));
       frame.current = requestAnimationFrame(animate);
     };
     frame.current = requestAnimationFrame(animate);
@@ -126,20 +128,23 @@ function Round({ date }) {
 
   function pointer(e) {
     const svg = board.current;
-    const bounds = svg.getBoundingClientRect();
-    return [
-      (e.clientX - bounds.left) * WIDTH / bounds.width,
-      (e.clientY - bounds.top) * HEIGHT / bounds.height,
-    ];
+    const inverse = svg.getScreenCTM().inverse();
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(inverse);
+    return [p.x, p.y];
   }
   function begin(e) {
     if (locked || busy.current || dragging.current !== null || e.button !== 0) return;
     dragging.current = { id: e.pointerId, start: pointer(e), screenX: e.clientX, screenY: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
-    setPull({ angle: 0, power: 0 });
+    setPull({ angle: 0, power: 0, end: game.point });
   }
   function update(e) {
-    if (dragging.current?.id === e.pointerId) setPull(pullAim(dragging.current.start, pointer(e)));
+    if (dragging.current?.id !== e.pointerId) return;
+    const end = pointer(e);
+    const aim = pullAim(dragging.current.start, end);
+    const radians = aim.angle * Math.PI / 180;
+    const length = Math.min(85, Math.hypot(end[0] - dragging.current.start[0], end[1] - dragging.current.start[1]));
+    setPull({ ...aim, end: [game.point[0] - Math.sin(radians)*length, game.point[1] + Math.cos(radians)*length] });
   }
   function release(e, cancel = false) {
     if (dragging.current?.id !== e.pointerId) return;
@@ -206,6 +211,7 @@ function Round({ date }) {
         <circle cx={hole.tee[0]} cy={hole.tee[1]} r="8" fill="none" stroke="#c2eed0" strokeOpacity=".55" />
         <circle cx={hole.cup[0]} cy={hole.cup[1]} r={CUP} fill="#152920" stroke="#97d8a0" strokeWidth="2" />
         <path d={'M'+hole.cup[0]+','+hole.cup[1]+' v-24 l17,5 l-17,6'} fill="#f4c17f" stroke="#f4c17f" strokeWidth="1.5" strokeLinejoin="round" />
+        {pull?.power > 0 && <line x1={point[0]} y1={point[1]} x2={pull.end[0]} y2={pull.end[1]} stroke="#ffefbd" strokeWidth="2" strokeOpacity=".75" strokeDasharray="4 4" aria-hidden="true" />}
         {preview.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i === preview.length - 1 ? 2.6 : 1.8} fill="#fff5cc" opacity={Math.max(.45, 1 - i * .035)} />)}
         {game.revealed && <g className="golf-guide" aria-hidden="true">
           {guide.map(({ frames }, i) => <polyline key={i} points={frames.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ")} />)}

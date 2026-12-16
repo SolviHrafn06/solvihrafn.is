@@ -1,7 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {movieHint} from './quiz.mjs';
 import {addGuess,countries,films,isAnswer,normalGuess,puzzleFor,quizKinds,quizShare,readTries,suggest,GUESS_LIMIT} from './quiz.mjs';
 
+test('alternate names and translations do not spend a second guess',()=>{
+  const answer=countries.find(c=>c.id==='SK');
+  assert.equal(addGuess(['Iceland'],'Ísland',answer),null);
+  assert.equal(addGuess(['USA'],'Bandaríkin',answer),null);
+  assert.equal(addGuess(['Jaws'],'Ókindin',films.find(f=>f.id==='Alien')),null);
+  assert.equal(addGuess(['Iceland'],'Slovakia',answer).status,'solved');
+});
+test('movie hints retain spacing and punctuation while hiding later letters and digits',()=>{
+  assert.equal(movieHint('Toy Story 2'),'T•• ••••• •');
+  assert.equal(movieHint('WALL-E'),'W•••-•');
+});
 test('entire country bank has unique offline Natural Earth paths and labels', () => {
   assert.ok(countries.length >= 120);
   assert.equal(new Set(countries.map(c=>c.id)).size,countries.length);

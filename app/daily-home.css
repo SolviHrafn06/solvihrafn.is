@@ -180,9 +180,15 @@
 .daily-picks{margin:1rem 0 1.45rem}
 .daily-picks h2,.daily-library-head h2{font-family:var(--display);font-weight:700;font-size:clamp(1.12rem,2.1vw,1.45rem);letter-spacing:-.025em;margin:0 0 .5rem}
 .daily-picks ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:0;gap:.5rem}
-.daily-picks a{border:1px solid var(--line);border-radius:.65rem;min-height:48px;padding:.55rem .7rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.daily-picks a:hover{background:var(--panel)}
-.daily-picks a span{opacity:.7}
+.daily-picks-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 .75rem}
+.daily-picks-head a{font-size:.85rem;text-decoration:underline;text-underline-offset:.18em;display:inline-flex;align-items:center;gap:.3em;min-height:44px}
+.daily-picks li a{border:1px solid var(--line);border-radius:.65rem;min-height:54px;height:100%;padding:.55rem .7rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.daily-picks li a:hover{background:var(--panel)}
+.daily-picks li a span{opacity:.7}
+.daily-picks li small{display:block;margin-top:.2rem;color:var(--muted);line-height:1.3}
+.daily-picks details{margin-top:.3rem}
+.daily-picks summary{width:fit-content;min-height:44px;line-height:44px;padding-inline:.25rem;cursor:pointer;font-size:.86rem;font-weight:650}
+#all-games{scroll-margin-top:7rem}
 .daily-library-head{display:flex;justify-content:space-between;gap:.75rem;align-items:end;margin:0 0 .8rem}
 .daily-library-head h2{margin:0}
 .daily-library-search{display:grid;gap:.22rem;max-width:17rem;width:46%;font-size:.8rem}
@@ -194,7 +200,6 @@
 .daily-tile[data-category=other] .daily-art{background:#684934;color:#fbe5ba}
 @media(max-width:620px){
   .daily-picks ul{grid-template-columns:1fr;gap:.32rem}
-  .daily-picks a{min-height:39px}
   .daily-library-head{align-items:start}
   .daily-library-search{min-width:8rem}
 }

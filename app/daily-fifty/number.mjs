@@ -38,6 +38,70 @@ function latin(board) {
 }
 const diagonals= [[0,4,8],[2,4,6]];
 const pathNeighbors=range(16).map(i=>range(16).filter(j=>i!==j&&Math.abs(i%4-j%4)<=1&&Math.abs((i>>2)-(j>>2))<=1));
+
+// Check only the constraints visible to the player, including on partial boards.
+function canSum(digits,count,target,start=0){
+ if(!count)return target===0;
+ for(let i=start;i<=digits.length-count&&digits[i]<=target;i++){
+  if(canSum(digits,count-1,target-digits[i],i+1))return true;
+ }
+ return false;
+}
+export function numberFeedback(p,board){
+ const repeats=new Set(), bad=new Set();
+ const sights=[], signs=[], gaps=[], totals=[], runs=[];
+ const cells=range(board.length);
+ function duplicates(line){
+  const values=line.map(i=>board[i]);
+  const repeated=line.filter(i=>board[i]&&values.indexOf(board[i])!==values.lastIndexOf(board[i]));
+  for(const i of repeated){repeats.add(i);bad.add(i);}
+  return repeated.length>0;
+ }
+ if(p.id==='skyscrapers'||p.id==='futoshiki'){
+  for(let i=0;i<4;i++){
+   for(const [line,front,back] of [[boardRow(cells,i,4),'left','right'],[boardCol(cells,i,4),'top','bottom']]){
+    const repeated=duplicates(line);
+    if(!p.sides)continue;
+    for(const side of [front,back]){
+     const target=p.sides[side][i];
+     if(!target)continue;
+     const values=(side===front?line:[...line].reverse()).map(j=>board[j]);
+     const seen=!repeated&&values.every(Boolean)?visible(values):null;
+     const wrong=!repeated&&!rows4.some(row=>visible(row)===target&&values.every((v,j)=>!v||v===row[j]));
+     sights.push({side,i,target,seen,wrong});
+    }
+   }
+  }
+  for(const [a,b] of p.edges??[]){
+   const wrong=(board[a]||1)>=(board[b]||p.max);
+   if(wrong){bad.add(a);bad.add(b);}
+   signs.push({a,b,wrong,matched:!wrong&&Boolean(board[a]&&board[b])});
+  }
+ }else if(p.id==='number-path'){
+  for(let n=1;n<p.max;n++){
+   const a=board.indexOf(n), b=board.indexOf(n+1);
+   if(a>=0&&b>=0&&!pathNeighbors[a].includes(b)){
+    bad.add(a);bad.add(b);gaps.push(n);
+   }
+  }
+ }else if(p.id==='magic-square'){
+  const lines=[...range(3).map(i=>boardRow(cells,i,3)),...range(3).map(i=>boardCol(cells,i,3)),...diagonals];
+  const free=seq(9).filter(v=>!board.includes(v));
+  for(const line of lines){
+   const values=line.map(i=>board[i]),total=sum(values),empty=values.filter(v=>!v).length;
+   totals.push({total,matched:!empty&&total===15,wrong:!canSum(free,empty,15-total)});
+  }
+ }else if(p.id==='sum-blocks'){
+  for(const run of p.runs){
+   const digits=run.cells.map(i=>board[i]).filter(Boolean),total=sum(digits);
+   const free=seq(9).filter(v=>!digits.includes(v)),empty=run.cells.length-digits.length;
+   const wrong=duplicates(run.cells)||!canSum(free,empty,run.target-total);
+   runs.push({...run,total,wrong,matched:!wrong&&!empty});
+  }
+ }
+ return {repeats,bad,sights,signs,gaps,totals,runs};
+}
+
 function openMask(n,blocks){return range(n*n).map(i=>!blocks.includes(i));}
 function createRuns(open,n){
  const runs=[];

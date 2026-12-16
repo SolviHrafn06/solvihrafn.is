@@ -71,14 +71,19 @@ function Crossword({id,day}){
     setWhich(next.id);
   }
   function write(value,i){
-    const c=clean(value).at(-1)||'';
-    if(c&&!alphabet(locale).includes(c))return;
+    const chars=[...clean(value)];
+    if(chars.some(c=>!alphabet(locale).includes(c)))return;
+    const {cells}=entry(i,clue);
+    const at=chars.length===cells.length?0:cells.indexOf(i);
+    if(chars.length>cells.length-at){
+      setMessage(t('Svarið er of langt fyrir þessa reiti.','That answer is too long for these squares.'));return;
+    }
     const next=letters.slice();
-    next[i]=c;
+    if(!chars.length)next[i]='';
+    chars.forEach((c,j)=>{next[cells[at+j]]=c;});
     round.save(next,'started');
     setMessage('');
-    const item=entry(i,clue), at=item.cells.indexOf(i);
-    if(c&&item.cells[at+1]!==undefined)focus(item.cells[at+1]);
+    if(chars.length)focus(cells[Math.min(at+chars.length,cells.length-1)]);
   }
   return <WordPanel {...{id,day,round,reveal}} answer={<div className="fifty-cross" style={{'--word-width':p.width}}>
     {p.grid.map((letter,i)=><span className="fifty-cross-cell" key={i}>{letter}</span>)}
@@ -91,7 +96,8 @@ function Crossword({id,day}){
           <input ref={node=>{refs.current[i]=node;}} value={letter} aria-label={t('Reitur ','Square ')+(i+1)}
             autoCapitalize="characters" autoComplete="off" spellCheck={false}
             onFocus={event=>{event.target.select();setWhich(entry(i,clue).id);}}
-            onKeyDown={event=>keyMove(event,i)} onChange={event=>write(event.target.value,i)}/>
+            onPaste={event=>{event.preventDefault();write(event.clipboardData.getData('text'),i);}}
+            onKeyDown={event=>keyMove(event,i)} onChange={event=>write(event.nativeEvent.data??event.target.value,i)}/>
         </label>;
       })}
     </div>
@@ -121,6 +127,11 @@ function Crypto({id,day}){
   function write(c){
     setMessage('');
     const next=cipherMove(mapping,selected,c,p);
+    if(next===mapping){
+      const owner=Object.keys(mapping).find(key=>mapping[key]===c);
+      if(owner&&owner!==selected)setMessage(t('Stafurinn er þegar notaður fyrir ','That letter is already assigned to ')+owner.toUpperCase()+'.');
+      return;
+    }
     round.save(next,'started');
     if(c){
       const nextTile=p.encoded.find(tile=>Object.hasOwn(p.solution,tile)&&!next[tile]);
@@ -138,7 +149,8 @@ function Crypto({id,day}){
     </div>
     <p className="fifty-selected">{t('Valinn stafur: ','Selected letter: ')}<strong>{selected.toUpperCase()}</strong></p>
     <div className="fifty-letter-keyboard" aria-label={t('Veldu staf','Choose a letter')}>
-      {alphabet(locale).map(c=><button className="fifty-btn" type="button" key={c} disabled={c===p.solution[p.given]} onClick={()=>write(c)}>{c}</button>)}
+      {alphabet(locale).map(c=><button className="fifty-btn" type="button" key={c} data-used={Object.values(mapping).includes(c)}
+        disabled={c===p.solution[p.given]} onClick={()=>write(c)}>{c}</button>)}
       <button className="fifty-btn" type="button" aria-label={t('Eyða staf','Delete letter')} onClick={()=>write('')}>⌫</button>
     </div>
     <Feedback message={message}/>
@@ -156,8 +168,10 @@ function Hunt({id,day}){
   const current=path.map(i=>p.grid[i]).join('');
   function choose(i){
     setMessage('');
-    if(path.at(-1)===i){setPath(path.slice(0,-1));return;}
-    if(path.includes(i)||path.length&&!near(path.at(-1),i)){
+    if(path.includes(i)){
+      setPath(path.slice(0,path.at(-1)===i?-1:path.indexOf(i)+1));return;
+    }
+    if(path.length&&!near(path.at(-1),i)){
       setMessage(t('Veldu næsta reit við hlið þess síðasta.','Choose a tile next to the last one.'));
       return;
     }
@@ -173,8 +187,8 @@ function Hunt({id,day}){
       if(won)reveal.current=true;
       round.save(next,won?'solved':'started');
       setMessage(t('Rétt: ','Found: ')+current.toUpperCase());
+      setPath([]);
     }
-    setPath([]);
   }
   return <WordPanel {...{id,day,round,reveal}} summary={found.length+'/'+p.goal} answer={
     <ul className="fifty-word-chips">{p.solutions.map(w=><li key={w}>{w}</li>)}</ul>}>
@@ -186,6 +200,7 @@ function Hunt({id,day}){
     <form className="fifty-actions" onSubmit={submit}>
       <output className="fifty-hunt-word" aria-live="polite">{current || '—'}</output>
       <button className="fifty-btn" disabled={current.length<3} type="submit">{t('Skila orði','Submit word')}</button>
+      <button className="fifty-btn" type="button" disabled={!path.length} onClick={()=>choose(path.at(-1))}>{t('Eyða staf','Delete letter')}</button>
       <button className="fifty-btn" type="button" disabled={!path.length} onClick={()=>{setPath([]);setMessage('');}}>{t('Hreinsa','Clear')}</button>
     </form>
     <ul className="fifty-word-chips">{found.map(w=><li key={w}>{w}</li>)}</ul>
@@ -197,12 +212,16 @@ function Rebus({id,day}){
   const locale=useLocale(),t=useCopy(),p=rebus(day,locale);
   const round=useDailyRound(id,day,{tries:0},options),reveal=useRef(false);
   const [draft,setDraft]=useState(''),[message,setMessage]=useState('');
+  const [hint,setHint]=useState(false);
   function check(event){
     event.preventDefault();
-    if(!clean(draft))return;
+    const guess=clean(draft);
+    if(!guess)return;
+    const tried=round.value.tried??[];
+    if(tried.includes(guess)){setMessage(t('Þú hefur þegar prófað þetta svar.','You already tried that answer.'));return;}
     const won=p.answers.some(answer=>clean(answer)===clean(draft));
     if(won)reveal.current=true;
-    round.save({tries:round.value.tries+1},won?'solved':'started');
+    round.save({tries:round.value.tries+1,tried:[...tried,guess]},won?'solved':'started');
     setMessage(won?'':t('Ekki alveg. Prófaðu aðra lausn.','Not quite. Try another phrase.'));
   }
   return <WordPanel {...{id,day,round,reveal}} answer={<p className="fifty-answer">{p.answers[0]}</p>}>
@@ -219,10 +238,12 @@ function Rebus({id,day}){
       <div className="fifty-actions">
         <input id="fifty-rebus-entry" value={draft} onChange={e=>{setDraft(e.target.value);setMessage('');}}
           autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={80}/>
-        <button className="fifty-btn" type="submit" disabled={!draft.trim()}>{t('Athuga','Check')}</button>
+        <button className="fifty-btn" type="submit" disabled={!clean(draft)}>{t('Athuga','Check')}</button>
       </div>
     </form>
     <Feedback message={message}/>
+    {round.value.tries>0&&(hint?<p role="status">{p.hint}</p>:
+      <button type="button" className="fifty-btn" onClick={()=>setHint(true)}>{t('Vísbending','Hint')}</button>)}
   </WordPanel>;
 }
 
@@ -267,6 +288,7 @@ function Box({id,day}){
     <div className="fifty-box">
       {p.side.map((group,i)=><div className={'fifty-box-side side-'+i} role="group" aria-label={sides[i]} key={i}>
         {group.map(c=><button className="fifty-btn" type="button" data-used={used.has(c)||undefined} key={c}
+          disabled={draft?p.sideOf[draft.at(-1)]===i:Boolean(nextLetter&&c!==nextLetter)}
           aria-label={c.toUpperCase()+(used.has(c)?t(', notaður',', used'):'')} onClick={()=>letter(c)}>{c}</button>)}
       </div>)}
       <div className="fifty-box-centre" aria-hidden="true">{nextLetter ? t('Byrjaðu á ','Start with ')+nextLetter.toUpperCase() : null}</div>

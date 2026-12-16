@@ -149,7 +149,7 @@ export default function Home({locale}) {
       <p>{en ? "New puzzles every day. Play free, with no account." : "Nýjar þrautir á hverjum degi."}</p>
     </header>
     <DailyProgressProvider><DailyOverview /><DailyPicks /><DailyGameList label={en ? "All " + games.length + " games" : "Allir " + games.length + " leikirnir"} entries={games.map(game => ({
-      id: gameProgressId(game.id, locale),
+      id: gameProgressId(game.id, locale), gameId: game.id,
       category: gameCategory(game.id),
       name: game.name, description: game.description, href: game.href, alternate: newGameById[game.id]?.name[en ? "is" : "en"],
       card:

@@ -183,16 +183,16 @@ export function laserPath(p,state){
 }
 const ferrySafe=(p,[mask,side])=>p.pairs.every(([a,b])=>!(Number(Boolean(mask&(1<<a)))!==side&&Number(Boolean(mask&(1<<b)))!==side));
 export function runRobot(p,program){
-  let c=p.startCell, crashed=false;const path=[c];
-  outer: for(const [dir,n] of program){
+  let c=p.startCell, fault=null;const path=[c];
+  outer: for(const [command,[dir,n]] of program.entries()){
     for(let i=0;i<n;i++){
       const next=at(c,dir,p.size);
-      if(next<0||p.wall.includes(next)){crashed=true;break outer;}
+      if(next<0||p.wall.includes(next)){fault={command,step:i+1,cell:next};break outer;}
       c=next;path.push(c);
     }
   }
-  const met=p.beacons.filter(x=>path.includes(x)).length;
-  return {path,c,met,crashed,complete:!crashed&&c===p.end&&met===p.beacons.length};
+  const met=p.beacons.filter(x=>path.includes(x)).length,crashed=fault!==null;
+  return {path,c,met,crashed,fault,complete:!crashed&&c===p.end&&met===p.beacons.length};
 }
 export function spin(shape,turn=1){
   let a=shape.map(t=>[...t]);
@@ -204,6 +204,14 @@ export function covered(p,piece,pose){
   const x=pose.anchor%p.size,y=Math.floor(pose.anchor/p.size);
   return spin(p.pieces[piece],pose.turn).map(([dx,dy])=>x+dx>=p.size||y+dy>=p.size?-1:(y+dy)*p.size+x+dx);
 }
+export function shapePlacementIssue(p,state,piece,pose){
+  if(!pose)return null;
+  const next=covered(p,piece,pose);
+  if(next.some(c=>!p.outline.includes(c)))return 'outside';
+  const occupied=new Set(state.flatMap((pos,i)=>i===piece?[]:covered(p,i,pos)));
+  return next.some(c=>occupied.has(c))?'occupied':null;
+}
+
 export function tubeTotals(tubes,state,size){
   const row=Array(size).fill(0),col=Array(size).fill(0);
   tubes.forEach((t,i)=>t.slice(0,state[i]).forEach(c=>{row[Math.floor(c/size)]++;col[c%size]++;}));
@@ -251,9 +259,9 @@ export function act(p,state,move){
     const s=state.slice(),[tube,n]=move;s[tube]=s[tube]===n?n-1:n;return s;
   }
   if(p.id==='shape-fit'){
-    const s=state.slice(),[piece,pose]=move;s[piece]=pose;
-    const claimed=s.flatMap((pos,i)=>covered(p,i,pos));
-    return claimed.some(c=>!p.outline.includes(c))||new Set(claimed).size!==claimed.length?state:s;
+    const [piece,pose]=move;
+    if(shapePlacementIssue(p,state,piece,pose))return state;
+    return state.map((pos,i)=>i===piece?pose:pos);
   }
   return state;
 }

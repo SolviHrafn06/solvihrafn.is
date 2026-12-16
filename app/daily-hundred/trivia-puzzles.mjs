@@ -1,6 +1,6 @@
 import food from './trivia-food.mjs';
 import {wildlife,space} from './trivia-nature.mjs';
-import {iceland,games} from './trivia-places.mjs';
+import {iceland,icelandExpansion,games} from './trivia-places.mjs';
 import {inventions,instruments} from './trivia-inventions.mjs';
 import bluffs from './trivia-bluffs.mjs';
 import {randomFor,shuffle} from './puzzles.mjs';
@@ -21,12 +21,17 @@ export const topics={
   }))},
 };
 
-export function triviaFor(id,day){
+export function triviaFor(id,day,legacy=false){
   const topic=topics[id];
   if(!topic)throw Error('Unknown trivia game '+id);
-  const sorted=shuffle(topic.cards,randomFor('trivia:'+id));
+  const expanded=!legacy&&id==='iceland-uncovered'&&day>='2026-12-17';
+  const deckRandom=randomFor('trivia:'+id);
+  const additions=expanded?shuffle(clues(icelandExpansion),deckRandom):[];
+  const debut=additions.splice(0,5);
+  const sorted=[...debut,...shuffle([...topic.cards,...additions],deckRandom)];
   const utcDay=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);
-  const start=((utcDay*7)%sorted.length+sorted.length)%sorted.length;
+  const offset=expanded?(utcDay-Date.UTC(2026,11,17)/86400000)*5:utcDay*7;
+  const start=((offset%sorted.length)+sorted.length)%sorted.length;
   const r=randomFor(id+':'+day);
   return Array.from({length:5},(_,index)=>{
     const card=sorted[(start+index)%sorted.length];

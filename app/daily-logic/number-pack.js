@@ -9,10 +9,13 @@ import './number-pack.css';
 
 const ids = ['totals', 'balance', 'binary'];
 const generators = { totals: totalsPuzzle, balance: balancePuzzle, binary: binaryPuzzle };
+// Only Balance has a v2 board; saves without v:2 keep the v1 board.
+const balanceVersion = day => { const saved = read('balance', day); return saved && saved.v !== 2 ? 1 : 2; };
 const validators = { totals: crossWon, balance: balanceWon, binary: binaryWon };
 const en = {
   totals: 'Use each digit from 1 to 9 once. The numbers at the edges are the sums of the rows and columns.',
   balance: 'Pick four numbers for the left side. The other four go on the right. Both sides must add up to the same number.',
+  balance2: 'Move numbers to the left side until both sides add up to the same total. Each side can hold any number of tiles.',
   binary: 'Fill every square with 0 or 1. Each row and column needs three of each, with no three alike in a row. No two rows or two columns may be identical.',
   check: 'Check', reset: 'Start over', wrong: 'Not quite. Try again!', solved: 'Solved!', share: '✅ Solved',
   answer: 'Your completed puzzle.', reveal: 'Here is the solution.', ended: 'Gave up', endedShare: '◻️ Gave up', cycle: 'Tap a square to cycle through blank, 0 and 1.', bank: 'Available digits', cross: 'Number cross', binaryBoard: 'Binary grid',
@@ -23,6 +26,7 @@ const en = {
 const is = {
   totals: 'Notaðu hvern tölustaf frá 1 til 9 einu sinni. Tölurnar við borðið segja til um summu hverrar raðar og hvers dálks.',
   balance: 'Veldu fjórar tölur vinstra megin. Hinar fjórar fara hægra megin. Summan þarf að vera sú sama báðum megin.',
+  balance2: 'Færðu tölur yfir til vinstri þar til summan er sú sama báðum megin. Hvor hlið má hafa hversu margar tölur sem er.',
   binary: 'Settu 0 eða 1 í hvern reit. Í hverri röð og dálki eiga 0 og 1 að koma þrisvar fyrir, en aldrei þrír eins í röð. Engar tvær raðir eða tveir dálkar mega vera eins.',
   check: 'Athuga svar', reset: 'Byrja aftur', wrong: 'Ekki alveg. Prófaðu aftur!', solved: 'Rétt!', share: '✅ Leyst',
   answer: 'Svona leystir þú þrautina.', reveal: 'Svona er lausnin.', ended: 'Gafst upp', endedShare: '◻️ Gafst upp', cycle: 'Ýttu á reit til að skipta á milli 0, 1 og auðs reits.', bank: 'Tölustafir í boði', cross: 'Talnakross', binaryBoard: 'Tvíundarþraut',
@@ -33,7 +37,7 @@ const is = {
 
 function clean(id, puzzle, data) {
   if (!Array.isArray(data)) return id === 'balance' ? [] : puzzle.clues;
-  if (id === 'balance') return [...new Set(data.filter(v => Number.isInteger(v) && v >= 0 && v < 8))].slice(0, 4);
+  if (id === 'balance') { const n = puzzle.values.length; return [...new Set(data.filter(v => Number.isInteger(v) && v >= 0 && v < n))].slice(0, puzzle.size ? n - 1 : 4); }
   const seen = new Set(puzzle.clues.filter(v => v !== null));
   return puzzle.clues.map((clue, i) => {
     if (clue !== null) return clue;
@@ -51,7 +55,8 @@ export function BinaryRound({ day }) { return <NumberRound key={day} day={day} i
 
 function NumberRound({ day, id }) {
   const l = useLocale() === 'en' ? en : is;
-  const puzzle = useMemo(() => generators[id](day), [day, id]);
+  const puzzle = useMemo(() => id === 'balance' ? balancePuzzle(day, balanceVersion(day)) : generators[id](day), [day, id]);
+  const tag = id === 'balance' ? { v: puzzle.size ? 2 : 1 } : {};
   const [board, setBoard] = useState(null);
   const [result, setResult] = useState(null);
   const done = Boolean(result);
@@ -67,11 +72,11 @@ function NumberRound({ day, id }) {
   }, [day, id, puzzle]);
   if (!ids.includes(id) || !board) return null;
   const changed = id === 'balance' ? board.length > 0 : board.some((v, i) => puzzle.clues[i] === null && v !== null);
-  const ready = id === 'balance' ? board.length === 4 : board.every(v => v !== null);
+  const ready = id === 'balance' ? (puzzle.size ? board.length > 0 : board.length === 4) : board.every(v => v !== null);
   function update(newBoard) {
     setBoard(newBoard);
     setWrong(0);
-    record(id, day, { status: 'started', board: newBoard });
+    record(id, day, { ...tag, status: 'started', board: newBoard });
   }
   function enter(value) {
     if (done || active === null) return;
@@ -96,12 +101,12 @@ function NumberRound({ day, id }) {
   function check() {
     if (!validators[id](puzzle, board)) { setWrong(attempt => attempt + 1); return; }
     setResult('solved');
-    record(id, day, { status: 'solved', board });
+    record(id, day, { ...tag, status: 'solved', board });
   }
   function giveUp() {
     setWrong(0);
     setResult('ended');
-    record(id, day, { status: 'ended', board });
+    record(id, day, { ...tag, status: 'ended', board });
   }
   function keyCell(event, i) {
     if (['Backspace', 'Delete'].includes(event.key)) {
@@ -161,7 +166,7 @@ function NumberRound({ day, id }) {
             <h3>{left ? l.left : l.right}</h3>
             <strong data-matched={total === puzzle.target}>{total}</strong>
             <div>{puzzle.values.map((v, i) => left === visible.includes(i) ?
-              <button type="button" key={i} data-number={i} disabled={done || (!left && board.length === 4)}
+              <button type="button" key={i} data-number={i} disabled={done || (!left && board.length === (puzzle.size ? puzzle.size - 1 : 4))}
                 aria-label={(left ? l.onLeft : l.onRight) + ': ' + v}
                 onClick={() => update(left ? board.filter(x => x !== i) : [...board, i])}>{v}</button> : null)}</div>
           </section>;
@@ -170,7 +175,7 @@ function NumberRound({ day, id }) {
     </>}
   </>;
   return <section className="number-pack" data-number-game={id}>
-    {!done && <p className="number-instructions">{l[id]}</p>}
+    {!done && <p className="number-instructions">{l[id === 'balance' && puzzle.size ? 'balance2' : id]}</p>}
     {gaveUp ? <SolutionReveal>{content}</SolutionReveal> : content}
     {!done ? <>
       <div className="number-actions">
