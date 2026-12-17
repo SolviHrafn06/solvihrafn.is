@@ -1,6 +1,6 @@
 # Cloudflare hosting
 
-Cloudflare Workers serve the live site. GitHub Pages remains available for rollback. The preview is a separate free Workers app with
+Cloudflare Workers serve the live site. GitHub Pages was retired after cutover; roll back through Worker versions in the Cloudflare dashboard. The preview is a separate free Workers app with
 static assets and an independent D1 database. No preview routes or custom domains are
 configured. Preview pages are marked noindex. The Worker handles public settings,
 the private admin and a scheduled song picker. Game pages remain static assets.
@@ -29,9 +29,8 @@ cron. Review Worker logs if dates stay pending. Never recycle an old database
 or overwrite the published calendar to retry a failed batch.
 
 On Windows use `npm.cmd` in place of `npm` if PowerShell blocks npm.ps1.
-Keep the GitHub Pages build and weekly song workflow until cutover. Once
-Cloudflare is verified, retire the weekly pinning workflow as well as Pages
-so new schedules come from one source. No per-song deploy is needed.
+The GitHub Pages build and the weekly song-pinning workflow were retired at
+cutover, so new schedules come only from the Worker. No per-song deploy is needed.
 
 ## Local
 
@@ -73,7 +72,7 @@ assets. The preview build keeps noindex and leaves AdSense out.
 The production Worker serves `solvihrafn.is/*` from its own assets and D1.
 The `solvihrafn-www` Worker redirects `www.solvihrafn.is/*` to the HTTPS apex
 and preserves paths and queries. Cloudflare Always Use HTTPS is enabled.
-Both routes require proxied records. Keep the GitHub Pages addresses as a fallback.
+Both routes require proxied records.
 
 For an update, use the existing ignored `cloudflare/wrangler.production.local.jsonc`.
 On a new checkout, copy the production template and replace the placeholder with
@@ -88,8 +87,6 @@ the **existing** production D1 ID. Keep the Worker secret `ADMIN_PASSWORD` in pl
 4. Verify both homepages, song playback, admin sign-in, the upcoming schedule,
    `/ads.txt`, `/robots.txt`, `/sitemap.xml` and the www redirect.
 
-To roll back hosting, first verify GitHub Pages still serves the domain with valid HTTPS.
-In Cloudflare DNS switch all four apex A records (185.199.108.153 through
-185.199.111.153) and the www CNAME (solvihrafn06.github.io) to DNS only.
-Leave the nameservers at Cloudflare and retain D1. The static fallback has
-no live admin or automatic song updates.
+To roll back a bad deploy, use **Workers & Pages → solvihrafn → Deployments** in the
+Cloudflare dashboard and roll back to the previous version. D1 data is not
+affected by a Worker rollback.

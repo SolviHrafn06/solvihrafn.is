@@ -55,7 +55,7 @@ The new-game route names, instructions, and locale-specific save IDs are in `app
 
 ### Hosting and AdSense
 
-- The GitHub Pages workflow still exports to `out/`. For a Netlify preview, import this repository; `netlify.toml` runs the pnpm build and Netlify's environment leaves Next.js static-export mode disabled. Test the preview before changing the domain DNS. The games site does not expose the separate game-answers frontend or download files. The existing standalone API is unchanged.
+- The live site runs on Cloudflare Workers; see [cloudflare/README.md](cloudflare/README.md) to build and deploy. GitHub Pages is retired. For a Netlify preview, import this repository; `netlify.toml` runs the pnpm build and Netlify's environment leaves Next.js static-export mode disabled. Test the preview before changing the domain DNS. The games site does not expose the separate game-answers frontend or download files. The existing standalone API is unchanged.
 - After deploying to the real domain, verify ownership in Search Console and submit `https://solvihrafn.is/sitemap.xml`. Request indexing for the English homepage and key games.
 - No analytics are enabled. AdSense is wired in for ads placed from the AdSense dashboard:
   - Both language layouts load the AdSense script for the publisher ID in `app/adsense-verification.mjs`. The English homepage also carries the `google-adsense-account` meta tag. Build with `ADSENSE_PUBLISHER_ID=""` to leave both out (the Cloudflare preview build does this).
