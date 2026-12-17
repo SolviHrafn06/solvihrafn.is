@@ -22,8 +22,8 @@ test('daily results count one submission per token, isolate puzzle pools and hid
   const {DB} = database(t);
   const day = new Date().toISOString().slice(0, 10);
   const origin = 'https://games.example';
-  const path = origin + '/api/game-settings/daily-results?game=sudoku&day=' + day;
-  const send = (scope, {body, ...options} = {}) => worker.fetch(new Request(path + '&scope=' + scope, {
+  const path = origin + '/api/game-settings/daily-results?game=lag&day=' + day;
+  const send = (scope, {body, game = 'lag', ...options} = {}) => worker.fetch(new Request(path.replace('game=lag', 'game=' + game) + '&scope=' + scope, {
     ...options, ...(body && {method:'POST', body:JSON.stringify(body),
       headers:{Origin:origin, 'Content-Type':'application/json', ...options.headers}}),
   }), {DB});
@@ -36,14 +36,20 @@ test('daily results count one submission per token, isolate puzzle pools and hid
   assert.equal((await send('shared', {body:{...first, excess:'x'.repeat(300)}})).status, 413);
   assert.equal((await send('shared', {body:{...first, attempts:1.5}})).status, 400);
   assert.equal((await send('shared', {body:{...first, attempts:100}})).status, 400);
-  await Promise.all(tokens.map((token, i) => send('shared', {body:{token, solved:i < 3, attempts:[2, 4, 2, 9, 1][i]}})));
+  assert.equal((await send('shared', {body:{...first, solved:false, attempts:1}})).status, 400);
+  await Promise.all(tokens.map((token, i) => send('shared', {body:{token, solved:i < 3, attempts:[2, 4, 2, null, null][i]}})));
   await send('shared', {body:{...first, solved:false}});
-  // Unsolved rounds keep no attempt count, so only the three solves appear.
-  assert.deepEqual(await results('shared'), {total:5, solved:3, attempts:[[2, 2], [4, 1]]});
-  assert.deepEqual(await results('en'), {total:null, solved:null, attempts:[]});
-  assert.deepEqual(await results('is'), {total:null, solved:null, attempts:[]});
-  assert.equal((await send('hard', {body:{token:crypto.randomUUID(), solved:true}})).status, 200);
-  assert.deepEqual(await results('medium'), {total:null, solved:null, attempts:[]});
+  assert.deepEqual(await results('shared'), {total:5, solved:3, attempts:[]});
+  for (const attempts of [4, 10]) await send('shared', {body:{token:crypto.randomUUID(), solved:true, attempts}});
+  assert.deepEqual(await results('shared'), {total:7, solved:5, attempts:[[2, 2], [4, 2], [10, 1]]});
+  assert.equal((await send('en')).status, 404);
+  assert.equal((await send('shared', {game:'ord'})).status, 404);
+  for (const token of tokens) await send('en', {game:'ord', body:{token, solved:true, attempts:3}});
+  assert.deepEqual(await (await send('en', {game:'ord'})).json(), {total:5, solved:5, attempts:[[3, 5]]});
+  assert.deepEqual(await (await send('is', {game:'ord'})).json(), {total:null, solved:null, attempts:[]});
+  for (const token of tokens) await send('hard', {game:'domino', body:{token, solved:true}});
+  assert.deepEqual(await (await send('hard', {game:'domino'})).json(), {total:5, solved:5, attempts:[]});
+  assert.deepEqual(await (await send('medium', {game:'domino'})).json(), {total:null, solved:null, attempts:[]});
   assert.equal((await send('unknown')).status, 404);
   assert.equal((await worker.fetch(new Request(path.replace(day, '2000-01-01') + '&scope=shared'), {DB})).status, 404);
 });

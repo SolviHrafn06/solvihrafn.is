@@ -3,6 +3,7 @@
 import {useContext,useEffect,useState} from 'react';
 import {useLocale} from '../site-locale';
 import {DailyResultContext} from '../daily-results';
+import {resultScope} from '../daily-result-rules.mjs';
 
 const statuses = ['new','started','solved','ended'];
 export function useDailyRound(id, day, initial, { separateLanguage = false } = {}) {
@@ -11,7 +12,7 @@ export function useDailyRound(id, day, initial, { separateLanguage = false } = {
   const [entry,setEntry] = useState(null);
   const report = useContext(DailyResultContext);
   const status = entry?.status ?? 'new';
-  const scope = separateLanguage ? locale : 'shared';
+  const scope = resultScope(id, locale);
   useEffect(() => {
     report?.({done:status === 'solved' || status === 'ended', solved:status === 'solved', scope});
   }, [report, scope, status]);
