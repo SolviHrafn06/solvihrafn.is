@@ -8,7 +8,7 @@ import {newGameById} from './catalog.mjs';
 import {DailyResultRound} from '../daily-results';
 import '../daily-hundred/board-presentation.css';
 
-const featuredBoards = new Set(['knight-route','rook-route','bishop-route','ice-slide','arrow-trail','color-hop','portal-route','ridge-walk','laser-lab','parcel-run','hidden-fleet','black-box','corner-tactics','last-edge','signal-range']);
+const featuredBoards = new Set(['knight-route','rook-route','bishop-route','ice-slide','arrow-trail','color-hop','portal-route','ridge-walk','laser-lab','parcel-run','hidden-fleet','black-box','corner-tactics','last-edge','signal-range','mirror-grid']);
 
 export default function FiftyGame({id,Round}) {
   const locale = useLocale(), t = useCopy();

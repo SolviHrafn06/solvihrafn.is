@@ -47,3 +47,14 @@ test('worked examples use legal moves and localized letter sets', () => {
     assert.ok(words.slice(1).every((word, i) => oneLetterApart(words[i], word)));
   }
 });
+
+test('about-this-puzzle text is complete in both languages where present', () => {
+  const withAbout = Object.entries(gameNotes).filter(([, note]) => note.about);
+  assert.ok(withAbout.length >= 20);
+  for (const [id, {about}] of withAbout) {
+    for (const locale of ['en', 'is']) {
+      assert.equal(typeof about[locale], 'string', id + ' ' + locale);
+      assert.ok(about[locale].split(/\s+/).length >= 40, id + ' ' + locale + ' is too short');
+    }
+  }
+});

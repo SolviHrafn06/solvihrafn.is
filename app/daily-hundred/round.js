@@ -43,6 +43,31 @@ function SignalBoard({p,t,picks,done,onToggle,solution=false}){
   }}</Grid></div>;
 }
 
+// Mirror Grid: the pattern and your half share one board, split by the mirror line.
+export const mirrorPartner=(i,size=3)=>Math.floor(i/size)*size+size-1-i%size;
+function MirrorBoard({p,t,picks,done,onToggle,solution=false}){
+  const [hover,setHover]=useState(-1);
+  const pattern=p.clues[0].tiles,size=p.size,rows=pattern.length/size,partner=hover<0?-1:mirrorPartner(hover,size);
+  const name=i=>t('Röð ','Row ')+(Math.floor(i/size)+1)+t(', dálkur ',', column ')+(i%size+1);
+  const cells=[];
+  for(let row=0;row<rows;row++){
+    for(let col=0;col<size;col++){const i=row*size+col,on=pattern[i]==='■';
+      cells.push(<span key={'l'+i} className="mirror-cell" data-side="pattern" data-on={on} data-partner={i===partner}
+        aria-label={t('Mynstur, ','Pattern, ')+name(i)+(on?t(', fyllt',', filled'):'')}/>);}
+    cells.push(<span key={'s'+row} className="mirror-seam" aria-hidden="true"/>);
+    for(let col=0;col<size;col++){const i=row*size+col,on=solution?p.answer.includes(i):picks.includes(i);
+      cells.push(solution||done
+        ?<span key={'r'+i} className="mirror-cell" data-side="yours" data-on={on} aria-label={t('Þitt borð, ','Your board, ')+name(i)+(on?t(', merkt',', marked'):'')}/>
+        :<button key={'r'+i} type="button" className="mirror-cell" data-side="yours" data-on={on} aria-pressed={on}
+          aria-label={t('Þitt borð, ','Your board, ')+name(i)} onClick={()=>onToggle(i)}
+          onPointerEnter={()=>setHover(i)} onPointerLeave={()=>setHover(-1)} onFocus={()=>setHover(i)} onBlur={()=>setHover(-1)}/>);}
+  }
+  return <div className="mirror-board" data-solution={solution} style={{'--columns':size}}>
+    <div className="mirror-heads" aria-hidden="true"><span>{t('Mynstur','Pattern')}</span><span>{t('Þitt borð','Your board')}</span></div>
+    <div className="mirror-grid">{cells}</div>
+  </div>;
+}
+
 function Grid({tiles,size,children}){
   return <div className="hundred-grid" style={{'--columns':size}}>{tiles.map((tile,i)=>children(tile,i))}</div>;
 }
@@ -167,6 +192,11 @@ export default function HundredRound({id,day}){
         <SignalBoard p={p} t={t} picks={picks} done={done} solution={solved} onToggle={i=>update({picks:picks.includes(i)?picks.filter(j=>j!==i):[...picks,i]})}/>
         <p className="route-legend"><span><i className="signal-key" data-kind="antenna"/>{t('Loftnet','Antenna')}</span><span><i className="signal-key" data-kind="wall"/>{t('Veggur','Wall')}</span><span><i className="signal-key" data-kind="ping"/>{t('Merktur reitur','Marked square')}</span></p>
       </>;
+    }else if(id==='mirror-grid'){
+      play=<>
+        <div className="board-readouts"><span><small>{t('Til að merkja','To mark')}</small><strong>{p.answer.length}</strong></span><span><small>{t('Merktir reitir','Marked')}</small><strong>{picks.length}</strong></span></div>
+        <MirrorBoard p={p} t={t} picks={picks} done={done} solution={solved} onToggle={i=>update({picks:picks.includes(i)?picks.filter(j=>j!==i):[...picks,i]})}/>
+      </>;
     }else play=<>
       {p.note&&<p className="hundred-note">{p.note}</p>}
       <p className="hundred-counter">{picks.length} {t('merktir reitir','squares marked')}</p>
@@ -183,7 +213,7 @@ export default function HundredRound({id,day}){
       if(picks.length===p.answer.length&&p.answer.every(i=>picks.includes(i))) update(value,true);
       else setNotice(t('Ekki alveg. Athugaðu reitina aftur.','Not quite. Check the marked squares.'));
     }}>{t('Athuga','Check')}</button>;
-    reveal=id==='signal-range'?<div className="hundred-solution"><p>{t('Tölurnar sýna fjölda skrefa frá loftnetinu.','Each number is the walking distance from the antenna.')}</p><SignalBoard p={p} t={t} picks={[]} done solution/></div>:<div className="hundred-solution"><StaticGrid {...p} t={t} marked={p.answer}/></div>;
+    reveal=id==='mirror-grid'?<div className="hundred-solution"><MirrorBoard p={p} t={t} picks={[]} done solution/></div>:id==='signal-range'?<div className="hundred-solution"><p>{t('Tölurnar sýna fjölda skrefa frá loftnetinu.','Each number is the walking distance from the antenna.')}</p><SignalBoard p={p} t={t} picks={[]} done solution/></div>:<div className="hundred-solution"><StaticGrid {...p} t={t} marked={p.answer}/></div>;
   }else{
     const {steps}=value,from=steps.at(-1)?.to??p.start, legal=legalMoves(p,from);
     const tokens={'knight-route':'♞','rook-route':'♜','bishop-route':'♝','ice-slide':'●'};
@@ -209,7 +239,7 @@ export default function HundredRound({id,day}){
       return i===p.start?'0':slot>=0?(slot+1)+(label?' '+label:''):enter>=0?(enter+1)+'↪'+label:p.walls.includes(i)?'▧':label||'·';
     })} marked={[p.start,...p.path.flatMap(m=>[m.click,m.to])]}/>{id==='portal-route'&&<p>{t('Örin sýnir hvar þú ferð inn í gáttina.','The arrow marks where you enter a portal.')}</p>}</div>;
   }
-  return <section className={'fifty-panel hundred-round'+(p.mode==='route'?' route-round':'')+(id==='signal-range'?' signal-round':'')}>
+  return <section className={'fifty-panel hundred-round'+(p.mode==='route'?' route-round':'')+(id==='signal-range'?' signal-round':'')+(id==='mirror-grid'?' mirror-round':'')}>
     {play}
     <div className="fifty-actions">{actions}
       {!done&&p.mode!=='quiz'&&<button type="button" className="fifty-btn" onClick={()=>update(initial)}>{t('Byrja upp á nýtt','Reset')}</button>}

@@ -1,5 +1,6 @@
 export const gameNotes = {
   'sudoku': {
+    about: {"en":"Number-placement grids like this were first published in an American puzzle magazine in 1979 under the name Number Place. A Japanese publisher gave them the name sudoku in the 1980s, and they spread worldwide in the 2000s. Each daily grid here is generated from the date and then checked by a solver, which removes clues only while exactly one solution remains. That means every grid can be finished by reasoning alone, without guessing.","is":"Talnagátur af þessu tagi birtust fyrst í bandarísku þrautablaði árið 1979 undir nafninu Number Place. Japanskur útgefandi gaf þeim nafnið sudoku á níunda áratugnum og þær fóru um allan heim upp úr aldamótum. Hver dagleg gáta hér er búin til út frá dagsetningunni og leysiforrit fjarlægir aðeins vísbendingar á meðan nákvæmlega ein lausn er eftir. Því er alltaf hægt að klára gátuna með rökhugsun einni, án ágiskana."},
     example: {
       diagram: "1   2   ·\n4   ·   6\n7   8   ·",
       en: ["Three gaps in a box","Read each group as a row of the same box. The top gap shares a column with a 5 and has a 9 elsewhere in its row. What can you write there?","The box needs 3, 5 and 9. Its column rules out 5 and its row rules out 9, leaving 3. The bottom gap shares that column too, so it must take 9. Put 5 in the center."],
@@ -10,6 +11,7 @@ export const gameNotes = {
     is: "Í röð vantar 2 og 7. Ef 7 er þegar í dálki fyrri auða reitsins fer 2 þar. Skoðaðu nú kassann sem fékk tvistinn.",
   },
   'ord': {
+    about: {"en":"Word-guessing games with coloured feedback grew out of older code-breaking games, where a hidden combination is found by trying guesses and reading the response. Here the hidden word is English slang, and after the game you get a short definition with a link to Wiktionary. Every player gets the same word on the same day, so you can compare how many guesses it took.","is":"Orðaleikir með lituðum vísbendingum eiga rætur í eldri dulmálsleikjum þar sem falin samsetning finnst með því að prófa og lesa úr svörunum. Hér er falda orðið íslenskt og allir fá sama orð sama dag, svo hægt er að bera saman hve margar ágiskanir þurfti. Íslenskan gerir leikinn sérstakan því beygingar og stafir eins og ð, þ og æ breyta því hvaða orð koma til greina."},
     example: {
       diagram: {"en":"C R A N E\n–  ?  –  –  ✓","is":"B R A U Ð\n–  ?  –  –  ✓"},
       en: ["Where can the yellow letter go?","Your guess CRANE is marked as shown. ✓ is the right letter in the right place, ? is in the word but somewhere else, and – is not in the word. Where can R go?","Not second, because it was marked there, and not fifth, which belongs to E. R is first, third or fourth. C, A and N are out, so a good next guess puts R in one of those places and tests new letters."],
@@ -20,6 +22,7 @@ export const gameNotes = {
     is: "Ef þú prófar tvöfaldan staf og aðeins annar þeirra verður grænn eða gulur skaltu halda einum í næstu tilraun. Prófaðu nýjan samhljóða í stað hins.",
   },
   'domino': {
+    about: {"en":"Domino placement puzzles give you a set of tiles and a board split into coloured regions. Each region has a rule, such as a total, all halves equal or a comparison, and every tile must cover two neighbouring squares. The daily boards are original layouts generated for each difficulty and checked by a solver for a single solution, so the last tile always has exactly one place to go.","is":"Í dómínóþrautum færðu kubbasett og borð sem skiptist í litaða reiti. Hvert svæði hefur reglu, til dæmis summu, að allir helmingar séu jafnir eða samanburð, og hver kubbur verður að þekja tvo samliggjandi reiti. Borð dagsins eru frumsamin, búin til fyrir hvert erfiðleikastig og prófuð með leysiforriti svo aðeins ein lausn sé til."},
     example: {
       diagram: "▢ ▢  =\n3–3   2–5   5–1",
       en: ["An equal region","A two-square region is marked =, so both squares need the same number of dots. Your dominoes include 3–3, 2–5 and 5–1. What are your options?","Lay the double 3–3 inside the region, or let two dominoes each put one half into it with the same value, such as the 5 from 2–5 and the 5 from 5–1. The double is simpler. The second option only works if the 2 and the 1 also fit their neighbouring regions."],
@@ -30,6 +33,7 @@ export const gameNotes = {
     is: "Tveir reitir eiga saman að gefa 5. Áður en þú leggur 2–3 steininn þar skaltu athuga hvort betra sé að leggja hann yfir mörkin svo tvisturinn nýtist á næsta svæði.",
   },
   'lag': {
+    about: {"en":"Name-that-tune games have been a radio and television staple since the 1950s. This version plays a clip from a song on Deezer’s yearly hit playlists, starting with just one second. Each longer clip or hint costs one of your attempts, so the question is always whether to guess now or listen again. Everyone hears the same song on the same day.","is":"Leikir þar sem giska á lag eftir stuttu broti hafa verið fastur liður í útvarpi og sjónvarpi frá því á sjötta áratugnum. Hér er spilað brot úr lagi af árlegum vinsældalistum Deezer og fyrsta brotið er aðeins ein sekúnda. Hvert lengra brot eða vísbending kostar eina tilraun, svo spurningin er alltaf hvort giska eigi strax eða hlusta aftur. Allir heyra sama lagið sama dag."},
     example: {
       diagram: "10 − 2 − 3 = ?",
       en: ["What does a longer clip cost?", "The daily game draws on Deezer’s yearly hit playlists. The first second is free. If you use a longer clip and a title-length hint and make three wrong guesses, how many attempts remain?", "Five. Each hint uses one attempt, just like a guess. You can spend up to four more on hints because the last attempt must be a guess. Replaying the free clip costs nothing."],
@@ -40,6 +44,7 @@ export const gameNotes = {
     is: "Sláðu taktinn við fyrstu hlustun. Hlustaðu svo eftir hljóðfærinu sem kemur inn milli slaga. Stundum þekkirðu lagið á bassanum áður en söngurinn byrjar.",
   },
   'wiki': {
+    about: {"en":"A Wikipedia race starts on one article and ends on another, using only the links in the text. It became a popular online pastime because it rewards knowing how topics connect. The two daily articles are drawn at random from English Wikipedia using the date, so they are often obscure, and finding a path to a broad topic such as a country or a century is usually the first step.","is":"Wikipedia-kapphlaup byrjar á einni grein og endar á annarri, aðeins með hlekkjunum í textanum. Leikurinn varð vinsæl dægradvöl á netinu því hann verðlaunar þekkingu á því hvernig efni tengjast. Greinar dagsins eru dregnar af handahófi úr ensku Wikipediu út frá dagsetningunni, svo þær eru oft óvenjulegar, og fyrsta skrefið er yfirleitt að finna leið að víðu efni eins og landi eða öld."},
     example: {
       diagram: "Coffee → ? → Brazil",
       en: ["Look for the target first","Today’s race starts at Coffee and the target is Brazil. Before you plan a route through countries or history, what should you check?","Search the links in the Coffee article for Brazil. Brazil is the largest coffee producer, so the article is likely to link to it directly. One click beats any clever route."],
@@ -50,6 +55,7 @@ export const gameNotes = {
     is: "Hugsaðu aftur á bak frá markinu. Ef þú leitar að litlum bæ gæti listi yfir byggðarlög í sama landshluta sparað þér marga smelli í gegnum sögu landsins.",
   },
   'skak': {
+    about: {"en":"Chess puzzles, or tactics, show a position from a real game where one side has a forcing win. Solving them trains pattern recognition: checks, captures and threats that a player can spot quickly in their own games. The daily position comes from a fixed set of puzzles from Lichess, a free and open-source chess site, and each one links back to its original page after you finish.","is":"Skákþrautir sýna stöðu úr raunverulegri skák þar sem annar aðilinn á þvingaðan vinning. Að leysa þær þjálfar mynsturgreiningu: skák, uppskipti og hótanir sem skákmaður getur fljótt komið auga á í eigin skákum. Staða dagsins kemur úr föstu safni þrauta frá Lichess, frjálsum og opnum skákvef, og hver þraut tengir á upprunalega síðu sína þegar þú ert búin(n)."},
     example: {
       diagram: {"en":"White: Kg1, Rd1\nBlack: Kg8, pawns f7 g7 h7","is":"Hvítur: Kg1, Hd1\nSvartur: Kg8, peð á f7 g7 h7"},
       en: ["The back rank","White to move. Black’s king sits behind its own three pawns and Black has no other pieces. What is the strongest move?","Rd8 is checkmate. The rook covers the whole back rank, so f8 and h8 are attacked, and the king’s own pawns block f7, g7 and h7. Nothing can capture the rook or step between."],
@@ -60,6 +66,7 @@ export const gameNotes = {
     is: "Áður en þú skákar skaltu finna alla flóttareiti kóngsins. Getur annar maður farið á milli eða tekið þann sem skákar? Prófaðu sterkasta svarið á æfingaborðinu.",
   },
   'fyrst': {
+    about: {"en":"Timeline games test how events relate to each other in time rather than whether you remember exact dates. You arrange five events from oldest to newest, and a good strategy is to anchor the order on the two you are surest about. The events are chosen and written by hand, each with a source you can check after the game, so the reveal also works as a short history lesson.","is":"Tímalínuleikir reyna á hvernig atburðir tengjast í tíma frekar en hvort þú munir nákvæm ártöl. Þú raðar fimm atburðum frá þeim elsta til þess nýjasta og gott ráð er að byggja á þeim tveimur sem þú þekkir best. Atburðirnir eru valdir og skrifaðir í höndunum, hver með heimild sem hægt er að skoða eftir leikinn."},
     example: {
       diagram: {"en":"iPhone  /  Moon landing  /  Titanic  /  Berlin Wall","is":"iPhone  /  Tungllending  /  Titanic  /  Berlínarmúrinn"},
       en: ["Four anchors","Order these from earliest to most recent: the first iPhone goes on sale, the first Moon landing, the Titanic sinks, the Berlin Wall falls.","Titanic (1912), Moon landing (1969), Berlin Wall (1989), iPhone (2007). Dates like these make good anchors. When a round has an event you are unsure of, compare it with the anchors one at a time."],
@@ -70,6 +77,7 @@ export const gameNotes = {
     is: "Raðaðu atburðunum fimm frá þeim elsta til þess nýjasta. Veldu tvo sem þú getur tímasett. Gerðist hver hinna á undan báðum, á milli þeirra eða á eftir báðum?",
   },
   'tengingar': {
+    about: {"en":"Grouping puzzles ask you to sort sixteen words into four sets of four. The challenge is in the overlaps: most boards include a word that seems to fit two groups, and only one arrangement uses every word once. The boards on this site are written by hand rather than generated, in separate English and Icelandic editions, because a good decoy depends on how words are actually used in each language.","is":"Í flokkunarþrautum á að raða sextán orðum í fjóra fjögurra orða hópa. Vandinn liggur í skörununum: flest borð hafa orð sem virðist passa í tvo hópa og aðeins ein röðun notar hvert orð einu sinni. Borðin hér eru samin í höndunum en ekki búin til sjálfkrafa, í sérstökum íslenskum og enskum útgáfum, því góð gildra veltur á því hvernig orð eru notuð í hvoru máli."},
     example: {
       diagram: {"en":"MARS  VENUS  SATURN  SNICKERS","is":"LÓA  SPÓI  KRÍA  STARI"},
       en: ["One word, two groups","You see MARS, VENUS, SATURN and SNICKERS among the sixteen words. Mars is a planet and a chocolate bar. How do you decide where it goes?","Look for more chocolate bars, such as TWIX and BOUNTY. If there are three besides Mars, it completes that group, and the planets need a different fourth word, such as JUPITER."],
@@ -80,6 +88,7 @@ export const gameNotes = {
     is: "Ef þú sérð mús, skjá, lyklaborð og prentara gæti músin líka tilheyrt dýrahópi. Leitaðu að þremur öðrum dýrum og fimmta tölvuhlutnum áður en þú velur.",
   },
   'tolur': {
+    about: {"en":"Reaching a target number with a handful of tiles and the four basic operations is a classic of television quiz shows. Each daily round here is built by first combining the tiles in a random but valid way and using the result as the target. That guarantees at least one exact solution, and rounds where the answer is a single obvious step are thrown out.","is":"Að ná markatölu með nokkrum tölum og fjórum grunnaðgerðum er sígildur liður í sjónvarpsspurningaþáttum. Hver dagleg umferð hér er búin til með því að tengja tölurnar fyrst saman á handahófskenndan en löglegan hátt og nota útkomuna sem markið. Þannig er tryggt að minnst ein nákvæm lausn sé til og umferðum þar sem svarið er eitt augljóst skref er hent."},
     example: {
       diagram: "100  25  7  3  2  1   →   357",
       en: ["Build the hundreds first","Use some of the six numbers to make exactly 357. Each number can be used once.","3 × 100 = 300 and 25 × 2 = 50 give 350. Add 7 to reach 357. The 1 is left over, which is allowed. Splitting the target into hundreds and a remainder usually shows which tiles to pair."],
@@ -90,11 +99,18 @@ export const gameNotes = {
     is: "Ef markið er 198 skaltu reyna að búa til 200 og 2 úr ólíkum tölum. Með 25 × 8 − (5 − 3) áttu enn tvær tölur eftir.",
   },
   'putt': {
+    about: {"en":"Miniature golf became a craze in the United States around 1930, when thousands of small courses were built on rooftops and empty lots. This version keeps the geometry and drops the windmills: each day picks a hole with walls to bank off, and you pull back from the ball to set the direction and strength. Bounces lose some speed, so the angle off a wall is a little flatter than a perfect reflection.","is":"Mínígolf varð að æði í Bandaríkjunum um 1930 þegar þúsundir lítilla valla voru byggðar á húsþökum og auðum lóðum. Þessi útgáfa heldur rúmfræðinni en sleppir vindmyllunum: hver dagur velur holu með veggjum sem hægt er að nota og þú dregur aftur frá boltanum til að stilla stefnu og kraft. Boltinn missir hraða við hvert skopp og kemur því aðeins flatari af veggnum en fullkomin speglun."},
+    example: {
+      diagram: "●  ·  ┃  ·  ○\n·  ·  ┃  ·  ·\n·  ·  ┃  ·  ·\n·  ·  ·  ·  ·\n─  ─  ─  ─  ─",
+      en: ["A bank shot that bounces flat","● is the ball, ○ is the hole, ┃ is a wall hanging down from the top and the line is the bottom edge of the course. The ball and hole are level. Where on the bottom edge should the ball bounce?","The mirror trick says directly below the wall, halfway between them. But a bounce here keeps only about 72% of the speed going into the wall, so the ball comes off flatter than it went in and would arrive too low. Bounce a little before the wall instead: the steeper climb still clears the wall’s lower end and reaches the hole. Pull gently, because a ball moving too fast rolls over the cup."],
+      is: ["Skot af kanti sem skoppar flatt","● er boltinn, ○ er holan, ┃ er veggur sem hangir niður að ofan og línan er neðri brún vallarins. Boltinn og holan eru í sömu hæð. Hvar á boltinn að skoppa af neðri brúninni?","Speglunarreglan segir beint fyrir neðan vegginn, mitt á milli þeirra. En við hvert skopp heldur boltinn aðeins um 72% af hraðanum inn í vegginn, svo hann kemur flatari af honum en hann fór inn og endar of neðarlega. Láttu hann frekar skoppa aðeins áður en hann nær veggnum: brattara klifrið kemst samt undir vegginn og upp að holunni. Dragðu varlega, því of hraður bolti rúllar yfir holuna."],
+    },
     related: 'laser-lab',
     en: "For a bank shot off a straight wall, imagine a second hole the same distance behind the wall. Aim towards that imaginary hole to estimate where the ball should bounce.",
     is: "Ef þú vilt láta boltann skoppa af beinum vegg skaltu ímynda þér aðra holu jafnlangt handan veggjarins. Miðaðu á hana til að finna hvar boltinn á að lenda á veggnum.",
   },
   'code': {
+    about: {"en":"Code-breaking games are older than their famous board-game form from 1970. A pencil-and-paper version called Bulls and Cows was played long before. After each guess you learn how many digits are right and in the right place, and how many are right but misplaced. Using each answer to rule out as many codes as possible is what separates a lucky solve from a good one.","is":"Dulmálsleikir eru eldri en þekkta borðspilið frá 1970. Blað-og-blýants útgáfa sem kölluð hefur verið naut og kýr var spiluð löngu áður. Eftir hverja ágiskun færðu að vita hve margir tölustafir eru réttir á réttum stað og hve margir eru réttir en á röngum stað. Að nota hvert svar til að útiloka sem flesta kóða er það sem skilur heppni frá góðri lausn."},
     example: {
       diagram: '1234 → 0 + 4',
       en: ['Four clues in one guess', 'All four digits are present and all are in the wrong place. Which code fits the feedback, 2143 or 2314?', '2143 works. The first two digits trade places and so do the last two. In 2314 the 4 stays in its original position, which would score one exact match. Other codes are still possible, but you can rule out 5 and 6.'],
@@ -215,6 +231,7 @@ export const gameNotes = {
     is: "Leitaðu að bili milli eins talna. Í 1 _ 1 verður miðjan að vera 0 svo þrír ásar lendi ekki saman. Athugaðu hvort nýja núllið hjálpi í dálkinum líka.",
   },
   'mines': {
+    about: {"en":"Mine-counting puzzles became widely known through computer versions in the late 1980s and 1990s. Each number tells you how many mines touch that square, including diagonally. The interesting moments come when two numbers share squares: comparing what each one needs often proves a square safe without any risk. The daily board is generated from the date, so everyone faces the same layout.","is":"Námuleikir urðu þekktir í tölvuútgáfum seint á níunda áratugnum og á þeim tíunda. Hver tala segir hve margar námur snerta reitinn, líka á ská. Áhugaverðustu augnablikin koma þegar tvær tölur deila reitum: samanburður á því hvað hvor þarf sannar oft að reitur sé öruggur án áhættu. Borð dagsins er búið til út frá dagsetningunni svo allir fá sama borð."},
     example: {
       diagram: "A  B  C",
       en: ["Two clues, one certain mine","A 1 touches only A and B among the covered squares. A nearby 2 touches only A, B and C. Where can you put a flag without guessing?","A and B account for exactly one mine between them. The 2 needs one more, and C is the only extra square it touches. Flag C. Leave A and B covered for now."],
@@ -235,6 +252,7 @@ export const gameNotes = {
     is: "Rektu báðar skálínurnar eftir að þú setur niður drottningu. Reitur tveimur röðum neðar og tveimur dálkum til hliðar er enn í skotlínu þótt röðin og dálkurinn séu auðir.",
   },
   'bridges': {
+    about: {"en":"This puzzle type was developed and popularised by the Japanese publisher Nikoli, known for many of the logic puzzles printed in newspapers today. Each island shows how many bridges must connect to it. Bridges run straight, never cross, and at most two join the same pair, and all islands must form one connected network. That last rule is often what decides the hardest steps.","is":"Þessi þrautategund var þróuð og gerð vinsæl af japanska útgefandanum Nikoli, sem stendur á bak við margar af þeim rökþrautum sem birtast í blöðum í dag. Hver eyja sýnir hve margar brýr eiga að tengjast henni. Brýr liggja beint, skerast aldrei og mest tvær tengja sama par, og allar eyjarnar verða að mynda eitt samfellt net. Síðasta reglan ræður oft erfiðustu skrefunum."},
     example: {
       diagram: "A ← 3 → B",
       en: ["One bridge is certain on each side","An island marked 3 can see only A and B. No pair can have more than two bridges. What can you draw before choosing which side gets the double bridge?","Draw one to A and one to B. Leaving either side empty would require three on the other. If A can accept just one, the last bridge must go to B."],
@@ -305,6 +323,7 @@ export const gameNotes = {
     is: "Þar sem 3 og 0 eiga sameiginlega hlið verður hún að vera auð. Teiknaðu hinar þrjár hliðar þristins. Skoðaðu báðar beygjurnar áður en þú lengir línuna.",
   },
   'nurikabe': {
+    about: {"en":"Nurikabe takes its name from a creature in Japanese folklore, an invisible wall that blocks travellers at night. In the puzzle, each number is an island of that many squares, and everything else becomes a single connected sea. The sea may never form a solid two-by-two block, a rule that does a surprising amount of work in the middle of a solve.","is":"Nurikabe heitir eftir veru úr japönskum þjóðsögum, ósýnilegum vegg sem stöðvar ferðalanga að næturlagi. Í þrautinni er hver tala eyja með jafnmörgum reitum og allt annað verður að einu samfelldu hafi. Hafið má aldrei mynda heilan tvo-sinnum-tvo ferning og sú regla gerir ótrúlega mikið um miðbik lausnarinnar."},
     example: {
       diagram: "2  ?  3",
       en: ["Between two clues","A 2 and a 3 are in the same row with one empty square between them. Is that square land or sea?","Sea. As land it would touch both numbers and join their islands, but each island may contain only one clue."],
@@ -315,6 +334,7 @@ export const gameNotes = {
     is: "Eyja merkt 1 er fullgerð. Merktu sjó við allar hliðar hennar. Ef þrír reitir í 2 × 2 ferningi eru nú sjór verður sá fjórði að vera land.",
   },
   'hitori': {
+    about: {"en":"Hitori is another logic puzzle popularised by Nikoli. The name means roughly “alone” in Japanese. You shade squares so that no number repeats in any row or column, but shaded squares may not touch side by side, and the unshaded squares must stay connected. Those two restrictions pull against each other, which is where most deductions come from.","is":"Hitori er önnur rökþraut sem Nikoli gerði vinsæla og nafnið merkir um það bil „einn“ á japönsku. Þú skyggir reiti svo engin tala endurtaki sig í röð eða dálki, en skyggðir reitir mega ekki liggja hlið við hlið og óskyggðu reitirnir verða að hanga saman. Þessar tvær reglur toga hvor í sína átt og þaðan koma flestar ályktanirnar."},
     example: {
       diagram: '6  2  6  2',
       en: ['Which ends must go?', 'In this stretch of a row, visible digits cannot repeat and shaded squares cannot share an edge. Which two squares must you shade?', 'Shade the first and last. Shading the second would leave both neighboring sixes visible. Shading the third would leave both twos visible. The middle pair must stay, so their duplicates at the ends have to go.'],
@@ -345,6 +365,7 @@ export const gameNotes = {
     is: "Aðeins ein stjarna kemst í 2 × 2 ferning. Rúmist heilt svæði í tveimur aðskildum slíkum ferningum þarf hvor sína stjörnu af svæðinu. Útilokaðu aðra reiti í ferningunum.",
   },
   'skyscrapers': {
+    about: {"en":"Skyscrapers combines a Latin square, where each row and column holds every height once, with clues around the edge. A clue counts how many buildings you can see from that side, because taller buildings hide shorter ones behind them. The edge clues are what make it more than a sudoku variant: a 1 always means the tallest building stands first in that line.","is":"Skýjakljúfar sameina latneskan ferning, þar sem hver röð og dálkur hefur hverja hæð einu sinni, og vísbendingar við jaðarinn. Vísbending segir hve margar byggingar sjást frá þeirri hlið, því hærri byggingar fela lægri byggingar fyrir aftan sig. Jaðarvísbendingarnar gera þrautina meira en afbrigði af sudoku: 1 þýðir alltaf að hæsta byggingin stendur fremst í línunni."},
     example: {
       diagram: '→  2  4  1  3  ←',
       en: ['Two views of one street', 'Each number is a building height. Taller buildings hide shorter ones behind them. How many buildings can you see from each end?', 'Two from either end, but they are different pairs. From the left you see 2 and 4. From the right you see 3, skip the hidden 1, then see 4. Count only new record heights as you go.'],
@@ -355,6 +376,7 @@ export const gameNotes = {
     is: "Lestu 2, 1, 4, 3 frá vinstri. Tvisturinn skyggir á ásinn og fjarkinn á þristinn. Tvö hús sjást. Lestu nú frá hægri til að athuga vísbendinguna hinum megin.",
   },
   'futoshiki': {
+    about: {"en":"Futoshiki means “inequality” in Japanese. Like sudoku, each row and column holds each number once, but most of the help comes from greater-than and less-than signs between neighbouring squares. Chains of signs are especially useful, because a square in the middle of a chain can only hold a narrow range of values.","is":"Futoshiki merkir „ójöfnuður“ á japönsku. Eins og í sudoku er hver tala einu sinni í hverri röð og dálki, en mest hjálpin kemur frá stærra-en og minna-en merkjum milli samliggjandi reita. Keðjur merkja eru sérlega gagnlegar því reitur í miðri keðju getur aðeins haft fá gildi."},
     example: {
       diagram: "B < A > C",
       en: ["Larger than two","In a 1–4 puzzle, A is larger than both its neighbours B and C, which are in the same row. What can A be?","Only 3 or 4. B and C share a row, so they are different numbers, and both are smaller than A. The smallest A that fits two different smaller numbers is 3."],
@@ -405,6 +427,7 @@ export const gameNotes = {
     is: "„Bolli“ getur verið ílát eða mannsnafn. Finndu staf úr þverorði áður en þú ákveður hvaða merking á við. Stysta vísbendingin getur haft margar skýringar.",
   },
   'cryptogram': {
+    about: {"en":"A cryptogram replaces each letter of a message with another letter, and you work out the key. Substitution ciphers are among the oldest known, and Edgar Allan Poe helped make them a popular pastime with his 1843 story “The Gold-Bug”, in which a hero cracks one by letter frequency. Here, short words and repeated letter patterns are usually the fastest way in.","is":"Í dulmálsgátu er hverjum staf skilaboða skipt út fyrir annan staf og þú finnur lykilinn. Víxldulmál eru með elstu dulmálum sem þekkjast og Edgar Allan Poe átti þátt í að gera þau að vinsælli dægradvöl með sögunni „Gullbjöllunni“ frá 1843, þar sem hetjan leysir eitt með því að telja hve oft stafir koma fyrir. Hér eru stutt orð og endurtekin stafamynstur yfirleitt fljótlegasta leiðin inn."},
     example: {
       diagram: "Q  …  Q",
       en: ["One-letter words","The cipher letter Q appears twice as a word on its own. Which letters could it stand for?","In English almost always A or I. Try both and see which one turns the nearby words into something readable."],
@@ -475,6 +498,7 @@ export const gameNotes = {
     is: "Skiptu átta blikkum í 3, 3 og 2. Fyrir 2 5 8 · 8 5 2 · 1 3 má muna beina línu fram og til baka og svo tvö horn. Mundu að ýta tvisvar á 8.",
   },
   'country-outlines': {
+    about: {"en":"Recognising a country from its shape alone is harder than it sounds, because maps usually show neighbours, coasts and labels that do most of the work. The outlines here are drawn from Natural Earth, a free public-domain map dataset, with small or distant islands left out so the main shape stands clear. After each round, a short note explains which features of the outline give it away.","is":"Það er erfiðara en það hljómar að þekkja land eingöngu á lögun þess, því kort sýna yfirleitt nágranna, strendur og nöfn sem vinna mestu vinnuna. Útlínurnar hér koma úr Natural Earth, frjálsu kortagagnasafni, og litlum eða fjarlægum eyjum er sleppt svo meginlögunin sjáist vel. Eftir hverja umferð útskýrir stutt umfjöllun hvaða einkenni útlínanna koma upp um landið."},
     example: {
       diagram: {"en":"long, narrow, north to south","is":"langt, mjótt, frá norðri til suðurs"},
       en: ["An unusual shape","An outline is very long and narrow and runs north to south along a coastline. Which country fits?","Chile. Few countries are that long and narrow. Norway is long too but widens in the south and has a heavily cut coast. Proportions often decide faster than the shape of the border."],
@@ -625,6 +649,7 @@ export const gameNotes = {
     is: "Hvaða líkamshluti gerir dýrinu þetta kleift? Vísbending um að greina hreyfingu í vatni vísar á annað skynfæri en vísbending um að sjá bráð í myrkri.",
   },
   'iceland-uncovered': {
+    about: {"en":"Iceland Uncovered is written for this site from scratch. Each day brings five places around Iceland, from waterfalls and volcanoes to small fishing villages, with two clues each: a broad one, then a more specific one that costs a point. After the quiz, every answer comes with a short note on its name, geography or history and a link to its spot on the map.","is":"Ísland á ný er skrifað sérstaklega fyrir þennan vef. Hver dagur býður upp á fimm staði um allt land, allt frá fossum og eldfjöllum til lítilla sjávarþorpa, með tvær vísbendingar hvern: víða vísbendingu og svo nákvæmari sem kostar eitt stig. Eftir leikinn fylgir hverju svari stutt umfjöllun um nafnið, landslagið eða söguna og hlekkur á staðinn á korti."},
     example: {
       diagram: "jökull + á + lón",
       en: ["Read the name in parts","A lagoon full of floating icebergs lies beside the Ring Road in the south-east. What is it called?","Jökulsárlón. Jökull is a glacier, á a river and lón a lagoon. The name describes the place: a lagoon fed by a glacier, draining to the sea through a short river."],
@@ -715,6 +740,11 @@ export const gameNotes = {
     is: "Merkið × þýðir að geislinn hitti frumeind en hann gæti hafa beygt fyrst. Prófaðu að senda annan geisla þvert á þann fyrri. Merkið ↩ þýðir að geislinn sneri aftur á upphafsstað.",
   },
   'ink-battle': {
+    example: {
+      diagram: "◆  ⬟        ●\n◆  ⬟        ●\n◆  ⬟        ●",
+      en: ["Six ink, two plans","Red is on the left and the blue Scouts ● are coming from the right. You have six ink. Is it better to paint six Scouts, or three Shields ⬟ in front of three Sparks ◆, as shown?","The second plan usually lasts much longer. A Shield has three times a Scout’s health, so the blue Scouts spend a long time breaking through. Meanwhile a Spark attacks from about six times as far as a Scout or Shield, so all three keep hitting without being touched. Six Scouts are fast but fragile, and they meet the enemy one at a time."],
+      is: ["Sex blek, tvær áætlanir","Rauða liðið er vinstra megin og bláir Skátar ● koma frá hægri. Þú átt sex blek. Er betra að teikna sex Skáta eða þrjá Skildi ⬟ fyrir framan þrjá Neista ◆ eins og hér?","Seinni áætlunin endist yfirleitt mun lengur. Skjöldur þolir þrefalt meira en Skáti svo bláu Skátarnir eru lengi að brjótast í gegn. Á meðan ná Neistar um sexfalt lengra en Skáti eða Skjöldur, svo allir þrír halda áfram að hitta án þess að verða fyrir höggi. Sex Skátar eru fljótir en viðkvæmir og mæta óvininum einn í einu."],
+    },
     related: 'corner-tactics',
     en: "Try the same blue formation twice in Sandbox. Spread the opposing ink evenly the first time, then concentrate the same amount on one side. Watch where the first gap opens.",
     is: "Prófaðu sömu uppröðun bláa liðsins tvisvar í frjálsum leik. Dreifðu bleki mótherjans jafnt í fyrra skiptið og safnaðu jafnmiklu bleki öðrum megin í það síðara. Hvar opnast fyrsta skarðið?",
