@@ -131,7 +131,7 @@ function Board({date}){
    {state==='solved'&&<p className="ord-status" ref={success} tabIndex={-1}>{t('Rétt!', 'Correct!')}</p>}
    {over&&<div className="ord-results"><DailyShare value={share(date,guesses,answer,en,gaveUp)}/><NextDaily current="ord"/></div>}
    {/* English Slang and Icelandic Orð dagsins use different words. */}
-   {over&&<DailyResults id="ord" day={date} scope={en?'en':'is'} solved={state==='solved'}/>}
+   {over&&<DailyResults id="ord" day={date} scope={en?'en':'is'} solved={state==='solved'} attempts={guesses.length} measure="guesses"/>}
    {(!over || guesses.length>0)&&<div className="ord-grid" role="grid" aria-label={t('Tilraunir','Guesses')}>
    {Array.from({length:over?guesses.length:tries},(_,i)=>{
     const shown=guesses[i]??(i===guesses.length?draft:'');

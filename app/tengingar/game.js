@@ -103,7 +103,7 @@ function Round({ day, puzzle, preview }) {
       <GiveUp onConfirm={() => commit('give-up')} />
     </> : actions}
     </>}
-    {done && !preview && <DailyResults id="tengingar" day={day} scope={locale} solved={state.status === 'solved'}/>}
+    {done && !preview && <DailyResults id="tengingar" day={day} scope={locale} solved={state.status === 'solved'} attempts={state.mistakes} measure="mistakes"/>}
   </>;
 }
 

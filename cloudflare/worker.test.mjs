@@ -29,18 +29,21 @@ test('daily results count one submission per token, isolate puzzle pools and hid
   }), {DB});
   const results = async scope => (await send(scope)).json();
   const tokens = Array.from({length:5}, () => crypto.randomUUID());
-  assert.deepEqual(await results('shared'), {total:null, solved:null});
+  assert.deepEqual(await results('shared'), {total:null, solved:null, attempts:[]});
   const first = {token:tokens[0], solved:true};
   assert.equal((await send('shared', {body:first, headers:{Origin:'https://other.example'}})).status, 403);
   assert.equal((await send('shared', {body:{...first, solved:'yes'}})).status, 400);
   assert.equal((await send('shared', {body:{...first, excess:'x'.repeat(300)}})).status, 413);
-  await Promise.all(tokens.map((token, i) => send('shared', {body:{token, solved:i < 3}})));
+  assert.equal((await send('shared', {body:{...first, attempts:1.5}})).status, 400);
+  assert.equal((await send('shared', {body:{...first, attempts:100}})).status, 400);
+  await Promise.all(tokens.map((token, i) => send('shared', {body:{token, solved:i < 3, attempts:[2, 4, 2, 9, 1][i]}})));
   await send('shared', {body:{...first, solved:false}});
-  assert.deepEqual(await results('shared'), {total:5, solved:3});
-  assert.deepEqual(await results('en'), {total:null, solved:null});
-  assert.deepEqual(await results('is'), {total:null, solved:null});
+  // Unsolved rounds keep no attempt count, so only the three solves appear.
+  assert.deepEqual(await results('shared'), {total:5, solved:3, attempts:[[2, 2], [4, 1]]});
+  assert.deepEqual(await results('en'), {total:null, solved:null, attempts:[]});
+  assert.deepEqual(await results('is'), {total:null, solved:null, attempts:[]});
   assert.equal((await send('hard', {body:{token:crypto.randomUUID(), solved:true}})).status, 200);
-  assert.deepEqual(await results('medium'), {total:null, solved:null});
+  assert.deepEqual(await results('medium'), {total:null, solved:null, attempts:[]});
   assert.equal((await send('unknown')).status, 404);
   assert.equal((await worker.fetch(new Request(path.replace(day, '2000-01-01') + '&scope=shared'), {DB})).status, 404);
 });

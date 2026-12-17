@@ -71,8 +71,8 @@ export default function SiteInfo({locale,page}) {
     </>}
     <h2>{heading}</h2><p>{detail}</p>
     {page==='privacy'&&<p>{locale==='is'
-      ? 'Ef þú velur að senda inn niðurstöðu geymir vefurinn dagsetningu, leik, tungumál þegar þrautir eru ólíkar, hvort markmiðinu var náð og tilviljanakennt auðkenni til að forðast tvítalningu. Færslum er eytt innan 35 daga. Aðeins heildartölur birtast.'
-      : 'If you submit a result, the site stores the date, game, language when puzzles differ, whether you reached the goal, and a random code to prevent duplicate counting. Entries are removed within 35 days. Only aggregate counts are shown.'}</p>}
+      ? 'Þegar þú lýkur leik dagsins er niðurstaðan talin nafnlaust í heildartölum dagsins. Vefurinn geymir dagsetningu, leik, tungumál þegar þrautir eru ólíkar, hvort markmiðinu var náð, í sumum leikjum fjölda tilrauna, villna eða högga, og tilviljanakennt auðkenni sem er aðeins notað til að forðast tvítalningu. Ekkert af þessu tengist nafni, netfangi eða IP-tölu. Færslum er eytt innan 35 daga og aðeins heildartölur birtast, þegar fimm hafa lokið leiknum.'
+      : 'When you finish a daily game, your result is counted anonymously in that day’s totals. The site stores the date, game, language when puzzles differ, whether you reached the goal, for some games the number of guesses, tries, mistakes or strokes, and a random code used only to prevent double counting. None of this is linked to your name, email or IP address. Entries are removed within 35 days, and only totals are shown, once five players have finished.'}</p>}
     {page==='privacy'&&<section aria-labelledby="ads">
       <h2 id="ads">{adsHeading}</h2><p>{adsText}</p>
       <ul>{adLinks.map(([text,href])=><li key={href}><a href={href} rel="noopener">{text}</a></li>)}</ul>

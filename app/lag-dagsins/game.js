@@ -562,7 +562,7 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
           `Þú opnaðir ${progress.shown} vísbendingar. Berðu þær saman við hljóðbrotið og athugaðu hvort ein þeirra hafi útilokað fleiri lög en lengra brot hefði gert.`,
           `You used ${progress.shown} hints. Compare them with the clip and see whether a hint ruled out more possibilities than a longer listen would have.`)}</p>}
       </PostGameNote>
-      <DailyResults key={date} id="lag" day={date} solved={progress.solved}/>
+      <DailyResults key={date} id="lag" day={date} solved={progress.solved} attempts={wrong + progress.shown + 1} measure="tries"/>
     </>}
     {done && <details className="song-disclosure song-round-details">
       <summary>{t("Lagið og giskin", "Song and guesses")}</summary>

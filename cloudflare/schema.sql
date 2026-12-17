@@ -18,5 +18,6 @@ CREATE TABLE IF NOT EXISTS daily_results (
   scope TEXT NOT NULL,
   token TEXT NOT NULL,
   solved INTEGER NOT NULL CHECK (solved IN (0, 1)),
+  attempts INTEGER CHECK (attempts IS NULL OR attempts BETWEEN 0 AND 99),
   PRIMARY KEY (day, game, scope, token)
 ) WITHOUT ROWID;

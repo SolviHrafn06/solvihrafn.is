@@ -21,3 +21,15 @@
   min-height: 44px;
   cursor: pointer;
 }
+.daily-result-bars { margin: .7rem 0 .2rem; }
+.daily-result-bars figcaption { font-size: .85rem; font-weight: 650; margin-bottom: .45rem; }
+.daily-result-bars ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.daily-result-bars li { display: grid; grid-template-columns: 2.2rem 1fr 3rem 2rem; align-items: center; gap: .5rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.daily-result-bars li i { display: block; height: .95rem; border-radius: .25rem; background: linear-gradient(90deg, currentColor calc(var(--share) * 100%), transparent 0); opacity: .28; outline: 1px solid color-mix(in srgb, currentColor 18%, transparent); outline-offset: -1px; }
+.daily-result-bars li[data-you=true] i { opacity: .75; }
+.daily-result-bars li[data-you=true] span, .daily-result-bars li[data-you=true] b { font-weight: 750; }
+.daily-result-bars li b { font-weight: 500; text-align: end; }
+.daily-result-bars li small { font-weight: 650; }
+.daily-result-standing { font-weight: 650; }
+.daily-result-privacy { font-size: .78rem; opacity: .75; }
+.daily-result-privacy a { color: inherit; }

@@ -271,7 +271,7 @@ function Round({ date }) {
       </ol>
     </SolutionReveal>}
     {(game.best > 0 || game.revealed) && <NextDaily current="putt" />}
-    {(game.best > 0 || game.revealed) && <DailyResults id="putt" day={date} solved={game.best > 0} />}
+    {(game.best > 0 || game.revealed) && <DailyResults id="putt" day={date} solved={game.best > 0} attempts={game.best} measure="strokes" />}
   </>;
 }
 

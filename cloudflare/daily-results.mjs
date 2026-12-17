@@ -32,16 +32,21 @@ export async function dailyResults(request, db, today, gameIds, json) {
     let result;
     try { result = JSON.parse(new TextDecoder().decode(bytes.subarray(0, length))); }
     catch { return json({error: 'Invalid result.'}, 400); }
-    const {token, solved} = result ?? {};
-    if (typeof token !== 'string' || !tokenPattern.test(token) || typeof solved !== 'boolean') {
+    const {token, solved, attempts = null} = result ?? {};
+    if (typeof token !== 'string' || !tokenPattern.test(token) || typeof solved !== 'boolean' ||
+        (attempts !== null && !(Number.isInteger(attempts) && attempts >= 0 && attempts <= 99))) {
       return json({error: 'Invalid result.'}, 400);
     }
-    await db.prepare('INSERT OR IGNORE INTO daily_results (day, game, scope, token, solved) VALUES (?, ?, ?, ?, ?)')
-      .bind(day, game, scope, token, Number(solved)).run();
+    // Attempts only describe a solved round; a gave-up round has no meaningful count.
+    await db.prepare('INSERT OR IGNORE INTO daily_results (day, game, scope, token, solved, attempts) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(day, game, scope, token, Number(solved), solved ? attempts : null).run();
   } else if (request.method !== 'GET') {
     return json({error: 'Method not allowed.'}, 405);
   }
   const {total, solved} = await db.prepare('SELECT COUNT(*) AS total, SUM(solved) AS solved FROM daily_results WHERE day = ? AND game = ? AND scope = ?')
     .bind(day, game, scope).first();
-  return json(total >= minimumResults ? {total, solved} : {total: null, solved: null});
+  if (total < minimumResults) return json({total: null, solved: null, attempts: []});
+  const {results} = await db.prepare('SELECT attempts, COUNT(*) AS count FROM daily_results WHERE day = ? AND game = ? AND scope = ? AND solved = 1 AND attempts IS NOT NULL GROUP BY attempts ORDER BY attempts')
+    .bind(day, game, scope).all();
+  return json({total, solved, attempts: results.map(row => [row.attempts, row.count])});
 }
