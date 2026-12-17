@@ -4,19 +4,20 @@ import {useMemo} from 'react';
 import {useCopy,useLocale} from '../site-locale';
 import {GiveUp,SolutionReveal} from '../daily-ui';
 import {useDailyRound} from '../daily-fifty/shared';
-import {topics,triviaFor,triviaPoints} from './trivia-puzzles.mjs';
+import {latestDeck,topics,triviaFor,triviaPoints} from './trivia-puzzles.mjs';
 import {PostGameNote} from '../daily-results';
 import {icelandNotes} from './iceland-notes.mjs';
+import {icelandMap,mapLink} from './iceland-map.mjs';
 import './trivia.css';
 
-const initial={answers:[],hint:false,deck:2};
+const initial={answers:[],hint:false,deck:latestDeck};
 export default function TriviaRound({id,day}){
   const locale=useLocale(), t=useCopy(), topic=topics[id];
   const {value,status,save:storeRound,ready}=useDailyRound(id,day,initial);
   // Existing saves store option indices, so keep them on the deck they started with.
-  const legacy=value.deck!==2;
-  const cards=useMemo(()=>triviaFor(id,day,legacy),[id,day,legacy]);
-  const save=(next,result)=>storeRound({...next,deck:legacy?1:2},result);
+  const deck=[2,3].includes(value.deck)?value.deck:1;
+  const cards=useMemo(()=>triviaFor(id,day,deck),[id,day,deck]);
+  const save=(next,result)=>storeRound({...next,deck},result);
   const txt=pair=>pair[locale];
   if(!ready) return <p role="status">{t('Hleð spurningum…','Loading questions…')}</p>;
   const answers=Array.isArray(value.answers)?value.answers:[];
@@ -65,6 +66,7 @@ export default function TriviaRound({id,day}){
       <SolutionReveal>
         <ol className="trivia-answers">{cards.map((q,i)=><li key={i}>
           <strong>{txt(q.answer)}</strong><p>{txt(q.explanation??q.second)}</p>
+          {id==='iceland-uncovered'&&icelandMap[q.answer.en]&&<a className="trivia-map" href={mapLink(icelandMap[q.answer.en])} target="_blank" rel="noopener noreferrer">{t('Sjá á korti','See on map')} <span aria-hidden="true">↗</span></a>}
         </li>)}</ol>
       </SolutionReveal>
       {notes.length > 0 && <PostGameNote><dl className="trivia-answers">

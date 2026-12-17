@@ -5,6 +5,8 @@ import { useLocale, useCopy } from '../site-locale';
 import { newDailies } from './catalog.mjs';
 import { useDailyRound } from './shared';
 import { addGuess, GUESS_LIMIT, movieHint, normalGuess, puzzleFor, quizKinds, quizShare, readTries, suggest, triedGuess } from './quiz.mjs';
+import { PostGameNote } from '../daily-results';
+import { countryNotes } from './country-notes.mjs';
 import './quiz.css';
 
 export default function QuizGame({ id, day }) {
@@ -109,6 +111,7 @@ export default function QuizGame({ id, day }) {
     </div>
     {done && <>
       <div className="fifty-feedback quiz-result"><SolutionReveal title={solved ? t('Rétt!', 'Correct!') : t('Svarið', 'The answer')} focus={focusAnswer}><strong>{answer}</strong></SolutionReveal></div>
+      {kind.country && countryNotes[puzzle.id] && <PostGameNote><p>{countryNotes[puzzle.id][locale]}</p></PostGameNote>}
       <div className="fifty-actions"><DailyShare value={quizShare(title, day, guesses.length, status, game.routes[locale])}/><NextDaily current={id}/></div>
     </>}
   </>;

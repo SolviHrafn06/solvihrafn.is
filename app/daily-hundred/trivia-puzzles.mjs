@@ -3,6 +3,7 @@ import {wildlife,space} from './trivia-nature.mjs';
 import {iceland,icelandExpansion,games} from './trivia-places.mjs';
 import {inventions,instruments} from './trivia-inventions.mjs';
 import bluffs from './trivia-bluffs.mjs';
+import {icelandMore} from './trivia-iceland-more.mjs';
 import {randomFor,shuffle} from './puzzles.mjs';
 
 const pair=(en,is)=>({en,is});
@@ -21,16 +22,32 @@ export const topics={
   }))},
 };
 
-export function triviaFor(id,day,legacy=false){
+// Iceland Uncovered decks: 1 original, 2 from 2026-12-17 (40 places), 3 from 2026-12-18 (80 places).
+// A saved round keeps the deck it started on, because answers are stored as option indices.
+export const latestDeck=3;
+export function deckFor(id,day,saved=latestDeck){
+  if(id!=='iceland-uncovered')return 1;
+  return Math.min(saved,day>='2026-12-18'?3:day>='2026-12-17'?2:1);
+}
+
+export function triviaFor(id,day,deck=latestDeck){
   const topic=topics[id];
   if(!topic)throw Error('Unknown trivia game '+id);
-  const expanded=!legacy&&id==='iceland-uncovered'&&day>='2026-12-17';
+  deck=deckFor(id,day,deck);
   const deckRandom=randomFor('trivia:'+id);
-  const additions=expanded?shuffle(clues(icelandExpansion),deckRandom):[];
-  const debut=additions.splice(0,5);
-  const sorted=[...debut,...shuffle([...topic.cards,...additions],deckRandom)];
   const utcDay=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);
-  const offset=expanded?(utcDay-Date.UTC(2026,11,17)/86400000)*5:utcDay*7;
+  let sorted,offset;
+  if(deck===3){
+    // New places first, then the first 40: sixteen days without a repeat.
+    const known=[...topic.cards,...clues(icelandExpansion)];
+    sorted=[...shuffle(clues(icelandMore),randomFor('trivia:'+id+':3')),...shuffle(known,randomFor('trivia:'+id+':3b'))];
+    offset=(utcDay-Date.UTC(2026,11,18)/86400000)*5;
+  } else {
+    const additions=deck===2?shuffle(clues(icelandExpansion),deckRandom):[];
+    const debut=additions.splice(0,5);
+    sorted=[...debut,...shuffle([...topic.cards,...additions],deckRandom)];
+    offset=deck===2?(utcDay-Date.UTC(2026,11,17)/86400000)*5:utcDay*7;
+  }
   const start=((offset%sorted.length)+sorted.length)%sorted.length;
   const r=randomFor(id+':'+day);
   return Array.from({length:5},(_,index)=>{

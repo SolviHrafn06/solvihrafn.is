@@ -61,3 +61,8 @@ test('duplicate attempts are free, six mistakes end the round, and success is sh
   assert.equal(quizShare('Game','2026-12-07',2,'solved','/games/'),'Game · 2026-12-07 2/6\n⬜🟩\nhttps://solvihrafn.is/games/');
 });
 
+
+test('every Country Outlines answer has a note in both languages',async()=>{
+  const {countryNotes}=await import('./country-notes.mjs');
+  for(const c of countries)assert.ok(countryNotes[c.id]?.en&&countryNotes[c.id]?.is,c.id);
+});

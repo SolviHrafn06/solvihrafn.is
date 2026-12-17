@@ -1,3 +1,5 @@
+import {icelandMap} from './iceland-map.mjs';
+import {icelandNotes} from './iceland-notes.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
@@ -48,10 +50,21 @@ test('UTC rounds are stable, contain no repeats from yesterday, and show exactly
 test('Iceland Uncovered keeps the existing answer indices and plays eight repeat-free days',()=>{
   const old=triviaFor('iceland-uncovered','2026-12-16');
   assert.equal(createHash('sha256').update(JSON.stringify(old)).digest('hex'),'3922b9cd47a540a457c8eb6f08c1973b4580658334e67e7bedde69d4a3a70937');
-  const week=Array.from({length:8},(_,i)=>triviaFor('iceland-uncovered','2026-12-'+(17+i)));
+  const week=Array.from({length:8},(_,i)=>triviaFor('iceland-uncovered','2026-12-'+(17+i),2));
   assert.equal(new Set(week.flat().map(q=>q.answer.en)).size,40);
-  assert.ok(triviaFor('iceland-uncovered','2026-12-17',true).every(q=>topics['iceland-uncovered'].cards.some(card=>card.answer.en===q.answer.en)));
+  assert.deepEqual(triviaFor('iceland-uncovered','2026-12-17'),week[0]);
+  assert.ok(triviaFor('iceland-uncovered','2026-12-17',1).every(q=>topics['iceland-uncovered'].cards.some(card=>card.answer.en===q.answer.en)));
   assert.ok(week[0].every(q=>!topics['iceland-uncovered'].cards.some(card=>card.answer.en===q.answer.en)));
+});
+
+test('Iceland Uncovered deck 3 plays sixteen repeat-free days with a note for every answer',()=>{
+  const days=Array.from({length:16},(_,i)=>new Date(Date.UTC(2026,11,18+i)).toISOString().slice(0,10));
+  const rounds=days.map(day=>triviaFor('iceland-uncovered',day));
+  assert.equal(new Set(rounds.flat().map(q=>q.answer.en)).size,80);
+  assert.ok(rounds.slice(0,8).flat().every(q=>!topics['iceland-uncovered'].cards.some(card=>card.answer.en===q.answer.en)));
+  assert.ok(rounds.flat().every(q=>Object.hasOwn(icelandNotes,q.answer.en)&&Object.hasOwn(icelandMap,q.answer.en)));
+  // A round saved on deck 2 still gets the deck 2 cards later.
+  assert.notDeepEqual(triviaFor('iceland-uncovered','2026-12-18',2),rounds[0]);
 });
 
 test('a second clue trades away one point but never rewards an incorrect answer',()=>{

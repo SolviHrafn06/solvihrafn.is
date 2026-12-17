@@ -25,3 +25,4 @@ dl.trivia-answers { padding-inline-start:0; }
 @media(max-width:445px){.trivia-options {grid-template-columns:1fr;}}
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .trivia-body{animation:daily-appear .19s ease-out both}}
 
+.trivia-map { display:inline-block; margin-top:.3rem; font-size:.85rem; color:inherit; text-underline-offset:.2em; }
