@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {gamesFor} from '../daily-catalog';
 import {useCopy,useLocale} from '../site-locale';
+import {LogicResults} from './shared';
 
 export default function DailyPuzzleFrame({id, Round}) {
   const locale=useLocale(), t=useCopy();
@@ -18,6 +19,6 @@ export default function DailyPuzzleFrame({id, Round}) {
     <header className="logic-intro"><h1>{game.name}</h1><p>{game.description}</p>
       {day && <time dateTime={day}>{locale==='is' ? day.split('-').reverse().join('.') : new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(day+'T00:00:00Z'))}</time>}
     </header>
-    {day ? <Round day={day} key={day}/> : <p role="status">{t('Sæki þrautina…','Loading today’s puzzle…')}</p>}
+    {day ? <><Round day={day} key={day}/><LogicResults id={id} day={day}/></> : <p role="status">{t('Sæki þrautina…','Loading today’s puzzle…')}</p>}
   </main>;
 }

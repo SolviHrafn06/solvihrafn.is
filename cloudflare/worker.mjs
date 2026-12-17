@@ -1,5 +1,7 @@
 import { dailyGames } from '../app/daily-catalog.js';
 import { adminPage } from './admin.mjs';
+import { calendar, fillSchedule, getTrack, songForDay } from './songs.mjs';
+import { dailyResults } from './daily-results.mjs';
 
 const catalog = dailyGames.map(({id,name}) => ({id,name}));
 const gameIds = new Set(catalog.map(game => game.id));
@@ -35,28 +37,17 @@ function trackId(value) {
   } catch { return null; }
 }
 
-async function getTrack(id) {
-  const r = await fetch('https://api.deezer.com/track/' + id, {signal:AbortSignal.timeout(6500)});
-  if (!r.ok) return null;
-  const t = await r.json();
-  if (t.id !== id || !t.readable || !t.preview || !t.artist?.name || !t.duration || !(t.title_short || t.title)) return null;
-  let genre = null;
-  if (Number.isSafeInteger(t.album?.id)) {
-    try {
-      const a = await fetch('https://api.deezer.com/album/' + t.album.id, {signal:AbortSignal.timeout(3500)});
-      if (a.ok) genre = (await a.json()).genres?.data?.[0]?.name ?? null;
-    } catch {}
-  }
-  return {id, title:t.title_short || t.title, artist:t.artist.name, artistId:t.artist.id,
-    seconds:t.duration, year:Number(t.release_date?.slice(0,4)) || null, genre,
-    link:'https://www.deezer.com/track/' + id, cover:t.album?.cover_big ?? null, album:t.album?.title ?? null, playable:true};
-}
-
 async function readGames(db) {
   return (await db.prepare('SELECT id, hidden, featured FROM game_settings').all()).results;
 }
 
 export default {
+  async scheduled(controller, env) {
+    await env.DB.prepare("DELETE FROM daily_results WHERE day < date('now', '-34 days')").run();
+    const {added, remaining} = await fillSchedule(env.DB, controller.scheduledTime);
+    console.log('Daily song schedule', {added, remaining});
+    if (remaining && !added) throw new Error('Song schedule could not advance. Check Deezer and D1.');
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const path = url.pathname;
@@ -65,12 +56,12 @@ export default {
     const today = isoDay();
     try {
       if (path.startsWith('/api/game-settings/')) {
+        if (path === '/api/game-settings/daily-results') return await dailyResults(req, db, today, gameIds, json);
         if (req.method !== 'GET') return fail('Method not allowed.', 405);
         if (path.endsWith('/song')) {
           const day = url.searchParams.get('date');
           if (!validDay(day) || day > today) return fail('Puzzle not available.', 404);
-          const row = await db.prepare('SELECT snapshot FROM song_overrides WHERE day = ?').bind(day).first();
-          return json({song:row ? JSON.parse(row.snapshot) : null});
+          return json({song:await songForDay(db,day)});
         }
         if (path.endsWith('/home')) {
           const games = await readGames(db);
@@ -91,9 +82,9 @@ export default {
           "'; style-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
       }
       if (path === '/admin/api/state' && req.method === 'GET') {
-        const [games, rows] = await Promise.all([readGames(db),
+        const [games, schedule, rows] = await Promise.all([readGames(db), calendar(db,today),
           db.prepare('SELECT day, snapshot FROM song_overrides WHERE day > ? ORDER BY day').bind(today).all()]);
-        return json({catalog, games, songs:rows.results.map(({day,snapshot}) => {
+        return json({catalog, games, schedule, songs:rows.results.map(({day,snapshot}) => {
           const {title,artist} = JSON.parse(snapshot); return {day,title,artist};
         })});
       }
@@ -104,6 +95,11 @@ export default {
       let data;
       try { data = JSON.parse(body); } catch { return fail('Invalid request.'); }
       if (!data || typeof data !== 'object') return fail('Invalid request.');
+      if (path === '/admin/api/fill') {
+        const result = await fillSchedule(db, Date.now());
+        if (result.remaining && !result.added) return fail('No playable songs found. Try again later.', 503);
+        return json(result);
+      }
       if (path === '/admin/api/game') {
         const {id,hidden,featured} = data;
         if (!gameIds.has(id) || typeof hidden !== 'boolean' || typeof featured !== 'boolean' || (hidden && featured)) {
@@ -132,7 +128,9 @@ export default {
         return json({title:song.title,artist:song.artist});
       }
       return fail('Not found.', 404);
-    } catch {
+    } catch (error) {
+      console.error('Worker request failed', error.name);
+      if (path === '/admin/api/song' && error.message?.startsWith('Deezer ')) return fail(error.message, 503);
       return fail('This service is temporarily unavailable.', 503);
     }
   },

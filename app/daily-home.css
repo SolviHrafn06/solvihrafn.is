@@ -3,6 +3,8 @@
   padding-block:clamp(19px,3.2vw,38px) clamp(25px,4vw,42px);
 }
 .daily-head { margin-bottom:clamp(15px,2vw,24px); }
+.daily-credit { margin:26px 0 0; color:var(--muted); font-size:.93rem; line-height:1.6; }
+.daily-credit a { display:inline-block; padding-block:10px; text-decoration:underline; text-underline-offset:3px; }
 .daily-head h1 {
   font-size:clamp(36px,5.8vw,62px);
   letter-spacing:-.06em;

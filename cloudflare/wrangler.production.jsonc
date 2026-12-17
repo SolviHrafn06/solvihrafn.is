@@ -1,11 +1,13 @@
 // Production Worker for solvihrafn.is. Build with `node cloudflare/build-preview.mjs --production` first.
-// No route or custom domain here on purpose: attach solvihrafn.is in the dashboard at cutover (that changes DNS).
+// The proxied DNS records keep GitHub Pages available for rollback.
 // Copy to wrangler.production.local.jsonc (ignored) and put the real D1 database ID there before deploying.
 {
   "name": "solvihrafn",
+  "routes": [{ "pattern": "solvihrafn.is/*", "zone_name": "solvihrafn.is" }],
   "main": "worker.mjs",
   "compatibility_date": "2026-12-12",
   "workers_dev": false,
+  "triggers": { "crons": ["7 */3 * * *"] },
   "preview_urls": false,
   "vars": { "SITE_ENV": "production" },
   "assets": {

@@ -1,9 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chronologyRound, dayKey, grade, moveEvent, readOrder, shareLine } from './chronology.mjs';
+import { chronologyRound, dayKey, grade, moveEvent, readOrder, shareLine, timelineBonus } from './chronology.mjs';
+import { englishEvents } from './english-events.mjs';
 
 const start = Date.UTC(2026,11,5);
 const day = 86400000;
+test('the bonus fits between adjacent dates without changing the scored round', () => {
+  for (let i=0; i<365; i++) {
+    const round = chronologyRound(dayKey(start + i * day));
+    const saved = structuredClone(round);
+    const {event, before, after} = timelineBonus(round);
+    assert.ok(before.year < event.year && event.year < after.year);
+    assert.equal(round.solution.indexOf(before) + 1, round.solution.indexOf(after));
+    assert.ok(englishEvents[event.id] && event.text && event.source.startsWith('https://'));
+    assert.deepEqual(round, saved);
+  }
+});
 test('one shared daily round, no tied years or repeated sets in the first year', () => {
   const sets = new Set();
   for(let i=0;i<365;i++) {

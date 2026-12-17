@@ -85,6 +85,7 @@ function GameNote() {
   if (!game) return null;
   const note = gameNotes[game.id];
   const [title, question, solution] = note.example?.[locale] ?? [];
+  const diagram = note.example?.diagram;
   const related = games.find(item => item.id === note.related);
   return <aside className="game-note wrap" aria-labelledby="game-tip">
     <h2 id="game-tip">{t('Ábending','Playing tip')}</h2>
@@ -92,7 +93,9 @@ function GameNote() {
     {note.example && <section className="game-example">
       <h3>{t('Dæmi', 'Example')} · {title}</h3>
       <p>{question}</p>
-      <p className="example-diagram">{note.example.diagram}</p>
+      <p className={typeof diagram === 'string' && diagram.includes('\n') ? 'example-diagram example-grid' : 'example-diagram'}>
+        {typeof diagram === 'string' ? diagram : diagram[locale]}
+      </p>
       <details>
         <summary>{t('Skoða lausn', 'Show solution')}</summary>
         <p>{solution}</p>
@@ -117,6 +120,7 @@ export function SiteFooter() {
   return <><GameNote/><footer className="footer games-footer wrap">
     <nav aria-label={t('Um vefinn','Site information')}>
       <Link href={info.about}>{t('Um vefinn','About')}</Link>
+      <a href={info.about + '#feedback'}>{t('Ábendingar','Feedback')}</a>
       <Link href={info.privacy}>{t('Persónuvernd','Privacy')}</Link>
     </nav>
     <button className="motion-toggle" onClick={toggleMotion} aria-pressed={enabled}>{t('Hreyfingar','Animations')}</button>

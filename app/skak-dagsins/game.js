@@ -4,6 +4,7 @@ import { useCopy } from '../site-locale';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DailyShare as ChessShare, NextDaily, GiveUp } from '../daily-ui';
+import { DailyResults } from '../daily-results';
 import { chessShareText } from '../daily-progress.mjs';
 import { Chess } from 'chess.js';
 import puzzles from './puzzles.json';
@@ -11,7 +12,7 @@ import { MarkLayer, MarkerTools } from './board-tools';
 import { branchMove, branchPath, markColor, startLine, toggleMark } from './planning.mjs';
 import Piece from './piece';
 import { readDailyProgress, sameProgress, saveDailyProgress } from './daily-save.mjs';
-import { explainSolution } from './review.mjs';
+import { explainSolution, replayComment } from './review.mjs';
 import { attempt, boardAt, dailyPuzzle, newProgress, takeHint } from './puzzle.mjs';
 
 const names = { k: 'kóngur', q: 'drottning', r: 'hrókur', b: 'biskup', n: 'riddari', p: 'peð' };
@@ -442,7 +443,11 @@ function Puzzle({ puzzle }) {
           <button type="button" disabled={cursor <= 1} onClick={() => goToReplay(1)}>{t("Frá byrjun", "From the start")}</button>
         </div>
       </div>
-      {explanation && <p className="skak-explanation"><strong>{t("Af hverju virkar þetta?", "Why does this work?")}</strong> {explanation}</p>}
+      <p className="skak-explanation" aria-live="polite">
+        {cursor === puzzle.moves.length && explanation
+          ? <><strong>{t("Af hverju virkar þetta?", "Why does this work?")}</strong> {explanation}</>
+          : <><strong>{cursor === 1 ? t("Síðasti leikur mótherjans", "Opponent’s last move") : last.san}</strong> · {replayComment(board, last, t(false,true))}</>}
+      </p>
       {!practice && <div className="daily-chess-actions"><ChessShare value={chessShareText(puzzle.date, dailyProgress, t(false,true))} /><NextDaily current="skak" /></div>}
     </> : <>
       <div className="skak-tools">
@@ -477,6 +482,7 @@ function Puzzle({ puzzle }) {
     <p className="skak-foot">{t("Ný þraut á miðnætti. ", "New puzzle at midnight UTC. ")}{finished ?
       <a href={'https://lichess.org/training/' + puzzle.id}>{t("Sjá á Lichess", "View on Lichess")}</a> :
       <a href="https://database.lichess.org/#puzzles">{t("Þrautir frá Lichess", "Puzzles from Lichess")}</a>}</p>
+    {dailyProgress.result !== 'playing' && <DailyResults id="skak" day={puzzle.date} solved={dailyProgress.result === 'solved'} />}
   </section>;
 }
 

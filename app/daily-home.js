@@ -146,7 +146,7 @@ export default function Home({locale}) {
   return <><SiteHeader /><main id="main" className="daily-home wrap">
     <header className="daily-head">
       <h1>{title}</h1>
-      <p>{en ? "New puzzles every day. Play free, with no account." : "Nýjar þrautir á hverjum degi."}</p>
+      <p>{en ? `${games.length} games in English and Icelandic. New puzzles at midnight UTC.` : `${games.length} ókeypis leikir á íslensku og ensku. Nýjar þrautir á miðnætti.`}</p>
     </header>
     <DailyProgressProvider><DailyOverview /><DailyPicks /><DailyGameList label={en ? "All " + games.length + " games" : "Allir " + games.length + " leikirnir"} entries={games.map(game => ({
       id: gameProgressId(game.id, locale), gameId: game.id,
@@ -158,5 +158,9 @@ export default function Home({locale}) {
           <div className="daily-tile-copy"><div><h2>{game.name}</h2><p>{game.description}</p><DailyStatus game={gameProgressId(game.id, locale)} /></div><span aria-hidden="true">→</span></div>
         </Link>
     }))}/></DailyProgressProvider>
+    <p className="daily-credit">
+      {en ? 'Games by Sölvi Hrafn.' : 'Leikir eftir Sölva Hrafn.'}{' '}
+      <Link href={en ? '/about/' : '/is/um/'}>{en ? 'How the puzzles are made' : 'Hvernig verða þrautirnar til?'}</Link>
+    </p>
   </main><SiteFooter /></>;
 }

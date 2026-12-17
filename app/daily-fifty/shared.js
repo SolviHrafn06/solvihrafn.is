@@ -1,13 +1,20 @@
 'use client';
 
-import {useEffect,useState} from 'react';
+import {useContext,useEffect,useState} from 'react';
 import {useLocale} from '../site-locale';
+import {DailyResultContext} from '../daily-results';
 
 const statuses = ['new','started','solved','ended'];
 export function useDailyRound(id, day, initial, { separateLanguage = false } = {}) {
   const locale = useLocale();
   const key = 'daily-game:' + id + (separateLanguage && locale === 'en' ? '-en' : '') + ':' + day;
   const [entry,setEntry] = useState(null);
+  const report = useContext(DailyResultContext);
+  const status = entry?.status ?? 'new';
+  const scope = separateLanguage ? locale : 'shared';
+  useEffect(() => {
+    report?.({done:status === 'solved' || status === 'ended', solved:status === 'solved', scope});
+  }, [report, scope, status]);
   useEffect(() => {
     let saved;
     try { saved = JSON.parse(window.localStorage.getItem(key)); } catch {}
@@ -18,5 +25,5 @@ export function useDailyRound(id, day, initial, { separateLanguage = false } = {
     setEntry(next);
     try { window.localStorage.setItem(key, JSON.stringify(next)); } catch {}
   }
-  return { ready: entry !== null, value: entry?.value ?? initial, status: entry?.status ?? 'new', save };
+  return { ready: entry !== null, value: entry?.value ?? initial, status, save };
 }

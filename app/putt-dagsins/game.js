@@ -6,6 +6,7 @@ import { useCopy } from '../site-locale';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DailyShare, GiveUp, NextDaily, SolutionReveal } from '../daily-ui.js';
+import { DailyResults } from '../daily-results';
 import { BALL, CUP, HEIGHT, WIDTH, challenge, inside, pullAim, shot, solution } from './engine.mjs';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -270,6 +271,7 @@ function Round({ date }) {
       </ol>
     </SolutionReveal>}
     {(game.best > 0 || game.revealed) && <NextDaily current="putt" />}
+    {(game.best > 0 || game.revealed) && <DailyResults id="putt" day={date} solved={game.best > 0} />}
   </>;
 }
 

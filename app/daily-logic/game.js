@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { GiveUp, SolutionReveal } from '../daily-ui.js';
-import { read, record, Result } from './shared';
+import { LogicResults, read, record, Result } from './shared';
 import { PictureRound, SlideRound } from './grid-games';
 import { MazeRound, PegRound } from './extra-games';
 import { gamesFor } from '../daily-catalog';
@@ -170,7 +170,7 @@ export default function LogicGame({id}) {
         timeZone:'UTC', day:'numeric', month:'long', year:'numeric'
       }).format(new Date(day + 'T00:00:00Z'))}</time>}
     </header>
-    {day ? <Round day={day} key={day} />
+    {day ? <><Round day={day} key={day} /><LogicResults id={id} day={day} /></>
       : <p role="status">{t('Sæki þrautina…', 'Loading today’s puzzle…')}</p>}
   </main>;
 }

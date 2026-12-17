@@ -5,6 +5,7 @@ import { useCopy } from '../site-locale';
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { articleUrl, dailyRace, formatTime, isBetter, linkedTitle, loadArticle, loadPreviews, randomRace, raceShare, filterLinks, titleKey, WIKI_ORIGIN } from './race.mjs';
 import { GiveUp, NextDaily } from '../daily-ui';
+import { DailyResults } from '../daily-results';
 import { readWikiRun, packWikiRun, runElapsed, wikiResumeKey } from './resume.mjs';
 import { findWikiRoute, RouteSearchLimit } from './route-solver.mjs';
 
@@ -481,7 +482,9 @@ export default function WikiRace() {
       </section>}
 
       {run && !playing && <section className="wiki-progress" aria-label={t("Leiðin þín", "Your route")}>
-        <ol>{run.path.map((title, i) => <li key={i} aria-current={i === run.path.length - 1 ? 'step' : undefined}>{title}</li>)}</ol>
+        <ol>{run.path.map((title, i) => <li key={i} aria-current={i === run.path.length - 1 ? 'step' : undefined}>
+          <a lang="en" href={articleUrl(title)} target="_blank" rel="noreferrer"><u>{title}</u></a>
+        </li>)}</ol>
       </section>}
 
       {surrender ? <section className="wiki-result daily-feedback">
@@ -489,7 +492,7 @@ export default function WikiRace() {
         {surrender.status === 'searching' && <p className="wiki-note" role="status">{t("Leita að stystu leið…", "Looking for the shortest route…")}</p>}
         {surrender.status === 'found' && <>
           <p className="wiki-note">{t("Stysta leið: ", "Shortest route: ")}{surrender.path.length - 1} {surrender.path.length === 2 ? t('smellur','click') : t('smellir','clicks')}</p>
-          <ol className="wiki-solution daily-feedback" lang="en">{surrender.path.map((title, i) => <li key={i}>{title}</li>)}</ol>
+          <ol className="wiki-solution daily-feedback" lang="en">{surrender.path.map((title, i) => <li key={i}><a href={articleUrl(title)} target="_blank" rel="noreferrer"><u>{title}</u></a></li>)}</ol>
         </>}
         {surrender.status === 'not-found' && <p className="wiki-note">{t("Engin leið fannst á milli greinanna.", "No route was found between the articles.")}</p>}
         {surrender.status === 'limited' && <p className="wiki-note">{t("Leitin tók of langan tíma. Ekki tókst að finna stystu leiðina.", "The search timed out before finding the shortest route.")}</p>}
@@ -504,6 +507,10 @@ export default function WikiRace() {
       </section> : won ? <section className="wiki-result daily-feedback">
         <h2 tabIndex={-1} ref={resultsTop}>{t("Komst í mark!", "You made it!")}</h2>
         <p className="wiki-score">{won.clicks} {won.clicks === 1 ? t('smellur','click') : t('smellir','clicks')} <span>·</span> {formatTime(won.ms)}</p>
+        {run.path.length > 3 && <p className="wiki-note">
+          {t('Síðasta tengingin', 'Your last connection')} · <bdi>{run.path.at(-2)}</bdi> → <bdi>{run.path.at(-1)}</bdi>.{' '}
+          {t('Opnaðu greinarnar í leiðinni þinni og athugaðu hvort þú hefðir getað komist fyrr í næstsíðustu greinina.', 'Open the articles in your route and see if an earlier page links straight to that last stop before the target.')}
+        </p>}
         {!practice && best && <p className="wiki-note">{t("Met: ", "Best: ")}{best.clicks}{t(" smellir · ", " clicks · ")}{formatTime(best.ms)}</p>}
         <div className="wiki-actions">{(practice || !dailyRevealed) && <Share value={raceShare(race, won, t(false,true))} />}
           {practice && <button type="button" className="wiki-btn wiki-primary" disabled={Boolean(pending)} onClick={newRoute}>{t("Næsta leið", "Next route")}</button>}
@@ -533,6 +540,7 @@ export default function WikiRace() {
         </div>
         <p className="wiki-source">{t("Stytt útgáfa af ", "Excerpt from ")}<a href={article.revision ? WIKI_ORIGIN + '/w/index.php?oldid=' + article.revision : articleUrl(article.title)} target="_blank" rel="noreferrer">{t("greininni á Wikipedia", "on Wikipedia")}</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
       </article>}
+    {!practice && today && !playing && (best || dailyRevealed) && <DailyResults id="wiki" day={today.date} solved={Boolean(best)} />}
     <dialog className="wiki-dialog" ref={switchMode} aria-labelledby="wiki-mode-title">
       <h2 id="wiki-mode-title">{t("Skipta um leik?", "Switch modes?")}</h2>
       <p>{t("Hlaupinu sem þú ert í lýkur.", "Your current race will end.")}</p>

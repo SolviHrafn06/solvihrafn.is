@@ -1,4 +1,5 @@
-function browserAdmin() {
+// Keep the inline script independent of helpers injected by Wrangler's bundler.
+const browserAdmin = String.raw`(() => {
   const $ = (id) => document.getElementById(id);
   const song = $('song'), game = $('game'), notice = $('notice'), day = $('day');
   const settings = new Map();
@@ -25,6 +26,18 @@ function browserAdmin() {
     settings.clear();
     data.games.forEach(row => settings.set(row.id, row));
     showGame();
+    const overrides = new Map(data.songs.map(song => [song.day, song]));
+    const next = data.schedule.find(pick => !pick.title && !overrides.has(pick.day));
+    $('coverage').textContent = next ? 'First date still to fill · ' + next.day : 'The next 30 days are ready.';
+    $('fill').hidden = !data.schedule.some(pick => !pick.title);
+    $('calendar').replaceChildren(...data.schedule.map(pick => {
+      const row = document.createElement('li');
+      const override = overrides.get(pick.day);
+      const {title, artist} = override ?? pick;
+      row.textContent = pick.day + ' · ' + (override ? 'Manual' : pick.source) +
+        (title ? ' · ' + title + ' — ' + artist : '');
+      return row;
+    }));
     $('scheduled').replaceChildren(...data.songs.map(({day, title, artist}) => {
       const row = document.createElement('li');
       const label = document.createElement('span');
@@ -56,6 +69,10 @@ function browserAdmin() {
     } catch(e) { notice.textContent = e.message; }
     finally { buttons.forEach(b => b.disabled = false); }
   }
+  $('fill').onclick = () => act(async () => {
+    const result = await call('fill', {});
+    return 'Added ' + result.added + ' automatic picks. Remaining slots · ' + result.remaining;
+  });
   song.onsubmit = e => {
     e.preventDefault();
     act(async () => {
@@ -75,7 +92,7 @@ function browserAdmin() {
   $('hidden').onchange = () => { if ($('hidden').checked) $('featured').checked = false; };
   $('featured').onchange = () => { if ($('featured').checked) $('hidden').checked = false; };
   act(async () => '');
-}
+})();`;
 
 export function adminPage(nonce, production = false) {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -94,12 +111,14 @@ button{justify-self:start;background:var(--green);color:white;padding:.55rem .9r
 <section><h2>Schedule a song</h2><p>Starts at midnight in Iceland. You can change future puzzles here without touching GitHub.</p><form id="song">
 <label for="day">Date (Iceland time)<input id="day" type="date" required></label>
 <label for="track">Deezer track link or ID<input id="track" required maxlength="160" placeholder="https://www.deezer.com/track/…"></label>
-<button>Schedule song</button></form><h3>Upcoming overrides</h3><ul id="scheduled"></ul></section>
+<button>Schedule song</button></form><h3>Upcoming overrides</h3><ul id="scheduled"></ul>
+<p id="coverage"></p><button type="button" id="fill" hidden>Fill up to five open dates</button>
+<details><summary>Next 30 days</summary><ol id="calendar"></ol></details></section>
 <section><h2>Homepage games</h2><form id="game">
 <label for="game-id">Game<select id="game-id" required></select></label>
 <label class="check"><input id="featured" type="checkbox"> Feature in Today’s picks</label>
 <label class="check"><input id="hidden" type="checkbox"> Hide from both homepages</label>
 <p>Hiding a game leaves its direct link playable. Only one game can be featured.</p>
 <button>Save game settings</button></form></section>
-</main><script nonce="${nonce}">(${browserAdmin.toString()})();</script></html>`;
+</main><script nonce="${nonce}">${browserAdmin}</script></html>`;
 }

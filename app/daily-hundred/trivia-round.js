@@ -5,6 +5,8 @@ import {useCopy,useLocale} from '../site-locale';
 import {GiveUp,SolutionReveal} from '../daily-ui';
 import {useDailyRound} from '../daily-fifty/shared';
 import {topics,triviaFor,triviaPoints} from './trivia-puzzles.mjs';
+import {PostGameNote} from '../daily-results';
+import {icelandNotes} from './iceland-notes.mjs';
 import './trivia.css';
 
 const initial={answers:[],hint:false,deck:2};
@@ -25,6 +27,8 @@ export default function TriviaRound({id,day}){
   const total=answers.reduce((sum,pick,i)=>sum+triviaPoints(cards[i]?.correct===pick.choice,pick.hint),0);
   const correct=answers.filter((pick,i)=>cards[i]?.correct===pick.choice).length;
   const opened=showing?selected.hint:Boolean(value.hint);
+  const notes=id==='iceland-uncovered'
+    ? cards.filter(q=>Object.hasOwn(icelandNotes,q.answer.en)) : [];
   return <section className="trivia-board" style={{'--trivia-tone':topic.color}}>
     <div className="trivia-head">
       <span className="trivia-tag"><b aria-hidden="true">{topic.symbol}</b> {txt(topic.label)}</span>
@@ -63,6 +67,12 @@ export default function TriviaRound({id,day}){
           <strong>{txt(q.answer)}</strong><p>{txt(q.explanation??q.second)}</p>
         </li>)}</ol>
       </SolutionReveal>
+      {notes.length > 0 && <PostGameNote><dl className="trivia-answers">
+        {notes.map(q=><div key={q.answer.en}>
+          <dt><strong>{txt(q.answer)}</strong></dt>
+          <dd>{t(icelandNotes[q.answer.en][1],icelandNotes[q.answer.en][0])}</dd>
+        </div>)}
+      </dl></PostGameNote>}
       {topic.source&&<p className="trivia-source">{t('Nánar:','More to explore:')} <a href={topic.source[1]}>{topic.source[0]}</a></p>}
     </div>}
   </section>;

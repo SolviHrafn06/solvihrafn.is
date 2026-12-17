@@ -1,5 +1,7 @@
 'use client';
 
+import {DailyResults, PostGameNote} from '../daily-results';
+
 import { useCopy } from '../site-locale';
 
 import {useEffect,useRef,useState} from 'react';
@@ -151,5 +153,11 @@ function Board({date}){
   </>}
   </div>
   <p className="sudoku-sr" role="status">{updated}</p>
+  {done && <>
+   <PostGameNote><p>{t(
+    `Í efstu röð lausnarinnar standa ${solution.slice(0,9).join(', ')}. Prófaðu að fela einn reit í röðinni. Talan sem vantar hlýtur að fara þar. Í byrjun leiks virkar sama hugmynd í dálki eða 3 × 3 kassa með aðeins einum auðum reit.`,
+    `The top row of this solution reads ${solution.slice(0,9).join(', ')}. Cover one cell. The missing digit has to go there. Early in a game, the same idea works in a column or 3 × 3 box with one empty cell.`)}</p></PostGameNote>
+   <DailyResults id="sudoku" day={date} solved={solved}/>
+  </>}
  </section>;
 }

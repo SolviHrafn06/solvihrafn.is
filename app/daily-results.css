@@ -1,0 +1,23 @@
+.daily-result-panel {
+  box-sizing: border-box;
+  max-inline-size: 44rem;
+  margin-block: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: .85rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.daily-result-panel h2 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.daily-result-panel p { margin: .4rem 0; }
+.daily-result-panel summary { cursor: pointer; font-weight: 650; }
+.daily-result-panel button {
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: .55rem;
+  padding: .45rem .75rem;
+  min-height: 44px;
+  cursor: pointer;
+}

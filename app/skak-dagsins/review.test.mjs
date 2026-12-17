@@ -1,13 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readDailyProgress, saveDailyProgress } from './daily-save.mjs';
-import { explainSolution } from './review.mjs';
-import { attempt, newProgress, takeHint } from './puzzle.mjs';
+import { explainSolution, replayComment } from './review.mjs';
+import { attempt, newProgress, takeHint, boardAt } from './puzzle.mjs';
 
 const puzzle = { fen: '6k1/p4ppp/8/8/8/8/4Q3/1R4K1 b - - 0 1', moves: ['a7a6', 'e2e8'] };
 const key = '2026-12-05';
 const fresh = newProgress();
 const solved = attempt(puzzle, fresh, puzzle.moves[1]);
+
+test('replay commentary follows the displayed position and alternate mate', () => {
+  const start = boardAt(puzzle, 1);
+  const last = start.history({verbose:true}).at(-1);
+  assert.match(replayComment(start, last, true), /from a7 to a6/);
+  assert.match(replayComment(start, last, false), /frá a7 á a6/);
+  const mate = boardAt(puzzle, 2, 'b1b8');
+  assert.match(replayComment(mate, mate.history({verbose:true}).at(-1), true), /Checkmate/);
+});
 
 function memory() {
   const items = new Map();

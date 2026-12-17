@@ -4,7 +4,8 @@ import {englishEvents} from './english-events.mjs';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DailyShare, GiveUp, NextDaily } from '../daily-ui';
-import { chronologyRound, dayKey, grade, moveEvent, readOrder, roundKey, shareLine } from './chronology.mjs';
+import { DailyResults } from '../daily-results';
+import { chronologyRound, dayKey, grade, moveEvent, readOrder, roundKey, shareLine, timelineBonus } from './chronology.mjs';
 
 export default function TimelineGame() {
   const t = useCopy();
@@ -16,9 +17,14 @@ export default function TimelineGame() {
     document.addEventListener('visibilitychange', update);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', update); };
   }, []);
+  const round = date && chronologyRound(date);
   return <>
     <h1>{t("Hvað gerðist fyrst?", "What Came First?")}</h1>
-    {date ? <Round key={date} round={chronologyRound(date)} /> : <p role="status">{t("Hleð þraut…", "Loading puzzle…")}</p>}
+    <div className="timeline-intro">
+      <p>{t("Raðaðu fimm atburðum frá þeim elsta til þess nýjasta. Að leik loknum sérðu ártölin og heimildirnar.", "Put five events in order from earliest to latest. Check the dates and sources after you play.")}</p>
+      {round && <span>{t("Þraut #", "Puzzle #")}{round.number}</span>}
+    </div>
+    {round ? <Round key={date} round={round} /> : <p role="status">{t("Hleð þraut…", "Loading puzzle…")}</p>}
   </>;
 }
 
@@ -40,6 +46,7 @@ function Round({ round }) {
   const reorderAnimations = useRef([]);
   const visibleOrder = result ?? order ?? original;
   const scored = result ? grade(result, round) : null;
+  const bonus = result && timelineBonus(round);
   const cards = Object.fromEntries(round.cards.map(card => [card.id, card]));
 
   const eventText = event => en ? (englishEvents[event.id] ?? event.text) : event.text;
@@ -113,11 +120,23 @@ function Round({ round }) {
   if (result) return <section className="timeline-result daily-feedback" aria-labelledby="timeline-result-title">
     <h2 id="timeline-result-title" ref={resultHeading} tabIndex={-1}>{gaveUp ? t("Lausnin", "Solution") : scored.score === 5 ? t("Allt rétt!", "All correct!") : scored.score + t(" af 5 í réttum sætum", " out of 5 in the right position")}</h2>
     <div className="daily-chess-actions">{!gaveUp && <DailyShare value={shareLine(result, round, en)} />}<NextDaily current="fyrst" /></div>
+    <DailyResults id="fyrst" day={round.date} solved={!gaveUp && scored.score === 5} />
     <h3 className="timeline-solution-title">{t("Rétt röð", "Correct order")}</h3>
     <ol className="timeline-solution" aria-label={t("Rétt röð", "Correct order")}>
-      {round.solution.map(event => <li key={event.id}><time dateTime={String(event.year)}>{event.year}</time><span>{eventText(event)}</span>
+      {round.solution.map((event, i) => <li key={event.id}><time dateTime={String(event.year)}>{event.year}</time><span>{eventText(event)}
+        {i > 0 && <small className="timeline-gap">{t('Áramunur frá síðasta atburði', 'Year gap from previous event')} · {event.year - round.solution[i-1].year}</small>}
+      </span>
         <a href={event.source} target="_blank" rel="noreferrer" aria-label={t("Heimild: ", "Source: ") + eventText(event)}>{t("Heimild", "Source")}</a></li>)}
     </ol>
+    {bonus && <section className="timeline-bonus">
+      <h3>{t("Hvar passar sjötti atburðurinn?", "Where does a sixth event fit?")}</h3>
+      <p>{eventText(bonus.event)}</p>
+      <details>
+        <summary>{t("Sjá ártal og stað í röðinni", "Show year and position")}</summary>
+        <p>{bonus.before.year} → <strong>{bonus.event.year}</strong> → {bonus.after.year}</p>
+        <a href={bonus.event.source} target="_blank" rel="noreferrer">{t("Skoða heimild", "Check the source")}</a>
+      </details>
+    </section>}
     <details className="timeline-order-details">
       <summary>{t("Röðin þín", "Your order")}</summary>
       <ol className="timeline-cards">
@@ -132,10 +151,6 @@ function Round({ round }) {
   </section>;
 
   return <>
-    <div className="timeline-intro">
-      <p>{t("Settu það sem gerðist fyrst efst og það sem gerðist síðast neðst.", "Put the earliest event at the top and the most recent at the bottom.")}</p>
-      <span>{t("Þraut #", "Puzzle #")}{round.number}</span>
-    </div>
     <section className="timeline-play" aria-label={t("Röðin þín", "Your order")} aria-describedby="timeline-move-help">
       <p className="timeline-move-help" id="timeline-move-help">{selected ? t("Veldu sætið sem þú vilt færa spjaldið í.", "Choose where to move the card.") : t("Notaðu ↑ og ↓, dragðu spjaldið eða ýttu fyrst á það og svo á sætið.", "Use the arrows, drag a card, or tap the card and then its new position.")}</p>
       <div className="timeline-direction"><span aria-hidden="true">↓</span><span>{t("Gerðist fyrst", "Earliest")}</span></div>

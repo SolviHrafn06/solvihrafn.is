@@ -5,9 +5,10 @@ import Link from 'next/link';
 import {useCopy,useLocale} from '../site-locale';
 import {gamesFor,localeHome} from '../daily-catalog';
 import {newGameById} from './catalog.mjs';
+import {DailyResultRound} from '../daily-results';
 import '../daily-hundred/board-presentation.css';
 
-const featuredBoards = new Set(['knight-route','rook-route','bishop-route','ice-slide','arrow-trail','color-hop','portal-route','ridge-walk','laser-lab','parcel-run','hidden-fleet','black-box','corner-tactics','last-edge']);
+const featuredBoards = new Set(['knight-route','rook-route','bishop-route','ice-slide','arrow-trail','color-hop','portal-route','ridge-walk','laser-lab','parcel-run','hidden-fleet','black-box','corner-tactics','last-edge','signal-range']);
 
 export default function FiftyGame({id,Round}) {
   const locale = useLocale(), t = useCopy();
@@ -29,7 +30,7 @@ export default function FiftyGame({id,Round}) {
       <p>{game.description}</p>
       {day && <time dateTime={day}>{locale==='is' ? day.split('-').reverse().join('.') : new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',dateStyle:'long'}).format(new Date(day+'T00:00:00Z'))}</time>}
     </header>
-    {day ? <Round id={id} day={day} key={id+':'+day+':'+locale} /> : <p role="status">{t('Sæki þrautina…','Loading today’s puzzle…')}</p>}
+    {day ? <DailyResultRound id={id} day={day} Round={Round} key={id+':'+day+':'+locale} /> : <p role="status">{t('Sæki þrautina…','Loading today’s puzzle…')}</p>}
     {rules !== game.description && <details className="fifty-rules"><summary>{t('Reglur','How to play')}</summary><p>{rules}</p></details>}
   </main>;
 }

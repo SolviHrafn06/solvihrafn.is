@@ -1,6 +1,7 @@
 'use client';
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { DailyShare, NextDaily } from '../daily-ui';
+import { DailyResults } from '../daily-results';
 import { gamesFor } from '../daily-catalog';
 import { useLocale } from '../site-locale';
 
@@ -14,6 +15,23 @@ export function record(id, day, state) {
     if (state) localStorage.setItem(keyFor(id, day), JSON.stringify(state));
     else localStorage.removeItem(keyFor(id, day));
   } catch { /* Play remains available if browser storage is blocked. */ }
+  window.dispatchEvent(new Event('daily-record'));
+}
+
+// Word games use language-specific puzzles; English saves carry an -en suffix.
+const languageGames = new Set(['scrambles', 'missing', 'ladder']);
+export function LogicResults({ id, day }) {
+  const locale = useLocale(), separate = languageGames.has(id);
+  const store = separate && locale === 'en' ? id + '-en' : id;
+  const [status, setStatus] = useState(null);
+  useEffect(() => {
+    const sync = () => setStatus(read(store, day)?.status ?? null);
+    sync();
+    window.addEventListener('daily-record', sync);
+    return () => window.removeEventListener('daily-record', sync);
+  }, [store, day]);
+  if (status !== 'solved' && status !== 'ended') return null;
+  return <DailyResults id={id} day={day} scope={separate ? locale : 'shared'} solved={status === 'solved'} />;
 }
 
 export function Result({ id, day, title, text, share }) {

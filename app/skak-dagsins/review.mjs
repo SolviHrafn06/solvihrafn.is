@@ -4,6 +4,30 @@ const definite = { p: 'Peðið', n: 'Riddarinn', b: 'Biskupinn', r: 'Hrókurinn'
 const captures = { p: 'peð', n: 'riddara', b: 'biskup', r: 'hrók', q: 'drottningu' };
 const promotedTo = { n: 'riddara', b: 'biskupi', r: 'hróki', q: 'drottningu' };
 const material = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+const pieces = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+
+export function replayComment(board, move, en) {
+  const lines = [];
+  if (move.captured) {
+    const square = move.isEnPassant() ? move.to[0] + move.from[1] : move.to;
+    lines.push(en ? `The ${pieces[move.piece]} takes a ${pieces[move.captured]} on ${square}.`
+      : `${definite[move.piece]} tekur ${captures[move.captured]} á ${square}.`);
+  }
+  if (board.isCheckmate()) {
+    lines.push(en ? 'Checkmate. The king has no legal escape.' : 'Mát. Enginn löglegur leikur bjargar kónginum.');
+  } else if (board.isCheck()) {
+    const replies = board.moves();
+    if (replies.length === 1) {
+      lines.push(en ? `Only ${replies[0]} gets out of check.` : `Aðeins ${replies[0]} ver kónginn gegn skákinni.`);
+    } else {
+      lines.push(en ? `Check. There are ${replies.length} legal replies.` : `Skák. Fjöldi löglegra svara er ${replies.length}.`);
+    }
+  }
+  if (!lines.length) {
+    lines.push(en ? `The ${pieces[move.piece]} moves from ${move.from} to ${move.to}.` : `${definite[move.piece]} fer frá ${move.from} á ${move.to}.`);
+  }
+  return lines.join(' ');
+}
 
 export function explainSolution(puzzle, alternate = null, en = false) {
   const board = boardAt(puzzle, 1);
@@ -21,7 +45,7 @@ export function explainSolution(puzzle, alternate = null, en = false) {
   }
 
   if (en) {
-    const piece = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+    const piece = pieces;
     const color = side === 'w' ? 'White' : 'Black';
     if (board.isCheckmate() && last?.color === side)
       return last.promotion ? 'The pawn promotes to a ' + piece[last.promotion] + ' on ' + last.to + ' and gives checkmate.' :

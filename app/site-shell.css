@@ -88,7 +88,10 @@
 .game-example h3 { margin:0 0 8px; font:600 1.08rem/1.4 var(--display); }
 .game-example summary { cursor:pointer; padding-block:10px; font-weight:600; }
 .game-example details p { margin:0; padding-bottom:12px; }
-.game-example .example-diagram { font:600 1.15rem/1.6 var(--display); letter-spacing:.06em; }
+.game-example .example-diagram { font:600 1.12rem/1.6 var(--display); letter-spacing:.04em; white-space:pre-wrap; font-variant-numeric:tabular-nums; }
+.site-info #feedback { scroll-margin-top:12px; }
+.game-example .example-grid { font-family:monospace; letter-spacing:0; }
+.site-info-about h2 { margin:1.5em 0 .5em; font-size:clamp(1.35rem,3vw,1.8rem); letter-spacing:-.03em; }
 .skip:focus { z-index:100; }
 html { scroll-padding-top:calc(var(--games-header-size) + 10px); }
 @media (max-width:600px) { :root { --games-header-size:60px; } }

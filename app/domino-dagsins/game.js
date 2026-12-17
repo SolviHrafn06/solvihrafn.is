@@ -3,6 +3,7 @@
 import { useCopy } from '../site-locale';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {DailyShare,NextDaily,GiveUp,SolutionReveal} from '../daily-ui.js';
+import {DailyResults} from '../daily-results';
 import {LEVELS,dayKey,dailyPuzzle,xy,neighbor,makeBoard,clueText,badge} from './logic.mjs';
 
 import {opposite,contactAngle,turnStep} from './gesture.mjs';
@@ -290,5 +291,7 @@ function Board({date,level}){
   <p className="pips-status" role="status">{note||(drag?.touch?t("Snúðu kubbnum með tveimur fingrum.", "Twist with two fingers to rotate."):!board.solved&&(tile===null?(regionsWrong?t("Svæði merkt rauðu standast ekki reglurnar.", "The regions marked in red don’t match their clues."):t("Dragðu dómínó á borðið eða veldu kubb.", "Drag a domino onto the board or select one.")) :puzzle.tiles[tile].join(t(' og ',' and '))+t(" punktar valdir. Seinni helmingurinn fer ", " dots selected. Second half points ")+t(direction,directionEn)[dir]+'.'))}</p>
   {board.solved&&!revealed&&<div className="pips-actions"><DailyShare value={t("Dómínó dagsins · ", "Daily Dominoes · ")+date.split('-').reverse().join('.')+'\n'+t(LEVELS,LEVELS_EN)[level]+t(' ✓\nhttps://solvihrafn.is/domino-dagsins/',' ✓\nhttps://solvihrafn.is/daily-dominoes/')}/><NextDaily current="domino"/></div>}
   {revealed&&<div className="pips-actions"><NextDaily current="domino"/></div>}
+  {/* Each difficulty is a different puzzle, so each keeps its own totals. */}
+  {(board.solved||revealed)&&<DailyResults id="domino" day={date} scope={level} solved={board.solved&&!revealed}/>}
  </section>
 }

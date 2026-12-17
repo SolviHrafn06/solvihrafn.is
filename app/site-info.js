@@ -6,7 +6,13 @@ const copy = {
   en: {
     saves: ['Returning to a puzzle', 'Use the same browser and device to pick up a saved game. The day changes at midnight UTC. Switching languages takes you to the corresponding game. Some word games have separate puzzles and progress in each language, so switch back to find your earlier guesses.'],
     services: ['Browser storage and fonts', 'Your saved games do not sync between devices through this site. A private window may discard them when it closes. Pages also request fonts from Google Fonts, even if you never open a game.'],
-    about: ['About the games', 'Play daily games in English and Icelandic. The puzzles reset at midnight UTC, and you don’t need an account to play.', 'Try Sudoku, guess a song or race between two Wikipedia articles. Your progress stays in this browser.'],
+    about: ['About the games', 'I’m Sölvi Hrafn. I built Solvihrafn.is to bring 100 free daily games together in Icelandic and English. You can play without an account.',
+      'Some puzzles are easy to share across languages. A Sudoku grid works just as well in Reykjavík as it does in London. A word ladder is different. Every step has to be a real word, so the two languages have their own sets of words and routes.'],
+    making: ['How the puzzles are made',
+      'In Daily Number Puzzle, the game starts with six tiles and works forward. It combines them using legal moves, keeping only positive whole numbers. The result becomes the target. That gives every puzzle a solution, and you might find a shorter one.',
+      'What Came First? draws one event each from Icelandic history, games, music, space and technology. The five years have to be different. After you play, follow the source beside each event to check its date.',
+      'Daily Chess Puzzle uses positions from Lichess. Daily Song Guess uses clips from Deezer. The date determines which puzzle you get, so friends can compare their results on the same day.'],
+    feedback: ['Found a mistake?', 'Include the game name, puzzle date, language and what happened. For a display problem, tell me which device and browser you used. You’ll need a GitHub account to post a report. Reports are public, so leave out personal details.', 'Report a problem on GitHub'],
     privacy: ['Privacy', 'You don’t need an account. This site stores game progress, scores and preferences in your browser. Clearing site data removes those saves.', 'Some features connect to other services such as Wikipedia for articles and Deezer for music. These services receive requests from your browser when you use the relevant game.', 'No analytics are enabled.'],
     ads: ['Advertising', 'Pages show ads served by Google AdSense. Google and its partners may use cookies or similar technologies to show ads based on your visits to this and other websites. Visitors in the EEA, the UK and Switzerland are asked for consent before personalised ads are shown, and can change that choice at any time.', ['How Google uses information from sites that use its services', 'https://policies.google.com/technologies/partner-sites'], ['Manage personalised ads in My Ad Center', 'https://myadcenter.google.com/'], 'Change ad consent'],
     games: 'See all daily games',
@@ -14,7 +20,13 @@ const copy = {
   is: {
     saves: ['Að halda áfram í leik', 'Opnaðu leikinn í sama vafra og á sama tæki til að halda áfram. Dagurinn skiptir á miðnætti að íslenskum tíma. Þegar þú skiptir um tungumál opnast sami leikur á hinu málinu. Sumir orðaleikir eru með ólíkar þrautir og vista stöðuna sérstaklega fyrir hvort mál. Skiptu aftur um mál til að finna fyrri tilraunir.'],
     services: ['Vistun og leturgerðir', 'Vefurinn samstillir ekki stöðu leikja milli tækja. Ef þú spilar í einkaglugga gæti staðan glatast þegar þú lokar honum. Vafrinn sækir líka letur frá Google Fonts þótt þú opnir engan leik.'],
-    about: ['Um leikina', 'Hér eru daglegir leikir á íslensku og ensku. Nýjar þrautir koma á miðnætti að íslenskum tíma og þú þarft ekki að skrá þig inn.', 'Prófaðu sudoku, giskaðu á lag eða finndu leið milli tveggja Wikipedia-greina. Staðan þín geymist í vafranum.'],
+    about: ['Um leikina', 'Ég heiti Sölvi Hrafn og bjó til Solvihrafn.is. Hér hef ég safnað saman 100 daglegum leikjum á íslensku og ensku. Þú getur spilað ókeypis án þess að skrá þig inn.',
+      'Sumar þrautir er auðvelt að deila milli tungumála. Sama sudokuþrautin gengur jafnt upp í Reykjavík og London. Í Orðastiganum þarf hins vegar hvert skref að mynda gilt orð. Þess vegna hefur hvort tungumál sinn orðalista og sínar leiðir.'],
+    making: ['Hvernig verða þrautirnar til?',
+      'Í Náðu tölunni byrjar leikurinn með sex tölur og reiknar sig áfram eftir reglum leiksins. Úr hverju skrefi þarf að koma heil tala stærri en núll. Lokaútkoman verður tala dagsins. Þannig er alltaf til lausn en kannski finnur þú styttri leið.',
+      'Í Hvað gerðist fyrst? er valinn einn atburður úr hverjum flokki. Flokkarnir eru Íslandssaga, tölvuleikir, tónlist, geimferðir og tækni. Engir tveir atburðir mega hafa gerst sama ár. Að leik loknum geturðu skoðað heimildina við hvern atburð.',
+      'Skák dagsins notar stöður frá Lichess og Lag dagsins sækir hljóðbrot frá Deezer. Dagsetningin ræður hvaða þraut þú færð svo þú getur borið árangurinn saman við vini þína.'],
+    feedback: ['Fannstu villu?', 'Segðu mér í hvaða leik þú varst, dagsetningu þrautarinnar, tungumálið og hvað gerðist. Ef eitthvað birtist rangt hjálpar að vita hvaða tæki og vafra þú notaðir. Þú þarft GitHub-aðgang til að senda ábendingu. Allir geta lesið ábendingarnar svo slepptu persónuupplýsingum.', 'Senda ábendingu á GitHub'],
     privacy: ['Persónuvernd', 'Þú þarft ekki að skrá þig inn. Staða í leikjum, stig og stillingar geymast í vafranum. Ef þú hreinsar gögn vefsins hverfa þessar upplýsingar úr vafranum.', 'Sumir leikir sækja efni til annarra þjónustuaðila, til dæmis greinar frá Wikipedia eða hljóðbrot frá Deezer. Þeir fá beiðni frá vafranum þegar þú notar viðkomandi leik.', 'Engar vefmælingar eru virkar.'],
     ads: ['Auglýsingar', 'Síðurnar birta auglýsingar frá Google AdSense. Google og samstarfsaðilar geta notað vafrakökur eða sambærilega tækni til að birta auglýsingar út frá heimsóknum þínum á þennan og aðra vefi. Gestir á EES-svæðinu, í Bretlandi og Sviss eru beðnir um samþykki áður en sérsniðnar auglýsingar birtast og geta breytt vali sínu hvenær sem er.', ['Hvernig Google notar upplýsingar frá vefjum sem nota þjónustu Google', 'https://policies.google.com/technologies/partner-sites?hl=is'], ['Stjórna sérsniðnum auglýsingum í My Ad Center', 'https://myadcenter.google.com/?hl=is'], 'Breyta samþykki fyrir auglýsingum'],
     games: 'Sjá alla leiki',
@@ -46,9 +58,21 @@ export default function SiteInfo({locale,page}) {
   const [title,...paragraphs] = copy[locale][page];
   const [heading,detail] = copy[locale][page==='about'?'saves':'services'];
   const [adsHeading,adsText,...adLinks] = copy[locale].ads, consentLabel = adLinks.pop();
-  return <><SiteHeader/><main id="main" className="wrap"><article className="site-info">
+  return <><SiteHeader/><main id="main" className="wrap"><article className={page==='about'?'site-info site-info-about':'site-info'}>
     <h1>{title}</h1>{paragraphs.map(text=><p key={text}>{text}</p>)}
+    {page==='about' && <>
+      <h2>{copy[locale].making[0]}</h2>
+      {copy[locale].making.slice(1).map(text => <p key={text}>{text}</p>)}
+      <section aria-labelledby="feedback">
+        <h2 id="feedback">{copy[locale].feedback[0]}</h2>
+        <p>{copy[locale].feedback[1]}</p>
+        <p><a href="https://github.com/SolviHrafn06/solvihrafn.is/issues/new">{copy[locale].feedback[2]}</a></p>
+      </section>
+    </>}
     <h2>{heading}</h2><p>{detail}</p>
+    {page==='privacy'&&<p>{locale==='is'
+      ? 'Ef þú velur að senda inn niðurstöðu geymir vefurinn dagsetningu, leik, tungumál þegar þrautir eru ólíkar, hvort markmiðinu var náð og tilviljanakennt auðkenni til að forðast tvítalningu. Færslum er eytt innan 35 daga. Aðeins heildartölur birtast.'
+      : 'If you submit a result, the site stores the date, game, language when puzzles differ, whether you reached the goal, and a random code to prevent duplicate counting. Entries are removed within 35 days. Only aggregate counts are shown.'}</p>}
     {page==='privacy'&&<section aria-labelledby="ads">
       <h2 id="ads">{adsHeading}</h2><p>{adsText}</p>
       <ul>{adLinks.map(([text,href])=><li key={href}><a href={href} rel="noopener">{text}</a></li>)}</ul>

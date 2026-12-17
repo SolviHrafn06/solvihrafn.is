@@ -4,6 +4,7 @@ import { useCopy } from '../site-locale';
 
 import { useEffect, useRef, useState } from 'react';
 import { DailyShare, GiveUp, NextDaily, SolutionReveal } from '../daily-ui.js';
+import { DailyResults } from '../daily-results';
 import { combineTiles, dailyPuzzle, dateKey, replay, restore, shareText, storageKey } from './game-engine.mjs';
 
 const choices = [
@@ -29,6 +30,7 @@ export default function NumbersGame() {
 
   return <>
     <h1>{t("Náðu tölunni", "Daily Number Puzzle")}</h1>
+    <p className="numbers-intro">{t("Náðu markinu með samlagningu, frádrætti, margföldun og deilingu. Hverja tölu má nota einu sinni og öll milliskref þurfa að gefa jákvæðar heilar tölur.", "Reach the target with addition, subtraction, multiplication and division. Use each tile at most once. Every step must give a positive whole number.")}</p>
     {date ? <DailyRound key={date} date={date} /> : <p role="status">{t("Augnablik …", "Loading…")}</p>}
   </>;
 }
@@ -108,13 +110,18 @@ function DailyRound({ date }) {
     {!gaveUp && <details className="numbers-history">
       <summary>{t("Útreikningar", "Calculations")}</summary>
       {steps.length > 0 && <ol>{steps.map(({ id, equation }) => <li key={id}>{equation}</li>)}</ol>}
-      <p>{record.status === 'solved' ? t("Þín lausn", "Your solution") : t("Ein leið að tölunni", "One way to reach the target")}</p>
-      <p className="numbers-solution">{(record.status === 'solved' ? best : answer).expression} = {puzzle.target}</p>
+        <p>{record.status === 'solved' ? t("Þín lausn", "Your solution") : t("Þín næsta tala", "Your closest result")}</p>
+        <p className="numbers-solution">{best.expression} = {best.value}</p>
     </details>}
+      {!gaveUp && best.expression !== answer.expression && <details className="numbers-history">
+        <summary>{record.status === 'solved' ? t('Önnur leið að markinu', 'Another way to reach the target') : t('Svona nærðu markinu', 'How to reach the target')}</summary>
+        <ol>{solution.steps.map(step => <li key={step.id}>{step.equation}</li>)}</ol>
+        <p className="numbers-solution">{answer.expression} = {puzzle.target}</p>
+      </details>}
+    <DailyResults id="tolur" day={date} solved={record.status === 'solved'} />
   </section>;
 
   return <>
-    <p className="numbers-intro">{t("Búðu til töluna með því að reikna með tölunum fyrir neðan. Þú mátt nota hverja þeirra einu sinni.", "Reach the target using the numbers below. You can use each number once.")}</p>
     <section className="numbers-play" aria-label={t("Talnaþraut dagsins", "Daily number puzzle")} aria-busy={!record}>
       <div className="numbers-target"><span>{t("Tala dagsins", "Today’s target")}</span><strong>{puzzle.target}</strong></div>
       <div className="numbers-prompt" role="status">

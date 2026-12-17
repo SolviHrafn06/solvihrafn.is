@@ -4,11 +4,14 @@ import { useCopy } from '../site-locale';
 import { useEffect, useRef, useState } from 'react';
 import { DailyShare, GiveUp, NextDaily, SolutionReveal } from '../daily-ui';
 import { apply, dateKey, fresh, puzzleFor, restore, shareText, shuffle, storageKey } from './logic.mjs';
+import {DailyResults} from '../daily-results';
+import {useLocale} from '../site-locale';
 
 const feedbackEn = {'Þú hefur þegar prófað þetta.':'You already tried that group.', 'Rétt!':'Correct!', 'Eitt orð er vitlaust.':'One word away.', 'Þessi orð passa ekki saman.':'Those words don’t go together.'};
 
 function Round({ day, puzzle, preview }) {
   const t = useCopy(), en = t(false, true);
+  const locale = useLocale();
   const key = preview ? storageKey(day, en) + ':preview' : storageKey(day, en);
   const [state, setState] = useState(fresh);
   const [chosen, setChosen] = useState([]);
@@ -100,6 +103,7 @@ function Round({ day, puzzle, preview }) {
       <GiveUp onConfirm={() => commit('give-up')} />
     </> : actions}
     </>}
+    {done && !preview && <DailyResults id="tengingar" day={day} scope={locale} solved={state.status === 'solved'}/>}
   </>;
 }
 

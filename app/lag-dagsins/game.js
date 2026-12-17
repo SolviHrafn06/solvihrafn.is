@@ -1,11 +1,12 @@
 'use client';
 
+import {DailyResults, PostGameNote} from '../daily-results';
+
 import { useCopy } from '../site-locale';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API, loadSong, todayKey, isCorrect, hintGroups, ENDLESS_HINTS, ENDLESS_TRIES, maskTitle, suggest, duration, cleanTitle, normalize, compareGuess, resolveGuess, MAX_GUESS_LENGTH, MAX_TRIES, FIRST_DATE, isPlayableDate, formatShareResult, lookupGuess, trackSuggestion } from './song-game.mjs';
 import { GiveUp, NextDaily } from '../daily-ui';
-import dailySongs from './daily-songs.json';
 
 const empty = { guesses: [], shown: 0, solved: false, gaveUp: false, actions: [] };
 const withAction = (progress, action) => [
@@ -184,13 +185,19 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
     const controller = new AbortController();
     setError('');
     async function load() {
-      let snapshot = !endless && dailySongs[date];
-      if (!endless && process.env.NEXT_PUBLIC_CLOUDFLARE_PREVIEW === '1') {
-        try {
+      let snapshot;
+      if (!endless) {
+        if (process.env.NEXT_PUBLIC_CLOUDFLARE_PREVIEW === '1') {
+          // A failed request must not silently substitute a different answer for a saved game.
           const response = await fetch('/api/game-settings/song?date=' + encodeURIComponent(date),
-            { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(2500)]) });
-          if (response.ok) snapshot = (await response.json()).song ?? snapshot;
-        } catch {}
+            { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]), cache:'no-store' });
+          if (!response.ok) throw new Error('Song schedule unavailable');
+          snapshot = (await response.json()).song;
+        } else {
+          // Only the static GitHub Pages build needs the bundled calendar.
+          const {default:dailySongs} = await import('./daily-songs.json');
+          snapshot = dailySongs[date];
+        }
       }
       controller.signal.throwIfAborted();
       return loadSong(date, { fetchImpl: jsonp, signal: controller.signal, snapshot });
@@ -442,7 +449,9 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
             : lost ? t("Engar tilraunir eftir", "Out of guesses") : t("Rétta lagið", "The song was")}</p>
           <h2 id="song-answer" tabIndex={-1}>{cleanTitle(song.title)}</h2>
           <p className="song-artist">{song.artist}</p>
-          {progress.shown > 0 && <p className="song-status">{plural(progress.shown, t("vísbending", "hint"), t("vísbendingar", "hints"))}</p>}
+            <p className="song-status">
+              {t("Giskanir", "Guesses")} · {progress.guesses.length} &nbsp; {t("Vísbendingar", "Hints")} · {progress.shown}
+            </p>
         </div>
         {cover && <div className="song-reveal-cover">{cover}</div>}
       </div>
@@ -544,6 +553,17 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
       <button type="button" className="song-secondary" onClick={onArchive}>{t("Velja annan dag", "Choose another day")}</button>
       <button type="button" className="song-secondary" onClick={onContinue}>{t("Spila endalaust", "Play endless")}</button>
     </div>}
+    {done && !endless && <>
+      <PostGameNote>
+        <p>{t(
+          `Spilaðu „${song.title}“ með ${song.artist} aftur og taktu eftir fyrsta hljóðinu sem þú þekkir. Hvaða hluta heyrðirðu strax og hvað varð fyrst greinilegt þegar brotið lengdist?`,
+          `Replay “${song.title}” by ${song.artist} and listen for the first sound you recognize. What gave it away in the opening second, and what only became clear in the longer clip?`)}</p>
+        {progress.shown>0 && <p>{t(
+          `Þú opnaðir ${progress.shown} vísbendingar. Berðu þær saman við hljóðbrotið og athugaðu hvort ein þeirra hafi útilokað fleiri lög en lengra brot hefði gert.`,
+          `You used ${progress.shown} hints. Compare them with the clip and see whether a hint ruled out more possibilities than a longer listen would have.`)}</p>}
+      </PostGameNote>
+      <DailyResults key={date} id="lag" day={date} solved={progress.solved}/>
+    </>}
     {done && <details className="song-disclosure song-round-details">
       <summary>{t("Lagið og giskin", "Song and guesses")}</summary>
       {clues}
@@ -580,13 +600,24 @@ export default function SongGame() {
     setDate(isPlayableDate(sharedDate, now) ? sharedDate : now);
     // Suggestions are optional: without the list, guessing still works.
     fetch('/lag-dagsins/song-pool.json').then(r => r.ok ? r.json() : []).then(setPool).catch(() => {});
-    const updateToday = () => setToday(todayKey());
+    let previous = now;
+    const updateToday = () => {
+      const next = todayKey();
+      if (next === previous) return;
+      const old = previous;
+      previous = next;
+      setToday(next);
+      setDate(selected => selected === old ? next : selected);
+    };
     const timer = setInterval(updateToday, 30000);
     window.addEventListener('focus', updateToday);
     return () => { clearInterval(timer); window.removeEventListener('focus', updateToday); };
   }, []);
 
-  if (!date) return <div className="song-panel" aria-busy="true"><p className="song-status" role="status">{t("Sæki lagið…", "Loading song…")}</p></div>;
+  if (!date) return <div className="song-panel" aria-busy="true">
+    <p>{t('Fyrsta sekúndan er ókeypis. Þú hefur tíu tilraunir og hver vísbending kostar eina þeirra. Geymdu síðustu tilraunina til að giska.', 'The first second is free. You have ten attempts and each hint costs one. Save the last attempt for a guess.')}</p>
+    <p className="song-status" role="status">{t("Sæki lagið…", "Loading song…")}</p>
+  </div>;
 
   // Future dates stay locked so nobody can look ahead.
   const pick = value => {

@@ -5,10 +5,49 @@ import {gamesFor} from '../daily-catalog';
 import {DailyShare,GiveUp,NextDaily,SolutionReveal} from '../daily-ui';
 import {useDailyRound} from './shared.js';
 import {makeNumber,numberFeedback,wins} from './number.mjs';
+import {PostGameNote} from '../daily-results';
 import './number.css';
 
 const range=n=>Array.from({length:n},(_,i)=>i);
 const validId=new Set(['skyscrapers','futoshiki','magic-square','number-path','sum-blocks']);
+
+function SolutionNote({p}) {
+ const t=useCopy();
+ let explanation;
+ if(p.id==='skyscrapers'){
+  const sight=numberFeedback(p,p.solution).sights.find(clue=>clue.side==='left'||clue.side==='right');
+  if(!sight)return null;
+  const row=p.solution.slice(sight.i*4,sight.i*4+4);
+  const order=sight.side==='left'?row:row.reverse();
+  const visible=order.filter((height,i)=>order.slice(0,i).every(earlier=>earlier<height));
+  const direction=sight.side==='left'?t('vinstri','left'):t('hægri','right');
+  explanation=t(
+   `Skoðaðu röð ${sight.i+1} frá ${direction}. Hæðirnar eru ${order.join(', ')}. Þú sérð ${visible.join(', ')} því hvert þeirra er hærra en öll húsin á undan því. Þannig fæst vísbendingin ${sight.target}.`,
+   `Read row ${sight.i+1} from the ${direction}. Its heights are ${order.join(', ')}. The visible heights are ${visible.join(', ')} because each is taller than every building before it. That gives the clue of ${sight.target}.`);
+ }else if(p.id==='futoshiki'){
+  explanation=t(
+   `Efst í lausninni stendur ${p.solution.slice(0,4).join(', ')}. Ef þú finnur samfellda keðju af þremur tölum sem eiga að hækka í röð má útiloka 3 og 4 úr fyrsta sætinu. Þá yrðu tvær stærri tölur ómögulegar.`,
+   `The top row of this solution reads ${p.solution.slice(0,4).join(', ')}. In a chain of three increasing cells, the first cell can never be 3 or 4. It needs room for two larger digits.`);
+ }else if(p.id==='magic-square'){
+  explanation=t(
+   `Hornalínan frá efra vinstra horni er ${p.solution[0]} + 5 + ${p.solution[8]} = 15. Hin hornalínan notar sömu miðjutölu. Þess vegna þurfa tölurnar í gagnstæðum hornum að mynda 10 saman.`,
+   `The diagonal from the top left reads ${p.solution[0]} + 5 + ${p.solution[8]} = 15. Both diagonals share the same center. That makes each pair of opposite corners add up to 10.`);
+ }else if(p.id==='number-path'){
+  const positions=[1,2,3].map(value=>p.solution.indexOf(value));
+  const diagonal=positions[0]%4!==positions[1]%4 && Math.floor(positions[0]/4)!==Math.floor(positions[1]/4);
+  explanation=diagonal
+   ? t('Fyrsta skrefið frá 1 í 2 liggur á ská í þessari lausn. Það opnar leiðina í 3 sem þú gætir misst af ef þú athugar bara hliðar reitsins.','This solution starts with a diagonal from 1 to 2. The next step to 3 is easy to miss if you only consider squares sharing an edge.')
+   : t('Fyrsta skrefið frá 1 í 2 liggur yfir sameiginlega hlið. Þegar þú velur sæti fyrir 2 skaltu athuga að reiturinn geti líka tengst 3.','This solution starts across an edge from 1 to 2. When considering a spot for 2, check whether it can also reach 3.');
+ }else{
+  const run=numberFeedback(p,p.solution).runs[0];
+  if(!run)return null;
+  const digits=run.cells.map(i=>p.solution[i]);
+  explanation=t(
+   `Ein summan á borðinu er ${digits.join(' + ')} = ${run.target}. Summa segir hvaða tölur geta myndað hópinn. Summan sem sker hópinn hjálpar þér að ákvarða röðina.`,
+   `One run on this board reads ${digits.join(' + ')} = ${run.target}. Its clue limits which digits can form the set. The crossing clue helps you choose their order.`);
+ }
+ return <PostGameNote><p>{explanation}</p></PostGameNote>;
+}
 
 function checkMessage(t,{repeats,sights,signs,totals,gaps,runs},complete){
  if(repeats.size)return runs.length?t('Sama tala kemur tvisvar fyrir í sömu summu.','A digit repeats in the same sum.'):
@@ -189,6 +228,7 @@ function Game({id,day}){
     (revealed?t('◻️ Gafst upp','◻️ Gave up'):t('✅ Leyst','✅ Solved'))+'\n\nhttps://solvihrafn.is'+path}/>
     <NextDaily current={id}/>
    </div>
+  <SolutionNote p={p}/>
   </div>}
  </section>;
 }

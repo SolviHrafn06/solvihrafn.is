@@ -32,6 +32,17 @@ export function chronologyRound(date) {
   return { date, number: day + 1, cards, solution };
 }
 
+// Keep the bonus separate from the scored cards and their saved order.
+export function timelineBonus({ solution, number }) {
+  const candidates = pools.flat().filter(({year}) =>
+    year > solution[0].year && year < solution.at(-1).year &&
+    solution.every(event => event.year !== year));
+  if (!candidates.length) return null;
+  const event = candidates[(number - 1) % candidates.length];
+  const index = solution.findIndex(card => card.year > event.year);
+  return { event, before: solution[index - 1], after: solution[index] };
+}
+
 export function moveEvent(order, from, to) {
   if (from === to || from < 0 || to < 0 || from >= order.length || to >= order.length) return order;
   const next = order.slice();
