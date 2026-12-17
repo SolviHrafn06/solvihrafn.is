@@ -1,11 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { gamesFor, gameVersions, localeHome } from './daily-catalog.js';
-import { gameNotes } from './game-notes.mjs';
+import { gameVersions, localeHome } from './daily-catalog.js';
 import { SiteLocale, useLocale, useCopy } from './site-locale';
+import {PersonalStatsButton} from './personal-stats';
+
+const GameNote = dynamic(() => import('./static-game-note'));
 
 const informationRoutes = {
   en: {about:'/about/', privacy:'/privacy/'},
@@ -57,6 +60,7 @@ export function SiteHeader() {
         <Link href={home} className="brand" aria-label={t('Forsíða leikjanna','Daily games home')}>solvihrafn<span className="brand-dot">.</span>is</Link>
         <nav className="games-nav" aria-label={t('Aðalvalmynd','Main navigation')}>
           {current !== home && <Link className="games-home-link" href={home}>{t('Allir leikir','All games')}</Link>}
+          <PersonalStatsButton />
           <div className="site-language" role="group" aria-label={t('Tungumál','Language')}>
             {['en', 'is'].map(language => {
               const name = language === 'en' ? 'English' : 'Íslenska';
@@ -77,37 +81,10 @@ export function SiteHeader() {
   </>;
 }
 
-function GameNote() {
-  const locale = useLocale(), t = useCopy();
-  const current = usePathname()?.replace(/\/?$/, '/');
-  const games = gamesFor(locale);
-  const game = games.find(item => item.href === current);
-  if (!game) return null;
-  const note = gameNotes[game.id];
-  const [title, question, solution] = note.example?.[locale] ?? [];
-  const diagram = note.example?.diagram;
-  const related = games.find(item => item.id === note.related);
-  return <aside className="game-note wrap" aria-labelledby="game-tip">
-    <h2 id="game-tip">{t('Ábending','Playing tip')}</h2>
-    <p>{note[locale]}</p>
-    {note.example && <section className="game-example">
-      <h3>{t('Dæmi', 'Example')} · {title}</h3>
-      <p>{question}</p>
-      <p className={typeof diagram === 'string' && diagram.includes('\n') ? 'example-diagram example-grid' : 'example-diagram'}>
-        {typeof diagram === 'string' ? diagram : diagram[locale]}
-      </p>
-      <details>
-        <summary>{t('Skoða lausn', 'Show solution')}</summary>
-        <p>{solution}</p>
-      </details>
-    </section>}
-    <Link href={related.href} prefetch={false}>{t('Prófaðu líka','Try next')} · {related.name} →</Link>
-    <noscript><p>{t('Virkjaðu JavaScript til að spila.','Enable JavaScript to play.')}</p></noscript>
-  </aside>;
-}
-
 export function SiteFooter() {
   const t = useCopy(), locale = useLocale();
+  const path = usePathname()?.replace(/\/?$/, '/');
+  const gameId = path && Object.keys(gameVersions).find(id => gameVersions[id][locale] === path);
   const [enabled,setEnabled] = useState(true);
   useEffect(() => { try { setEnabled(localStorage.getItem('sh-motion') !== 'off'); } catch {} }, []);
   function toggleMotion() {
@@ -117,7 +94,7 @@ export function SiteFooter() {
     document.documentElement.dataset.motion = next && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on' : 'off';
   }
   const info = informationRoutes[locale];
-  return <><GameNote/><footer className="footer games-footer wrap">
+  return <>{gameId && <GameNote id={gameId}/>}<footer className="footer games-footer wrap">
     <nav aria-label={t('Um vefinn','Site information')}>
       <Link href={info.about}>{t('Um vefinn','About')}</Link>
       <a href={info.about + '#feedback'}>{t('Ábendingar','Feedback')}</a>

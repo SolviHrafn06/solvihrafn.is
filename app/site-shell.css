@@ -98,6 +98,16 @@ html { scroll-padding-top:calc(var(--games-header-size) + 10px); }
 html[data-motion=off] { scroll-behavior:auto; }
 
 details.daily-game-guide { margin-block:20px 8px; padding-inline:12px; border:1px solid var(--line); border-radius:8px; }
+
+/* Keep the static guide in place while the daily board restores its saved state. */
+.fifty-country-outlines { min-block-size:53rem; }
+.fifty-iceland-uncovered { min-block-size:43rem; }
+.fifty-mirror-grid { min-block-size:44rem; }
+@media (max-width:600px) {
+  .fifty-country-outlines { min-block-size:46rem; }
+  .fifty-iceland-uncovered { min-block-size:50rem; }
+  .fifty-mirror-grid { min-block-size:47rem; }
+}
 .daily-game-guide summary { padding-block:12px; min-height:44px; cursor:pointer; font-size:.875rem; font-weight:600; }
 .daily-game-guide summary:hover { text-decoration:underline; text-underline-offset:3px; }
 .daily-game-guide p { font-size:.875rem; line-height:1.5; margin:0 0 14px; color:var(--muted); }

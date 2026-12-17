@@ -1,4 +1,7 @@
 .sudoku-main{max-width:37rem;margin-inline:auto;padding-block:clamp(1.75rem,5vw,3.5rem) 4rem}
+/* The board mounts after the browser reads the UTC date and saved progress. */
+.sudoku-main{--sudoku-chrome-height:25rem;min-block-size:calc(min(92vw,37rem) + var(--sudoku-chrome-height))}
+html:lang(is) .sudoku-main{--sudoku-chrome-height:28.5rem}
 .sudoku-head h1{font:700 clamp(2.1rem,7.3vw,4.3rem)/1.02 var(--display);letter-spacing:-.055em;margin:0 0 .65rem;text-wrap:balance}
 .sudoku-head p{color:var(--muted);margin:0 0 1rem}
 .sudoku-meta{display:flex;justify-content:space-between;gap:1rem;padding-block:.4rem .6rem;font-size:.83rem;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -35,7 +38,7 @@
 
 .sudoku-board-area,.sudoku-side{min-width:0}
 @media(min-width:760px){
-  .sudoku-main{max-width:54rem;padding-block:clamp(1.5rem,4vh,3rem) 3rem}
+  .sudoku-main{max-width:54rem;padding-block:clamp(1.5rem,4vh,3rem) 3rem;min-block-size:calc(min(35rem,max(12rem,100dvh - 16rem)) + 14.5rem)}
   .sudoku-head h1{font-size:clamp(2.6rem,6vw,3.9rem)}
   .sudoku-game{display:grid;grid-template-columns:minmax(0, min(35rem,calc(100dvh - 16rem))) minmax(12rem,15rem);gap:clamp(1rem,3vw,2.4rem);align-items:start}
   .sudoku-side{padding-top:2.2rem}

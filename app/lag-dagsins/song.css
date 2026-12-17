@@ -1,4 +1,10 @@
 .song-main.wrap{max-width:800px;margin-inline:auto}.song-main{padding-bottom:70px}
+/* Keep the notes below the player in place while the daily song loads. */
+.song-main{min-block-size:43rem}
+@media(max-width:600px){
+  .song-main{min-block-size:36.25rem}
+  html:lang(is) .song-main{min-block-size:39.5rem}
+}
 .song-intro{padding:45px 0 30px}.song-intro h1{font-size:clamp(36px,4vw,52px);letter-spacing:-.04em;line-height:1.08;margin:0 0 12px}.song-intro p{color:var(--muted);line-height:1.8;margin:0}
 .song-panel{border:1px solid var(--line);border-radius:12px;padding:32px;min-width:0}
 .song-cover-frame{overflow:hidden;border-radius:12px;border:1px solid var(--line);aspect-ratio:1;background:var(--panel)}

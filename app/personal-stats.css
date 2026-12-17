@@ -1,0 +1,77 @@
+.personal-stats-button,
+.personal-stats button {
+  min-height:44px;
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+}
+.personal-stats-button {
+  background:transparent;
+  border:0;
+  padding-inline:.2rem;
+}
+.personal-stats-button:hover { text-decoration:underline; text-underline-offset:3px; }
+.personal-stats {
+  box-sizing:border-box;
+  width:min(35rem,calc(100% - 1.5rem));
+  max-height:calc(100dvh - 1.5rem);
+  margin:auto;
+  overflow:auto;
+  padding:clamp(.7rem,3vw,1.35rem);
+  border:1px solid var(--line);
+  border-radius:.85rem;
+  background:var(--paper);
+  color:var(--ink);
+}
+.personal-stats::backdrop { background:rgb(0 0 0 / .5); }
+.personal-stats header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:.75rem;
+}
+.personal-stats h2,.personal-stats h3 { margin:0; }
+.personal-stats p { margin:.55rem 0; }
+.personal-stats button {
+  border:1px solid var(--line);
+  border-radius:.42rem;
+  background:var(--panel);
+  padding:.3rem .5rem;
+}
+.personal-stats button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.personal-stats-metrics {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.55rem;
+  margin:.95rem 0;
+}
+.personal-stats-metrics div { background:var(--panel); padding:.6rem; border-radius:.45rem; }
+.personal-stats-metrics dt { font-size:.85rem; }
+.personal-stats-metrics dd { margin:0; font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.personal-stats-calendar {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:.2rem;
+  list-style:none;
+  margin:.55rem 0 .9rem;
+  padding:0;
+}
+.personal-stats-calendar button {
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:.2rem 0;
+}
+.personal-stats-calendar button[data-active=true] { font-weight:700; }
+.personal-stats-calendar button[aria-pressed=true] { background:var(--ink); color:var(--paper); }
+.personal-stats-calendar small { font-size:.75rem; }
+.personal-stats-day ul { list-style:none; padding:0; margin:.45rem 0; }
+.personal-stats-day li {
+  display:flex;
+  justify-content:space-between;
+  gap:.6rem;
+  border-top:1px solid var(--line);
+  padding:.4rem 0;
+}
