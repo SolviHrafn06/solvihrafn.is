@@ -1,8 +1,9 @@
 import {gameMetadata} from '../../daily-catalog';
-import {SiteHeader,SiteFooter} from '../../experience';
+import {SiteHeader} from '../../experience';
+import {GameFooter} from '../../site-footer';
 import FiftyGame from '../../daily-fifty/frame';
 import Round from '../../daily-fifty/logic';
 import '../../daily-fifty/shared.css';
 
 export const metadata = gameMetadata('starbattle','en');
-export default function Page() { return <><SiteHeader/><FiftyGame id="starbattle" Round={Round}/><SiteFooter/></>; }
+export default function Page() { return <><SiteHeader/><FiftyGame id="starbattle" Round={Round}/><GameFooter id="starbattle" locale="en"/></>; }

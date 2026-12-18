@@ -1,8 +1,9 @@
 import {gameMetadata} from '../../daily-catalog';
-import {SiteHeader,SiteFooter} from '../../experience';
+import {SiteHeader} from '../../experience';
+import {GameFooter} from '../../site-footer';
 import FiftyGame from '../../daily-fifty/frame';
 import Round from '../../daily-fifty/word';
 import '../../daily-fifty/shared.css';
 
 export const metadata = gameMetadata('cryptogram','is');
-export default function Page() { return <><SiteHeader/><FiftyGame id="cryptogram" Round={Round}/><SiteFooter/></>; }
+export default function Page() { return <><SiteHeader/><FiftyGame id="cryptogram" Round={Round}/><GameFooter id="cryptogram" locale="is"/></>; }

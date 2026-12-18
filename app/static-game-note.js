@@ -1,13 +1,12 @@
-'use client';
+import 'server-only';
 
 import Link from 'next/link';
 import {gamesFor} from './daily-catalog.js';
 import {gameNotes} from './game-notes.mjs';
 import {staticGameRules} from './static-game-rules.mjs';
-import {useCopy, useLocale} from './site-locale';
 
-export default function GameNote({id}) {
-  const locale = useLocale(), t = useCopy();
+export default function GameNote({id, locale}) {
+  const t = (is, en) => locale === 'en' ? en : is;
   const note = gameNotes[id];
   const [title, question, solution] = note.example?.[locale] ?? [];
   const diagram = note.example?.diagram;

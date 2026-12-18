@@ -1,6 +1,7 @@
 import {gameMetadata} from '../../daily-catalog';
-import {SiteHeader,SiteFooter} from '../../experience';
+import {SiteHeader} from '../../experience';
+import {GameFooter} from '../../site-footer';
 import LogicGame from '../../daily-logic/game';
 import '../../daily-logic/logic.css';
 export const metadata = gameMetadata('lights', 'is');
-export default function Page() { return <><SiteHeader/><LogicGame id="lights"/><SiteFooter/></>; }
+export default function Page() { return <><SiteHeader/><LogicGame id="lights"/><GameFooter id="lights" locale="is"/></>; }

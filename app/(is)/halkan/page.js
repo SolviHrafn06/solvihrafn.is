@@ -1,8 +1,9 @@
 import {gameMetadata} from '../../daily-catalog';
-import {SiteHeader,SiteFooter} from '../../experience';
+import {SiteHeader} from '../../experience';
+import {GameFooter} from '../../site-footer';
 import FiftyGame from '../../daily-fifty/frame';
 import Round from '../../daily-hundred/round';
 import '../../daily-fifty/shared.css';
 
 export const metadata = gameMetadata('ice-slide','is');
-export default function Page() { return <><SiteHeader/><FiftyGame id="ice-slide" Round={Round}/><SiteFooter/></>; }
+export default function Page() { return <><SiteHeader/><FiftyGame id="ice-slide" Round={Round}/><GameFooter id="ice-slide" locale="is"/></>; }

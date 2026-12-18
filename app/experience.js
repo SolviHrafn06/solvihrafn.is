@@ -1,14 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { gameVersions, localeHome } from './daily-catalog.js';
 import { SiteLocale, useLocale, useCopy } from './site-locale';
 import {PersonalStatsButton} from './personal-stats';
-
-const GameNote = dynamic(() => import('./static-game-note'));
 
 const informationRoutes = {
   en: {about:'/about/', privacy:'/privacy/'},
@@ -83,8 +80,6 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const t = useCopy(), locale = useLocale();
-  const path = usePathname()?.replace(/\/?$/, '/');
-  const gameId = path && Object.keys(gameVersions).find(id => gameVersions[id][locale] === path);
   const [enabled,setEnabled] = useState(true);
   useEffect(() => { try { setEnabled(localStorage.getItem('sh-motion') !== 'off'); } catch {} }, []);
   function toggleMotion() {
@@ -94,12 +89,12 @@ export function SiteFooter() {
     document.documentElement.dataset.motion = next && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on' : 'off';
   }
   const info = informationRoutes[locale];
-  return <>{gameId && <GameNote id={gameId}/>}<footer className="footer games-footer wrap">
+  return <footer className="footer games-footer wrap">
     <nav aria-label={t('Um vefinn','Site information')}>
       <Link href={info.about}>{t('Um vefinn','About')}</Link>
       <a href={info.about + '#feedback'}>{t('Ábendingar','Feedback')}</a>
       <Link href={info.privacy}>{t('Persónuvernd','Privacy')}</Link>
     </nav>
     <button className="motion-toggle" onClick={toggleMotion} aria-pressed={enabled}>{t('Hreyfingar','Animations')}</button>
-  </footer></>;
+  </footer>;
 }
