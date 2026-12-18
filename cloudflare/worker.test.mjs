@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
 import { calendar, fillSchedule, songForDay } from './songs.mjs';
+import { pruneEndlessScores } from './endless-scores.mjs';
 import pinned from '../app/lag-dagsins/daily-songs.json' with {type:'json'};
 
 function database(t) {
@@ -52,6 +53,25 @@ test('daily results count one submission per token, isolate puzzle pools and hid
   assert.deepEqual(await (await send('medium', {game:'domino'})).json(), {total:null, solved:null, attempts:[]});
   assert.equal((await send('unknown')).status, 404);
   assert.equal((await worker.fetch(new Request(path.replace(day, '2000-01-01') + '&scope=shared'), {DB})).status, 404);
+});
+
+test('endless song scores keep one row per run and show the top ten', async t => {
+  const {DB, sql} = database(t);
+  const origin = 'https://games.example';
+  const send = body => worker.fetch(new Request(origin + '/api/game-settings/endless-scores', body === undefined ? {} : {
+    method:'POST', body:JSON.stringify(body), headers:{Origin:origin, 'Content-Type':'application/json'}}), {DB});
+  assert.deepEqual(await (await send()).json(), {top:[]});
+  const token = crypto.randomUUID();
+  for (const bad of [{token, score:0}, {token, score:501}, {token, score:2.5}, {token:'x', score:3}]) assert.equal((await send(bad)).status, 400);
+  assert.equal((await worker.fetch(new Request(origin + '/api/game-settings/endless-scores', {method:'POST', body:'{}',
+    headers:{Origin:'https://other.example', 'Content-Type':'application/json'}}), {DB})).status, 403);
+  assert.deepEqual(await (await send({token, score:7})).json(), {top:[7]});
+  assert.deepEqual(await (await send({token, score:99})).json(), {top:[7]});
+  for (let score = 1; score <= 12; score++) await send({token:crypto.randomUUID(), score});
+  assert.deepEqual((await (await send()).json()).top, [12, 11, 10, 9, 8, 7, 7, 6, 5, 4]);
+  for (let i = 0; i < 100; i++) sql.prepare('INSERT INTO endless_scores VALUES (?,?,?)').run(crypto.randomUUID(), '2026-01-01', 50);
+  await pruneEndlessScores(DB);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM endless_scores').get().n, 100);
 });
 
 test('admin auth, protected writes, homepage controls and UTC release gate', async t => {

@@ -2,6 +2,7 @@ import { dailyGames } from '../app/daily-catalog.js';
 import { adminPage } from './admin.mjs';
 import { calendar, fillSchedule, getTrack, songForDay } from './songs.mjs';
 import { dailyResults } from './daily-results.mjs';
+import { endlessScores, pruneEndlessScores } from './endless-scores.mjs';
 
 const catalog = dailyGames.map(({id,name,href}) => ({id,name,href}));
 const gameIds = new Set(catalog.map(game => game.id));
@@ -44,6 +45,7 @@ async function readGames(db) {
 export default {
   async scheduled(controller, env) {
     await env.DB.prepare("DELETE FROM daily_results WHERE day < date('now', '-34 days')").run();
+    await pruneEndlessScores(env.DB);
     const {added, remaining} = await fillSchedule(env.DB, controller.scheduledTime);
     console.log('Daily song schedule', {added, remaining});
     if (remaining && !added) throw new Error('Song schedule could not advance. Check Deezer and D1.');
@@ -57,6 +59,7 @@ export default {
     try {
       if (path.startsWith('/api/game-settings/')) {
         if (path === '/api/game-settings/daily-results') return await dailyResults(req, db, today, gameIds, json);
+        if (path === '/api/game-settings/endless-scores') return await endlessScores(req, db, today, json);
         if (req.method !== 'GET') return fail('Method not allowed.', 405);
         if (path.endsWith('/song')) {
           const day = url.searchParams.get('date');

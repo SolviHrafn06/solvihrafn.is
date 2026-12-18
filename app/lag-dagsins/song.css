@@ -96,3 +96,9 @@
 .song-row input { grid-area:1 / 1; }
 .song-row .song-button { grid-area:1 / 2; }
 .song-row .song-suggestions { position:static; grid-area:2 / 1 / auto / -1; box-shadow:none; }
+
+.song-board h2{font-size:18px;margin:0 0 10px}
+.song-board ol{margin:0;padding-inline-start:28px;columns:2;column-gap:28px;font-variant-numeric:tabular-nums}
+.song-board li{padding:2px 0;break-inside:avoid}.song-board li[aria-current]{font-weight:700}
+.song-board-you{color:var(--muted);font-weight:400}.song-board-note{margin:10px 0 0;color:var(--muted);font-size:13px}
+.song-board{margin-top:16px}

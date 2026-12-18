@@ -576,6 +576,31 @@ function DayGame({ date, pool, endless = null, onContinue, onFinish, onHint, onA
   </div>;
 }
 
+// Anonymous board: a finished run sends only its random id and score. Re-sending is ignored by the server.
+function EndlessBoard({ run }) {
+  const t = useCopy();
+  const [top, setTop] = useState(null);
+  const finished = run.over && run.solved > 0;
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/game-settings/endless-scores', finished ? {
+      method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: run.id, score: run.solved }),
+    } : { signal: controller.signal })
+      .then(r => r.ok ? r.json() : null).then(data => data && setTop(data.top)).catch(() => {});
+    return () => controller.abort();
+  }, [run.id, finished, run.solved]);
+  if (!top) return null;
+  const mine = finished ? top.indexOf(run.solved) : -1;
+  return <section className="song-panel song-board" aria-labelledby="song-board-title">
+    <h2 id="song-board-title">{t('Lengstu raðir', 'Longest streaks')}</h2>
+    {top.length ? <ol>{top.map((score, i) => <li key={i} aria-current={i === mine ? 'true' : undefined}>
+      <span>{score}</span>{i === mine && <span className="song-board-you">{t(' · þú', ' · you')}</span>}
+    </li>)}</ol> : <p>{t('Engar raðir enn. Kláraðu leik til að komast á listann.', 'No streaks yet. Finish a run to get on the board.')}</p>}
+    <p className="song-board-note">{t('Aðeins stigin eru vistuð, engin nöfn.', 'Only the scores are stored, no names.')}</p>
+  </section>;
+}
+
 const BEST_KEY = 'lag-dagsins:endalaust-besta';
 const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } };
 const num = (value, fallback) => Number.isFinite(value) ? value : fallback;
@@ -629,7 +654,7 @@ export default function SongGame() {
   };
   // Any date from 1900 to 2199 hashes to a random chart song; nothing ties it to the calendar.
   const randomSeed = () => shiftDate('1900-01-01', Math.floor(Math.random() * 109572));
-  const newRun = () => { const best = readBest(); setEndless({ seed: randomSeed(), round: 1, solved: 0, hintsLeft: ENDLESS_HINTS, over: false, best, startBest: best, record: false }); };
+  const newRun = () => { const best = readBest(); setEndless({ id: crypto.randomUUID(), seed: randomSeed(), round: 1, solved: 0, hintsLeft: ENDLESS_HINTS, over: false, best, startBest: best, record: false }); };
   const nextRound = () => setEndless(e => { const run = fixRun(e); return { ...run, seed: randomSeed(), round: run.round + 1 }; });
   // A missed song ends the run.
   const finishRound = solved => setEndless(old => {
@@ -663,6 +688,7 @@ export default function SongGame() {
       ? <DayGame key={`${endless.seed}:${endless.round}`} date={endless.seed} pool={pool} endless={fixRun(endless)} onContinue={endless.over ? newRun : nextRound} onFinish={finishRound} onHint={spendHint} />
       : <DayGame key={date} date={date} pool={pool} onContinue={newRun} onArchive={openArchive}
         onFinish={() => refreshArchive(n => n + 1)} />}
+    {endless?.id && <EndlessBoard run={fixRun(endless)} />}
     {!endless && <details className="song-disclosure song-archive" ref={archiveRef}>
       <summary>{t("Eldri lög", "Older songs")}{streak > 0 ? ' · ' + plural(streak, t('dagur','day'), t('dagar','days')) + t(' í röð',' in a row') : ''}</summary>
       <div className="song-dates" role="group" aria-label={t("Dagsetning", "Date")}>

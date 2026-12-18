@@ -21,3 +21,8 @@ CREATE TABLE IF NOT EXISTS daily_results (
   attempts INTEGER CHECK (attempts IS NULL OR attempts BETWEEN 0 AND 99),
   PRIMARY KEY (day, game, scope, token)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS endless_scores (
+  token TEXT PRIMARY KEY,
+  day TEXT NOT NULL,
+  score INTEGER NOT NULL CHECK (score BETWEEN 1 AND 500)
+) WITHOUT ROWID;
