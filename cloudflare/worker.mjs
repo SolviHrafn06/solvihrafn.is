@@ -3,7 +3,7 @@ import { adminPage } from './admin.mjs';
 import { calendar, fillSchedule, getTrack, songForDay } from './songs.mjs';
 import { dailyResults } from './daily-results.mjs';
 
-const catalog = dailyGames.map(({id,name}) => ({id,name}));
+const catalog = dailyGames.map(({id,name,href}) => ({id,name,href}));
 const gameIds = new Set(catalog.map(game => game.id));
 const headers = {'X-Robots-Tag':'noindex, nofollow', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'};
 const json = (data, status = 200, extra = {}) => Response.json(data, {status, headers:{...headers,...extra}});
@@ -82,9 +82,15 @@ export default {
           "'; style-src 'nonce-" + nonce + "'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
       }
       if (path === '/admin/api/state' && req.method === 'GET') {
-        const [games, schedule, rows] = await Promise.all([readGames(db), calendar(db,today),
-          db.prepare('SELECT day, snapshot FROM song_overrides WHERE day > ? ORDER BY day').bind(today).all()]);
-        return json({catalog, games, schedule, songs:rows.results.map(({day,snapshot}) => {
+        const [games, schedule, rows, played, song, daily] = await Promise.all([readGames(db), calendar(db,today),
+          db.prepare('SELECT day, snapshot FROM song_overrides WHERE day > ? ORDER BY day').bind(today).all(),
+          // Both languages and difficulties count together. Results older than 34 days are deleted.
+          db.prepare(`SELECT game, COUNT(*) AS finished, SUM(solved) AS solved, SUM(day > date(?, '-7 days')) AS week, SUM(day = ?) AS today
+            FROM daily_results WHERE day > date(?, '-30 days') GROUP BY game ORDER BY finished DESC, game`).bind(today, today, today).all(),
+          songForDay(db, today),
+          db.prepare(`SELECT day, COUNT(*) AS finished, SUM(solved) AS solved FROM daily_results
+            WHERE day > date(?, '-30 days') GROUP BY day ORDER BY day`).bind(today).all()]);
+        return json({catalog, games, schedule, played:played.results, daily:daily.results, today:{day:today, song:song && {title:song.title, artist:song.artist}}, songs:rows.results.map(({day,snapshot}) => {
           const {title,artist} = JSON.parse(snapshot); return {day,title,artist};
         })});
       }

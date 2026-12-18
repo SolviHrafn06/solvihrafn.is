@@ -105,6 +105,14 @@ test('admin auth, protected writes, homepage controls and UTC release gate', asy
   assert.equal((await post('song',{day:future,track:'123'})).status,200);
   assert.deepEqual((await (await request('/admin/api/state',{Authorization:auth})).json()).songs,
     [{day:future,title:'Test Track',artist:'Test Artist'}]);
+  const old = new Date(Date.now()-40*86400000).toISOString().slice(0,10);
+  const lastWeek = new Date(Date.now()-10*86400000).toISOString().slice(0,10);
+  for (const [day,game,token,solved] of [[today,'sudoku','a',1],[today,'sudoku','b',0],[lastWeek,'sudoku','c',1],[today,'ord','a',1],[old,'ord','b',1]])
+    sql.prepare('INSERT INTO daily_results (day, game, scope, token, solved) VALUES (?,?,?,?,?)').run(day,game,'shared',token,solved);
+  assert.deepEqual((await (await request('/admin/api/state',{Authorization:auth})).json()).played,
+    [{game:'sudoku',finished:3,solved:2,week:2,today:2},{game:'ord',finished:1,solved:1,week:1,today:1}]);
+  assert.deepEqual((await (await request('/admin/api/state',{Authorization:auth})).json()).daily,
+    [{day:lastWeek,finished:1,solved:1},{day:today,finished:3,solved:2}]);
   assert.equal((await request('/api/game-settings/song?date='+future)).status,404);
   assert.deepEqual(await (await request('/api/game-settings/song?date='+today)).json(),{song:pinned[today] ?? null});
   sql.prepare('UPDATE song_overrides SET day = ? WHERE day = ?').run(today,future);
