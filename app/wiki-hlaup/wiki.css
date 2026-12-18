@@ -72,7 +72,7 @@
 .wiki-preview .wiki-note:first-child{font-size:13px}
 .wiki-info .wiki-actions{justify-content:flex-end}
 
-.wiki-solution{margin:12px 0 0;padding-inline-start:26px;line-height:1.65;overflow-wrap:anywhere}
+.wiki-solution{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:12px 0 0;padding:0;list-style:none;line-height:1.65;overflow-wrap:anywhere}.wiki-solution li+li::before{content:'→';margin-inline-end:10px;color:var(--muted)}
 .wiki-result h2 + .wiki-note,.wiki-result h2 + .wiki-error{margin-top:10px}
 
 /* Search and destination stay together, outside the scrollable result list. */
