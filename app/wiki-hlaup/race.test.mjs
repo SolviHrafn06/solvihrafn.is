@@ -2,9 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dailyRace, linkedTitle, loadArticle, loadPreviews, isBetter, formatTime, raceShare, activeTime, filterLinks, randomRace } from './race.mjs';
 
+const reply = body => ({ ok: true, json: async () => body });
+const wikiArticle = (title, pageid, ...links) => reply({ parse: { title, pageid,
+  links: links.map(title => ({ title, ns: 0, exists: true })) } });
+
 test('daily samples live page IDs in the same order all UTC day, then changes at midnight', async () => {
   const sampled = [];
   const fetcher = async url => {
+    if (url.searchParams.get('action') === 'parse') {
+      const title = url.searchParams.get('page');
+      return title === 'Bridge' ? wikiArticle(title, 11, 'Finish')
+        : title === 'Finish' ? wikiArticle(title, 12)
+          : wikiArticle(title, Number(title.slice(6)), 'Bridge');
+    }
     assert.equal(url.searchParams.get('prop'), 'info');
     const ids = url.searchParams.get('pageids').split('|').map(Number);
     assert.equal(new Set(ids).size, 50);
@@ -23,20 +33,28 @@ test('daily samples live page IDs in the same order all UTC day, then changes at
   assert.deepEqual(sameDay, day);
   assert.deepEqual(sampled[1], sampled[0]);
   assert.notDeepEqual(sampled[2], sampled[0]);
-  assert.deepEqual(day.ids, [sampled[0][3], sampled[0][4]]);
+  assert.deepEqual(day.ids, [sampled[0][3], 12]);
+  assert.deepEqual(day.solution, [day.from, 'Bridge', 'Finish']);
   assert.equal(day.date, '2026-12-03');
   assert.equal(tomorrow.day, day.day + 1);
 });
 
-test('daily carries the first article through a sparse batch and does not fall back on failure', async () => {
+test('daily skips isolated starting articles and never selects an unrelated target', async () => {
   let call = 0;
   const fetcher = async url => {
+    if (url.searchParams.get('action') === 'parse') {
+      const title = url.searchParams.get('page');
+      if (title === 'Isolated') return wikiArticle(title, 1);
+      if (title === 'Connected') return wikiArticle(title, 2, 'Reachable');
+      return wikiArticle(title, 3);
+    }
     const id = Number(url.searchParams.get('pageids').split('|')[0]);
-    const title = ++call === 1 ? 'First' : 'Second';
+    const title = ++call === 1 ? 'Isolated' : 'Connected';
     return { ok: true, json: async () => ({ query: { pages: [{pageid:id, ns:0, title}] } }) };
   };
   const race = await dailyRace(new Date('2026-12-03'), { fetcher });
-  assert.deepEqual([race.from, race.to], ['First','Second']);
+  assert.deepEqual([race.from, race.to], ['Connected','Reachable']);
+  assert.deepEqual(race.solution, ['Connected','Reachable']);
   assert.equal(call, 2);
   await assert.rejects(dailyRace(new Date('2026-12-03'), { fetcher: async () => ({ok:false,status:503}) }), /503/);
 });
@@ -78,11 +96,17 @@ test('the race clock counts active segments, not time spent loading between them
   assert.equal(afterRequest, 1000);
 });
 
-test('endless draws two separate random English Wikipedia articles without a route-length check', async () => {
-  const titles = ['Old article', 'Starting point', 'Starting_point', 'Finish'];
+test('endless skips recent starts and follows links through to the target', async () => {
+  const titles = ['Old article', 'Starting point'];
   let requests = 0;
   const fetcher = async (url, options) => {
     assert.equal(url.origin, 'https://en.wikipedia.org');
+    if (url.searchParams.get('action') === 'parse') {
+      const title = url.searchParams.get('page');
+      if (title === 'Starting point') return wikiArticle(title, 1, 'Bridge');
+      if (title === 'Bridge') return wikiArticle(title, 2, 'Finish', 'Old article', 'Starting point');
+      return wikiArticle(title, 3);
+    }
     assert.equal(url.searchParams.get('list'), 'random');
     assert.equal(url.searchParams.get('rnnamespace'), '0');
     assert.equal(url.searchParams.get('rnlimit'), '1');
@@ -92,8 +116,9 @@ test('endless draws two separate random English Wikipedia articles without a rou
     return { ok: true, json: async () => ({ query: { random: [{ ns: 0, title }] } }) };
   };
   const race = await randomRace({ recent: ['Old article'], fetcher });
-  assert.deepEqual(race, { from: 'Starting point', to: 'Finish' });
-  assert.equal(requests, 4);
+  assert.deepEqual(race, { from: 'Starting point', to: 'Finish', ids: [1, 3],
+    solution: ['Starting point', 'Bridge', 'Finish'] });
+  assert.equal(requests, 2);
   assert.match(raceShare(race, { clicks: 1, ms: 1600 }), /^Wiki-hlaup \u00b7 Endalaust spil\n/);
 });
 

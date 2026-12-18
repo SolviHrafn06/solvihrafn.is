@@ -230,7 +230,7 @@ export default function WikiRace() {
     if (active.current && !active.current.practice) return;
     let current = true;
     const request = new AbortController();
-    const deadline = setTimeout(() => request.abort(), 11000);
+    const deadline = setTimeout(() => request.abort(), 20000);
     setDailyError(false);
     dailyRace(new Date(), { signal: request.signal }).then(next => {
       if (!current) return;
@@ -354,7 +354,7 @@ export default function WikiRace() {
       const saved = JSON.parse(localStorage.getItem(endlessKey));
       if (Array.isArray(saved)) recent = saved.slice(-10);
     } catch {}
-    const deadline = setTimeout(() => request.abort(), 11000);
+    const deadline = setTimeout(() => request.abort(), 20000);
     try {
       const next = await randomRace({ recent, signal: request.signal });
       request.signal.throwIfAborted();
@@ -388,6 +388,12 @@ export default function WikiRace() {
     requestAnimationFrame(() => raceTop.current?.focus());
   }
 
+  function replaceDailyRoute() {
+    resetRun();
+    setToday(null);
+    setDailyAttempt(attempt => attempt + 1);
+  }
+
   async function revealRoute(extended = false) {
     if (!race || controller.current || won || solutionRequest.current) return;
     active.current = null;
@@ -396,9 +402,9 @@ export default function WikiRace() {
     solutionRequest.current = request;
     setError('');
     setSurrender({ status: 'searching', extended });
-    const timeout = setTimeout(() => request.abort(), extended ? 28000 : 14000);
+    const timeout = setTimeout(() => request.abort(), extended ? 90000 : 45000);
     try {
-      const path = await findWikiRoute(race.from, race.to, { signal: request.signal, maxRequests: extended ? 90 : 45 });
+      const path = race.solution ?? await findWikiRoute(race.from, race.to, { signal: request.signal, maxRequests: extended ? 240 : 100 });
       if (solutionRequest.current !== request) return;
       request.signal.throwIfAborted();
       setSurrender(path ? { status: 'found', path } : { status: 'not-found' });
@@ -489,19 +495,21 @@ export default function WikiRace() {
 
       {surrender ? <section className="wiki-result daily-feedback">
         <h2 tabIndex={-1} ref={surrenderTop}>{t("Gafst upp", "Gave up")}</h2>
-        {surrender.status === 'searching' && <p className="wiki-note" role="status">{t("Leita að stystu leið…", "Looking for the shortest route…")}</p>}
+        {surrender.status === 'searching' && <p className="wiki-note" role="status">{t("Leita að leið…", "Looking for a route…")}</p>}
         {surrender.status === 'found' && <>
-          <p className="wiki-note">{t("Stysta leið: ", "Shortest route: ")}{surrender.path.length - 1} {surrender.path.length === 2 ? t('smellur','click') : t('smellir','clicks')}</p>
+          <p className="wiki-note">{t("Möguleg leið: ", "One playable route: ")}{surrender.path.length - 1} {surrender.path.length === 2 ? t('smellur','click') : t('smellir','clicks')}</p>
           <ol className="wiki-solution daily-feedback" lang="en">{surrender.path.map((title, i) => <li key={i}><a href={articleUrl(title)} target="_blank" rel="noreferrer"><u>{title}</u></a></li>)}</ol>
         </>}
-        {surrender.status === 'not-found' && <p className="wiki-note">{t("Engin leið fannst á milli greinanna.", "No route was found between the articles.")}</p>}
-        {surrender.status === 'limited' && <p className="wiki-note">{t("Leitin tók of langan tíma. Ekki tókst að finna stystu leiðina.", "The search timed out before finding the shortest route.")}</p>}
+        {surrender.status === 'not-found' && <p className="wiki-note">{t("Ekki er hægt að komast að lokagreininni í þessari eldri þraut. Þú getur sótt nýja þraut með staðfestri leið.", "The target in this older puzzle is unreachable. You can load a new puzzle with a verified route.")}</p>}
+        {surrender.status === 'limited' && <p className="wiki-note">{t("Leit lauk áður en leið fannst.", "The search stopped before finding a route.")}</p>}
         {surrender.status === 'error' && <p className="wiki-error" role="alert">{t("Náði ekki að sækja hlekkina frá Wikipedia.", "Couldn’t load the links from Wikipedia.")}</p>}
         <div className="wiki-actions">
           {practice && <button type="button" className="wiki-btn wiki-primary" onClick={newRoute}>{t("Næsta leið", "Next route")}</button>}
-          {surrender.status === 'limited' && !surrender.extended && <button type="button" className="wiki-btn" onClick={() => revealRoute(true)}>{t("Leita lengur", "Keep searching")}</button>}
+          {surrender.status === 'searching' && <button type="button" className="wiki-btn" onClick={() => solutionRequest.current?.abort()}>{t("Stöðva leit", "Stop searching")}</button>}
+          {surrender.status === 'limited' && <button type="button" className="wiki-btn" onClick={() => revealRoute(true)}>{t("Leita lengur", "Keep searching")}</button>}
           {surrender.status === 'error' && <button type="button" className="wiki-btn" onClick={() => revealRoute(surrender.extended)}>{t("Reyna leitina aftur", "Try the search again")}</button>}
-          {surrender.status !== 'searching' && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={start}>{!practice && dailyRevealed ? t("Æfa sig", "Practise") : t("Spila aftur", "Play again")}</button>}
+          {!practice && ['not-found', 'limited', 'error'].includes(surrender.status) && <button type="button" className="wiki-btn" onClick={replaceDailyRoute}>{t("Sækja þraut með staðfestri leið", "Load a puzzle with a verified route")}</button>}
+          {!['searching', 'not-found'].includes(surrender.status) && <button type="button" className="wiki-btn" disabled={Boolean(pending)} onClick={start}>{!practice && dailyRevealed ? t("Æfa sig", "Practise") : t("Spila aftur", "Play again")}</button>}
           {!practice && surrender.status !== 'searching' && <NextDaily current="wiki" />}
         </div>
       </section> : won ? <section className="wiki-result daily-feedback">

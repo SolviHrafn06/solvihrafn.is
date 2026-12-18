@@ -16,7 +16,6 @@ export async function dailyRace(now = new Date(), { signal, fetcher = fetch } = 
     n = Math.imul(n ^ (n >>> 15), 0x735a2d97);
     return ((n ^ (n >>> 15)) >>> 0) % DAILY_ID_RANGE + 1;
   }
-  const picked = [];
   const checked = new Set();
   for (let batch = 0; batch < 6; batch++) {
     signal?.throwIfAborted();
@@ -34,15 +33,13 @@ export async function dailyRace(now = new Date(), { signal, fetcher = fetch } = 
     if (!Array.isArray(query?.pages)) throw new Error('Daily articles unavailable');
     const eligible = new Map(query.pages.filter(page => page.ns === 0 && !page.missing && !page.redirect &&
       typeof page.title === 'string' && page.title.trim()).map(page => [page.pageid, page.title]));
-    // MediaWiki chooses its own response order; the date-seeded order decides the pair.
-    for (const id of ids) {
-      const title = eligible.get(id);
-      if (title && !picked.some(page => titleKey(page.title) === titleKey(title))) picked.push({ id, title });
-      if (picked.length === 2) return { from: picked[0].title, to: picked[1].title, day: day + 1, date,
-        ids: [picked[0].id, picked[1].id] };
+    // MediaWiki chooses its own response order; the date-seeded order decides the start.
+    for (const id of ids.filter(id => eligible.has(id)).slice(0, 3)) {
+      const route = await buildRoute(eligible.get(id), length => nextId() % length, { signal, fetcher });
+      if (route) return { ...route, day: day + 1, date };
     }
   }
-  throw new Error('Could not draw two daily articles');
+  throw new Error('Could not build a playable daily route');
 }
 
 export async function randomRace({ recent = [], signal, fetcher = fetch } = {}) {
@@ -50,9 +47,7 @@ export async function randomRace({ recent = [], signal, fetcher = fetch } = {}) 
   url.search = new URLSearchParams({ action: 'query', list: 'random', rnnamespace: '0',
     rnfilterredir: 'nonredirects', rnlimit: '1', format: 'json', formatversion: '2', origin: '*' });
   const excluded = new Set(recent.filter(title => typeof title === 'string').map(titleKey));
-  const titles = [];
-  // Only the first result of a MediaWiki random batch is independent. Draw each title separately.
-  for (let attempt = 0; attempt < 6 && titles.length < 2; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     signal?.throwIfAborted();
     const reply = await fetcher(url, { signal, credentials: 'omit', cache: 'no-store' });
     if (!reply.ok) throw new Error('Wikipedia HTTP ' + reply.status);
@@ -62,10 +57,11 @@ export async function randomRace({ recent = [], signal, fetcher = fetch } = {}) 
     const key = titleKey(page.title);
     if (excluded.has(key)) continue;
     excluded.add(key);
-    titles.push(page.title);
+    const route = await buildRoute(page.title, length => Math.floor(Math.random() * length),
+      { signal, fetcher, excluded });
+    if (route) return route;
   }
-  if (titles.length !== 2) throw new Error('Could not draw two different articles');
-  return { from: titles[0], to: titles[1] };
+  throw new Error('Could not build a playable endless route');
 }
 
 export const titleKey = name => name.replace(/[_\s]+/g, ' ').trim().normalize('NFC').toLowerCase();
@@ -113,16 +109,20 @@ export async function loadPreviews(titles, { signal, fetcher = fetch } = {}) {
   });
 }
 
-export async function loadArticle(title, { signal, fetcher = fetch } = {}) {
+async function parseArticle(title, prop, { signal, fetcher }) {
   const url = new URL('/w/api.php', WIKI_ORIGIN);
   url.search = new URLSearchParams({
-    action: 'parse', page: title, prop: 'text|links|revid', redirects: '1',
+    action: 'parse', page: title, prop, redirects: '1',
     disableeditsection: '1', disablelimitreport: '1', format: 'json', formatversion: '2', origin: '*',
   });
   const reply = await fetcher(url, { signal, credentials: 'omit' });
   if (!reply.ok) throw new Error('Wikipedia HTTP ' + reply.status);
   const { parse } = await reply.json();
-  if (!parse || typeof parse.text !== 'string') throw new Error('Article unavailable');
+  if (!parse || typeof parse.title !== 'string') throw new Error('Article unavailable');
+  return parse;
+}
+
+function articleLinks(parse) {
   const links = new Map();
   for (const link of parse.links || []) {
     if (link.ns === 0 && link.exists && typeof link.title === 'string') {
@@ -130,7 +130,44 @@ export async function loadArticle(title, { signal, fetcher = fetch } = {}) {
       if (key !== titleKey(parse.title)) links.set(key, link.title);
     }
   }
-  return { title: parse.title, revision: parse.revid, links, html: parse.text };
+  return links;
+}
+
+export async function loadArticle(title, { signal, fetcher = fetch } = {}) {
+  const parse = await parseArticle(title, 'text|links|revid', { signal, fetcher });
+  if (typeof parse.text !== 'string') throw new Error('Article unavailable');
+  return { title: parse.title, revision: parse.revid, links: articleLinks(parse), html: parse.text };
+}
+
+// Build a route using the same link data that players can click in the game.
+// Fetch links only, and keep the verified path as the solution for this round.
+async function buildRoute(title, choose, { signal, fetcher, excluded = new Set() }) {
+  const origin = await parseArticle(title, 'links', { signal, fetcher });
+  const direct = articleLinks(origin);
+  const visited = new Set([...excluded, titleKey(origin.title)]);
+  const solution = [origin.title];
+  let current = origin;
+  for (let step = 0; step < 3; step++) {
+    const links = (step === 0 ? direct : articleLinks(current));
+    const keys = [...links.keys()].filter(key => !visited.has(key) && (step === 0 || !direct.has(key))).sort();
+    let next;
+    for (let attempt = 0; attempt < 3 && keys.length; attempt++) {
+      const [key] = keys.splice(choose(keys.length), 1);
+      signal?.throwIfAborted();
+      const candidate = await parseArticle(links.get(key), 'links', { signal, fetcher });
+      // Keep the target title identical to the link in the playable article.
+      if (titleKey(candidate.title) === key && Number.isSafeInteger(candidate.pageid) && candidate.pageid > 0) {
+        next = candidate;
+        break;
+      }
+    }
+    if (!next) break;
+    current = next;
+    visited.add(titleKey(next.title));
+    solution.push(next.title);
+  }
+  if (solution.length < 2 || !Number.isSafeInteger(origin.pageid) || origin.pageid < 1) return null;
+  return { from: origin.title, to: current.title, ids: [origin.pageid, current.pageid], solution };
 }
 
 export const formatTime = ms => {
