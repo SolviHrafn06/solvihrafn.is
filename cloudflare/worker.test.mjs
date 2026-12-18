@@ -86,6 +86,7 @@ test('admin auth, protected writes, homepage controls and UTC release gate', asy
   assert.deepEqual(await (await request('/api/game-settings/home')).json(), {hidden:['wiki'],featured:'sudoku'});
   const today = new Date().toISOString().slice(0,10);
   const future = new Date(Date.now()+86400000).toISOString().slice(0,10);
+  let refused = false;
   t.mock.method(globalThis,'fetch',async (url, options) => {
     if (url === 'https://test.dzcdn.net/audio') {
       assert.equal(options.redirect, 'manual');
@@ -93,6 +94,9 @@ test('admin auth, protected writes, homepage controls and UTC release gate', asy
       return new Response('a', {headers:{'Content-Type':'audio/mpeg'}});
     }
     assert.equal(url,'https://api.deezer.com/track/123');
+    assert.match(options.headers['User-Agent'], /DailySong/);
+    // The first lookup is refused once, as Deezer sometimes does for Workers.
+    if (!refused) { refused = true; return new Response('', {status:403}); }
     return Response.json({id:123,readable:true,preview:'https://test.dzcdn.net/audio',title:'Test Track',
       artist:{name:'Test Artist',id:23},duration:60,release_date:'2025-01-01'});
   });

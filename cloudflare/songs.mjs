@@ -26,8 +26,16 @@ export async function calendar(db, today) {
   });
 }
 
+// Deezer sometimes refuses Worker requests that carry no User-Agent, so send one and retry once.
+const deezerHeaders = {'User-Agent':'Mozilla/5.0 (compatible; DailySong/1.0)', Accept:'application/json'};
+
 async function deezer(path) {
-  const response = await fetch('https://api.deezer.com' + path, {signal:AbortSignal.timeout(6500)});
+  let response;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise(done => setTimeout(done, 400));
+    response = await fetch('https://api.deezer.com' + path, {headers:deezerHeaders, signal:AbortSignal.timeout(6500)});
+    if (![403, 429].includes(response.status) && response.status < 500) break;
+  }
   const endpoint = path.split('/')[1].split('?')[0];
   if (!response.ok) throw new Error('Deezer ' + endpoint + ' HTTP ' + response.status);
   const data = await response.json().catch(() => { throw new Error('Deezer ' + endpoint + ' returned invalid JSON'); });
